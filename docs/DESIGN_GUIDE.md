@@ -63,7 +63,7 @@ Legal_Ops_UI/
    (bottom right) to jump between screens. That button and the top “Prototype views” bar exist
    only in the prototype — do not build them in the real product.
 
-> Fonts load from Google Fonts (EB Garamond, Lato), so preview with an internet connection.
+> Inter loads from Google Fonts, so preview with an internet connection.
 
 ## 3. Design direction
 
@@ -71,8 +71,8 @@ Legal_Ops_UI/
 |---|---|---|
 | Style | Trust & Authority + Minimal, case-management dashboard | UI UX Pro Max recommendation for legal services |
 | Theme | Dark navy ground, gold accent (SN&A concept) | Client’s chosen look; light mode tokens also exist |
-| Headings | EB Garamond 600 | Formal, legal tradition; used only for page/section titles and big numbers |
-| Body | Lato 400/700 | Readable at small sizes in dense tables |
+| Headings | Inter 600 (`font-display`, tracking −0.02em) | Clean and neutral; page/section titles and big numbers |
+| Body | Inter 400/500/700 | Very readable at small sizes in dense tables; tabular numbers (`tnum`) |
 | Icons | Lucide-style line icons, 1.75 stroke, 16/20/22 px | One style everywhere; no emoji |
 | Density | Dashboard density (8 px rhythm, 16–24 px gaps) | Lawyers scan many records |
 | Avoid | Purple/pink AI gradients, colour-only status, tiny text (<12 px) | Credibility and accessibility |
@@ -122,15 +122,15 @@ markup — add a token instead.
 
 | Role | Font / size / line-height | Tailwind |
 |---|---|---|
-| Page title | EB Garamond 600, 30–34/36–40 | `font-serif text-[30px] leading-9 font-semibold` |
-| Section title (serif) | EB Garamond 600, 20–26 | `font-serif text-xl` / `text-[26px]` |
-| Card title | Lato 700, 16/24 | `text-base font-bold` |
-| Body | Lato 400, 14/21 | `text-sm` |
-| Small body | Lato 400, 13/19 | `text-[13px]` |
-| Caption | Lato 400, 12/16 | `text-xs` |
-| Overline label | Lato 700, 12, uppercase, wide tracking | `text-xs font-bold uppercase tracking-wider text-muted` |
-| KPI number | Lato 700, 28/32, tabular | `text-[28px] leading-8 font-bold tnum` |
-| Mobile body | Lato 400, 15–16 | `text-[15px]` / `text-base` |
+| Page title | Inter 600, 30–34/36–40 | `font-display text-[30px] leading-9 font-semibold` |
+| Section title (display) | Inter 600, 20–26 | `font-display text-xl` / `text-[26px]` |
+| Card title | Inter 700, 16/24 | `text-base font-bold` |
+| Body | Inter 400, 14/21 | `text-sm` |
+| Small body | Inter 400, 13/19 | `text-[13px]` |
+| Caption | Inter 400, 12/16 | `text-xs` |
+| Overline label | Inter 700, 12, uppercase, wide tracking | `text-xs font-bold uppercase tracking-wider text-muted` |
+| KPI number | Inter 700, 28/32, tabular | `text-[28px] leading-8 font-bold tnum` |
+| Mobile body | Inter 400, 15–16 | `text-[15px]` / `text-base` |
 
 Never go below 12 px. Use `tnum` (tabular numbers) for figures in tables and KPIs.
 
@@ -198,16 +198,21 @@ Use these consistently everywhere (they follow BRD §10 and SRS §6):
 | Matter | Hearing scheduled | accent |
 | Matter | Unassigned (exception) | bad |
 | Document | Requested, Revision required | warn |
-| Document | Received | neutral |
+| Document | Received, Scanning, Archived | neutral · Quarantined = bad |
 | Document | Under review | ai |
 | Document | Verified | ok |
 | Document visibility | Internal | neutral · Client visible = info · Restricted = bad |
-| Task | Not started | neutral · In progress = info · Blocked/Overdue = bad · Awaiting client = warn · Under review = ai · Completed = ok |
+| Task | Not started, Cancelled | neutral · In progress = info · Blocked/Overdue = bad · Awaiting client = warn · Under review = ai · Completed = ok |
 | Client action | Sent/Open, Viewed | info · Responded = ai · Overdue = bad · Completed = ok |
 | AI assessment | Draft, Needs clarification | warn · Approved = ok · Rejected = bad · Superseded = neutral |
 | Compliance | Due in > 30 days | neutral · ≤ 30 days = warn · Overdue = bad · Completed = ok |
 | Priority | High = bad · Medium = warn · Low = neutral |
 | Capacity | > 100% = bad · 80–100% = warn · < 80% = info |
+
+**Document visibility** uses exactly three labels everywhere: *Internal*, *Client visible*, *Restricted* (`kit.VIS`, `vis_badge()`,
+`vis_choice()`). New documents take the firm default for their type (Settings → Matter setup, SRS FR-122; AI drafts are fixed to
+Internal). Changing it later always goes through the **Change visibility** dialog (`dlg-visibility`): reason required, a suitability
+check for Client visible, an access list for Restricted, and an audit entry. Never change visibility with a plain dropdown.
 
 ### 5.2 States every new screen needs
 
@@ -282,7 +287,8 @@ The main button is **Assign team**.
   (`#team-member`, `#team-member-mk|rh|ta`; data in `PEOPLE` in `screens_g.py`), so the intake stays open.
 - *Add someone else* (`dlg-add-member`): any person in the firm, role Support or Lead (a new Lead moves the old one to Support);
   shown as “Added by you”.
-- *Matter team* panel: chosen people with capacity before → after and Lead / Support counts. No reason field and no
+- *Matter team* panel: chosen people with capacity before → after and Lead / Support counts. The assignment reason is recorded
+  automatically (“Assigned at intake. AI suggested … / added by you”) with actor and time, which meets SRS FR-059. No reason field and no
   over-capacity warning (removed by decision, Dec 2026).
 - AI never assigns on its own; capacity is operational, not a performance rating (rule 9).
 Step 4 shows the team read-only (“Change team” returns to step 3); the owner is no longer chosen in step 4.

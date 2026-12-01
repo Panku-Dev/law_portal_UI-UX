@@ -14,8 +14,8 @@ VNAV = [('', [('home','Overview','platform')]),
         ('Firms', [('building','Law firms','vendor-firms'),('plus','Onboard a firm','vendor-onboard')]),
         ('Commercial', [('grid','Plans and modules','vendor-plans'),('chart','Billing','vendor-billing')]),
         ('Support', [('inbox','Support desk','vendor-support'),('message','Live chat','vendor-chat'),('shield','Platform status','vendor-status')]),
-        ('Administration', [('users','Miaki team','vendor-team'),('key','Audit log','vendor-audit')])]
-COUNT = {'vendor-support': '9', 'vendor-chat': '2'}
+        ('Administration', [('check','Approvals','vendor-approvals'),('users','Miaki team','vendor-team'),('key','Audit log','vendor-audit')])]
+COUNT = {'vendor-support': '9', 'vendor-chat': '2', 'vendor-approvals': '4'}
 
 def vshell(sid, active, crumb, content):
     def link(i, l, t, mobile=False):
@@ -40,17 +40,17 @@ def vshell(sid, active, crumb, content):
            f'<span class="absolute left-3 top-1/2 -translate-y-1/2 text-muted">{ic("search","w-4 h-4")}</span><input type="search" placeholder="Search firms, tickets, invoices…" class="h-10 w-full rounded-md bg-surface border border-line pl-9 pr-3 text-sm text-ink placeholder:text-muted"></label></form>'
            f'<span class="hidden md:inline-flex">{badge("On call · phone line open","ok")}</span>'
            + iconbtn('bell', 'Console notifications, 2 unread', True, href='#vendor-support') +
-           f'<button type="button" class="hidden md:inline-flex rounded-md px-1 hover:bg-surface" aria-label="Account menu: Ayesha Siddiqua"{act("dlg-v-account")}>{person("AS","Ayesha Siddiqua","Support lead · Miaki")}</button></header>')
+           f'<button type="button" class="hidden md:inline-flex rounded-md px-1 hover:bg-surface" aria-label="Account menu: Farhana Urmi"{act("dlg-v-account")}>{person("FU","Farhana Urmi","Support lead · Miaki")}</button></header>')
     return (f'<section class="screen vendor" id="screen-{sid}" data-screen="{sid}" hidden><div class="lg:flex min-h-screen">{side}<div class="flex-1 min-w-0 flex flex-col">{mobile}{top}'
             f'<main class="flex-1 px-4 md:px-8 pt-6 pb-24 flex flex-col gap-6 max-w-[1320px] w-full">{proto_bar()}{content}</main></div></div></section>')
 
 VC = lambda *parts: ' &nbsp;/&nbsp; '.join(parts)
 FIRM_STATUS = {'Live':'ok','Onboarding':'warn','Trial':'info','Past due':'bad','Suspended':'bad','Offboarding':'neutral','Closed':'neutral'}
 FIRMS = [  # name, code, address, status, plan, seats used/limit, storage GB, region, since, owner
-    ('SN&A Legal','SNA','sna.legalops.example','Live','Enterprise','48 / 60','182','Bangladesh','Mar 2026','Ayesha Siddiqua'),
+    ('SN&A Legal','SNA','sna.legalops.example','Live','Enterprise','48 / 60','182','Bangladesh','Mar 2026','Farhana Urmi'),
     ('Rahman & Partners','RNP','rahman.legalops.example','Live','Professional','31 / 35','64','Bangladesh','Jun 2026','Imran Hossain'),
     ('Chowdhury Law Chambers','CLC','chowdhury.legalops.example','Onboarding','Core','6 / 15','1','Bangladesh','Nov 2026','Imran Hossain'),
-    ('Dhaka Corporate Counsel','DCC','dcc.legalops.example','Trial','Professional','12 / 20','4','Singapore','Nov 2026','Ayesha Siddiqua'),
+    ('Dhaka Corporate Counsel','DCC','dcc.legalops.example','Trial','Professional','12 / 20','4','Singapore','Nov 2026','Farhana Urmi'),
     ('Karim Associates','KAS','karim.legalops.example','Past due','Core','9 / 10','22','Bangladesh','Jan 2026','Imran Hossain')]
 
 # ---------------- Sign in ----------------
@@ -60,9 +60,9 @@ def vendor_signin():
             btn('Sign in','primary','md','arrow-r','#platform',extra='w-full h-11') + btn('Sign in with Miaki SSO','secondary','md','key','#platform',extra='w-full h-11') +
             '<p class="text-xs text-muted">Multi-factor sign-in is required for every Miaki staff account. Sign-ins are recorded in the console audit log.</p></form>')
     return (f'<section class="screen vendor" id="screen-vendor-signin" data-screen="vendor-signin" hidden><div class="min-h-screen grid lg:grid-cols-2">'
-            f'<div class="bg-side p-8 lg:p-12 flex flex-col justify-between gap-8">{miaki_logo("w-[154px] h-12")}<div><p class="font-serif text-[34px] leading-10 font-semibold text-white max-w-md">Run every law firm’s portal from one console.</p>'
+            f'<div class="bg-side p-8 lg:p-12 flex flex-col justify-between gap-8">{miaki_logo("w-[154px] h-12")}<div><p class="font-display text-[34px] leading-10 font-semibold text-white max-w-md">Run every law firm’s portal from one console.</p>'
             '<p class="mt-3 text-sm text-side-ink max-w-md">Onboard firms, manage plans and billing, and support their teams — without ever seeing their legal data.</p></div><p class="text-xs text-side-muted">Sample data · prototype</p></div>'
-            '<main class="flex items-center justify-center px-4 py-10"><div class="w-full max-w-sm flex flex-col gap-6"><div><h1 class="font-serif text-[30px] leading-9 font-semibold text-ink">Console sign-in</h1>'
+            '<main class="flex items-center justify-center px-4 py-10"><div class="w-full max-w-sm flex flex-col gap-6"><div><h1 class="font-display text-[30px] leading-9 font-semibold text-ink">Console sign-in</h1>'
             f'<p class="mt-1 text-sm text-muted">For Miaki staff only.</p></div>{form}</div></main></div></section>')
 
 # ---------------- Overview ----------------
@@ -70,11 +70,11 @@ def platform():
     k = '<div class="grid gap-4 grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">' + ''.join(kpi(*x) for x in [
         ('blue','Firms live','3','1 onboarding · 1 trial','building','#vendor-firms'),('sky','Staff seats in use','106 / 140','76% of purchased seats','users','#vendor-billing'),
         ('red','Open tickets','9','2 near their response target','inbox','#vendor-support'),('green','Uptime · 30 days','99.96%','No P1 incidents','shield','#vendor-status'),
-        ('blue','Monthly recurring revenue','BDT 4.2 lakh','+8% vs October','chart','#vendor-billing')]) + '</div>'
+        ('blue','Monthly recurring revenue','BDT 4.2 lakh','+8% vs October','chart','#vendor-billing'),('gold','Waiting for Owner approval','4','Oldest 4 days','check','#vendor-approvals')]) + '</div>'
     att = card('Firms needing attention', '<ul class="flex flex-col gap-2.5">' + ''.join(
         f'<li><a href="#vendor-firm" class="flex flex-wrap items-center gap-3 p-3 rounded-md bg-raised hover:bg-hover"><span class="flex-1 min-w-[180px]"><span class="block text-sm font-bold text-ink">{n}</span><span class="block text-xs text-muted">{w}</span></span>{badge(s, t)}</a></li>'
         for n, w, s, t in [('Karim Associates','Invoice INV-2026-0118 overdue 9 days · suspension review on day 15','Past due','bad'),('Dhaka Corporate Counsel','Trial ends in 14 days · no plan chosen yet','Trial','info'),
-                           ('Chowdhury Law Chambers','Onboarding: firm admin has not set up branding (6 days)','Onboarding','warn')]) + '</ul>', 'All firms', '#vendor-firms')
+                           ('Chowdhury Law Chambers','Onboarding: firm admin has not set up branding (6 days)','Onboarding','warn'),('Rahman & Partners','31 of 35 staff seats used (89%) · suggest more seats before renewal','Seats nearly full','info')]) + '</ul>', 'All firms', '#vendor-firms')
     q = card('Support queue', table([('Priority',''),('Open',''),('Near target',''),('Channel mix','')], [
         [badge('P1 · Critical','bad'), '<span class="tnum">0</span>', '<span class="tnum">0</span>', '—'], [badge('P2 · High','warn'), '<span class="tnum">2</span>', '<span class="tnum">1</span>', 'Phone 1 · Ticket 1'],
         [badge('P3 · Normal','info'), '<span class="tnum">5</span>', '<span class="tnum">1</span>', 'Chat 2 · Ticket 3'], [badge('P4 · Low','neutral'), '<span class="tnum">2</span>', '<span class="tnum">0</span>', 'Ticket 2']], '520px'), 'Open support desk', '#vendor-support')
@@ -92,15 +92,15 @@ def vendor_firms():
             for n, cd, a, s, p, u, g, r, c, o in FIRMS]
     body = (page_head('Law firms', 'Every firm has its own portal, data, users and branding. You manage the account, not its contents.', btn('Export list','secondary','md','download',dialog='dlg-export') + btn('Onboard a firm','primary','md','plus','#vendor-onboard')) +
             f'<div class="flex flex-wrap items-center gap-2">{pills(["All · 5","Live · 2","Onboarding · 1","Trial · 1","Past due · 1","Suspended · 0","Closed"])}'
-            f'<span class="sm:ml-auto flex gap-2">{filt("Plan",["Any plan","Core","Professional","Enterprise"],"vf-plan")}{filt("Account owner",["Any owner","Ayesha Siddiqua","Imran Hossain"],"vf-own")}</span></div>' +
+            f'<span class="sm:ml-auto flex gap-2">{filt("Plan",["Any plan","Core","Professional","Enterprise"],"vf-plan")}{filt("Account owner",["Any owner","Farhana Urmi","Imran Hossain"],"vf-own")}</span></div>' +
             card(None, table([('Firm and portal address',''),('Status',''),('Plan',''),('Staff seats',''),('Storage',''),('Data region',''),('Customer since',''),('Account owner','')], rows, '1080px'), pad='p-4') +
             '<p class="text-xs text-muted">Seats and storage are billing totals. Matter, client and document counts are deliberately not available to Miaki.</p>')
     return vshell('vendor-firms', 'vendor-firms', VC('Miaki console','Law firms'), body)
 
 def vendor_firm():
-    head = (f'<div class="flex flex-wrap items-end justify-between gap-4"><div class="flex items-center gap-4"><span class="w-14 h-14 rounded-lg bg-accent-subtle text-accent-text font-serif text-xl font-semibold inline-flex items-center justify-center" aria-hidden="true">CL</span>'
+    head = (f'<div class="flex flex-wrap items-end justify-between gap-4"><div class="flex items-center gap-4"><span class="w-14 h-14 rounded-lg bg-accent-subtle text-accent-text font-display text-xl font-semibold inline-flex items-center justify-center" aria-hidden="true">CL</span>'
             f'<div><div class="flex flex-wrap gap-2 mb-1">{badge("Onboarding","warn")}{badge("Core plan","neutral",False)}{badge("Region: Bangladesh","neutral",False)}</div>'
-            '<h1 class="font-serif text-[30px] leading-9 font-semibold text-ink">Chowdhury Law Chambers</h1><p class="text-[13px] text-muted">CLC · chowdhury.legalops.example · account owner Imran Hossain</p></div></div>'
+            '<h1 class="font-display text-[30px] leading-9 font-semibold text-ink">Chowdhury Law Chambers</h1><p class="text-[13px] text-muted">CLC · chowdhury.legalops.example · account owner Imran Hossain</p></div></div>'
             f'<div class="flex flex-wrap gap-2">{btn("Open ticket for this firm","secondary","md","inbox",dialog="dlg-v-ticket")}{btn("Change plan","secondary","md","grid",dialog="dlg-v-plan")}{btn("Resend admin invite","primary","md","arrow-r",toast="Invite re-sent to Tasnim Chowdhury")}</div></div>')
     setup = '<ol class="flex flex-col gap-2.5">' + ''.join(f'<li class="flex items-center gap-2 text-sm"><span class="{c}">{ic(i,"w-4 h-4")}</span><span class="flex-1 text-ink">{t}</span><span class="text-xs text-muted">{w}</span></li>' for t, i, c, w in [
         ('Portal created and address live','check','text-ok','24 Nov · Miaki'),('First firm admin signed in with MFA','check','text-ok','25 Nov · firm'),('Firm branding set','clock','text-warn','Waiting on firm · 6 days'),
@@ -164,7 +164,7 @@ def vendor_onboard():
 MODS = ['Client 360 and intake','Matter management','AI legal intelligence','Knowledge and archive','Resource and capacity','Client portal','Compliance and renewals','Reports and dashboards']
 def vendor_plans():
     inc = {'Core':[1,1,0,0,1,1,1,1],'Professional':[1,1,0,1,1,1,1,1],'Enterprise':[1,1,1,1,1,1,1,1]}
-    cards = ''.join(f'<section class="bg-surface border {"border-accent" if n=="Professional" else "border-line"} rounded-lg p-5 flex flex-col gap-3"><div class="flex items-center gap-2"><h2 class="font-serif text-[22px] font-semibold text-ink flex-1">{n}</h2>{badge(f"{c} firms","neutral",False)}</div>'
+    cards = ''.join(f'<section class="bg-surface border {"border-accent" if n=="Professional" else "border-line"} rounded-lg p-5 flex flex-col gap-3"><div class="flex items-center gap-2"><h2 class="font-display text-[22px] font-semibold text-ink flex-1">{n}</h2>{badge(f"{c} firms","neutral",False)}</div>'
                     f'<p class="text-[28px] leading-8 font-bold text-ink tnum">{p}</p><p class="text-xs text-muted">{d}</p><ul class="flex flex-col gap-1.5 text-sm">' +
                     ''.join(f'<li class="flex items-center gap-2 {"text-ink" if on else "text-muted"}">{ic("check" if on else "x","w-4 h-4")}<span>{m}</span><span class="sr-only">{"included" if on else "not included"}</span></li>' for m, on in zip(MODS, inc[n])) + '</ul>'
                     f'<div class="mt-auto pt-2">{btn("Edit plan","secondary","sm","edit",dialog="dlg-v-plan")}</div></section>'
@@ -195,30 +195,78 @@ def sla_card():
     return card('Response targets', '<ul class="flex flex-col gap-2.5">' + ''.join(f'<li class="grid grid-cols-[108px_1fr] gap-x-3 items-start">{badge(p, t)}<span><span class="block text-xs font-bold text-ink">{r}</span><span class="block text-xs text-muted">{w}</span></span></li>' for p, w, r, t in SLA) +
                 '</ul><p class="mt-3 text-xs text-muted">Live chat: Sunday–Thursday, 09:00–18:00 BST. Phone: same hours; P1 critical line 24/7.</p>')
 
+
+# ---------------- Owner approvals (four-eyes) ----------------
+APPROVALS = [  # what, firm/person, requested by, when, reason, risk tone, kind
+    ('Suspend firm portal','Karim Associates','Imran Hossain (Billing)','Today 09:10','Invoice INV-2026-0118 unpaid for 15 days; 3 reminders sent; no reply from billing contact.','bad','Suspension'),
+    ('Change role: Nabila Rahman → Support lead','Miaki team','Farhana Urmi (Support lead)','Yesterday 17:40','Covers the support lead rota from January.','warn','Role change'),
+    ('Start offboarding','Old Town Legal','Imran Hossain (Onboarding)','28 Nov','Firm gave written notice; contract ends 31 Dec. 30-day export window will open.','warn','Offboarding'),
+    ('Send audit entries to the firm','SN&A Legal','Farhana Urmi (Support lead)','27 Nov','Firm admin requested all console entries about their account for an internal review.','info','Firm request'),
+]
+
+def vendor_approvals():
+    rows = ''.join(
+        f'<li class="p-4 rounded-lg bg-surface border border-line flex flex-col gap-3"><div class="flex flex-wrap items-start gap-2"><div class="flex-1 min-w-[220px]">'
+        f'<p class="text-xs text-muted">{E(k)} · {E(f)}</p><h2 class="text-base font-bold text-ink">{E(w)}</h2><p class="text-xs text-muted">Requested by {E(by)} · {E(when)}</p></div>{badge(k, tn, False)}</div>'
+        f'<p class="text-sm text-ink leading-6">{E(r)}</p>'
+        f'<div class="flex flex-wrap gap-2">{btn("Decline","secondary","md","x",dialog="dlg-v-decline")}{btn("Approve","primary","md","check",dialog="dlg-v-approve")}</div></li>'
+        for w, f, by, when, r, tn, k in APPROVALS)
+    done = card('Decided recently', table([('Request',''),('Decision',''),('By',''),('When','')], [
+        [t2('Extend trial by 14 days','Dhaka Corporate Counsel'), badge('Approved','ok'), 'Huzaifa Ahmed (Owner)', '26 Nov'],
+        [t2('Discount 20% on renewal','Rahman & Partners'), badge('Declined','bad'), 'Huzaifa Ahmed (Owner)', '22 Nov']], '620px'), 'Audit log', '#vendor-audit')
+    rules = card('Approval rules', '<ul class="flex flex-col gap-2 text-sm text-ink list-disc pl-5"><li>Suspension, offboarding, role changes and sending audit entries to a firm need an Owner.</li>'
+                 '<li>The person who asked cannot approve their own request.</li><li>Declining needs a reason; both decisions go to the audit log and the requester is notified.</li>'
+                 '<li>No approval can grant access to firm content.</li></ul>')
+    body = (page_head('Approvals', 'Requests that need an Owner’s decision before they take effect.') +
+            note('Only Owners see Approve and Decline. Other staff see their own requests and their status. This prototype shows the page as an Owner sees it.', 'info', 'key') +
+            f'<div class="grid gap-6 xl:grid-cols-3 items-start"><div class="xl:col-span-2 flex flex-col gap-3"><h2 class="font-display text-xl font-semibold text-ink">Waiting · {len(APPROVALS)}</h2><ul class="flex flex-col gap-3">{rows}</ul>{done}</div>{rules}</div>')
+    return vshell('vendor-approvals', 'vendor-approvals', VC('Miaki console','Approvals'), body)
+
+# ---------------- Support desk: selectable tickets ----------------
+TICKETS = [
+    dict(id='TCK-2047', s='Client portal upload fails for large PDFs', f='Rahman & Partners', who='Farzana Islam, firm admin', c='Phone', p=('P2 · High','warn'), st=('Open','info'), due='in 35 min', near=True, a='Farhana U.', opened='10:20 by phone',
+         thread=[('Rahman & Partners · Farzana Islam','Phone call · 10:20','Client uploads over 20 MB fail with error reference ERR-UPL-413. Smaller files work.'),('Farhana Urmi · Miaki','Note to firm · 10:31','Thanks — we can reproduce with the reference. No need to send the file itself. We will update you within the hour.')],
+         diag=[('Error reference','ERR-UPL-413'),('Module','Client portal · upload'),('When','Today 09:58–10:15, 4 times'),('Browser','Chrome 131, Android')]),
+    dict(id='TCK-2045', s='AI drafts are slow today', f='SN&A Legal', who='Rahman Kabir, managing partner', c='Ticket', p=('P2 · High','warn'), st=('Escalated','ai'), due='in 2 h', near=False, a='Engineering', opened='08:05 by ticket',
+         thread=[('SN&A Legal · Rahman Kabir','Ticket · 08:05','AI assessments take more than 5 minutes this morning.'),('Farhana Urmi · Miaki','Note to firm · 08:20','We see slower AI responses across the platform and have escalated to engineering. Status page updated.')],
+         diag=[('Error reference','—'),('Module','AI services'),('When','Since 07:40'),('Related incident','AI services degraded')]),
+    dict(id='CHT-0881', s='How do we add a new practice area?', f='Dhaka Corporate Counsel', who='Sabrina Huq, firm admin', c='Live chat', p=('P3 · Normal','info'), st=('Open','info'), due='in 5 h', near=False, a='Nabila R.', opened='11:02 from live chat',
+         thread=[('Dhaka Corporate Counsel · Sabrina Huq','Chat · 11:02','Where do we add “Intellectual property” as a practice area?'),('Nabila Rahman · Miaki','Chat · 11:04','Settings → Matter setup → Add practice area. I have sent the guide link.')],
+         diag=[('Error reference','—'),('Module','Settings · Matter setup'),('When','—'),('Browser','Edge 131, Windows')]),
+    dict(id='TCK-2041', s='Cannot verify custom domain', f='Chowdhury Law Chambers', who='Tasnim Chowdhury, firm admin', c='Ticket', p=('P3 · Normal','info'), st=('Waiting on firm','warn'), due='paused', near=False, a='Imran H.', opened='Yesterday by ticket',
+         thread=[('Chowdhury Law Chambers · Tasnim Chowdhury','Ticket · yesterday','Our domain portal.chowdhurylaw.example does not verify.'),('Imran Hossain · Miaki','Note to firm · yesterday','Please add the TXT record we sent; we will check once you confirm. The response timer is paused while we wait.')],
+         diag=[('Error reference','ERR-DNS-204'),('Module','Custom domain'),('When','Since 29 Nov'),('Record','TXT not found')]),
+    dict(id='TCK-2039', s='Invoice needs our BIN number', f='Karim Associates', who='Billing contact', c='Ticket', p=('P4 · Low','neutral'), st=('New','info'), due='in 2 days', near=False, a='Unassigned', opened='30 Nov by ticket',
+         thread=[('Karim Associates · billing contact','Ticket · 30 Nov','Please reissue invoice INV-2026-0118 with our BIN number.')],
+         diag=[('Error reference','—'),('Module','Billing'),('When','—'),('Invoice','INV-2026-0118')]),
+]
+
+def ticket_panel(t, first):
+    msgs = ''.join(f'<li class="p-3 rounded-md {"bg-raised" if i==0 else "bg-hover ml-6 md:ml-10"}"><p class="text-xs text-muted">{E(w)} · {E(tm)}</p><p class="mt-1 text-sm text-ink leading-6">{E(m)}</p></li>' for i, (w, tm, m) in enumerate(t['thread']))
+    assign = btn('Assign to me','secondary','md','user',toast=f'{t["id"]} assigned to you') if t['a'] == 'Unassigned' else ''
+    return (f'<section data-panel-of="vs-sel" data-panel-key="{t["id"]}" {"" if first else "hidden"} aria-label="Selected ticket" class="bg-surface border border-line rounded-lg p-5 flex flex-col gap-4">'
+            f'<div class="flex flex-wrap items-start gap-2"><div class="flex-1 min-w-[200px]">{overline(t["id"] + " · opened " + t["opened"])}'
+            f'<h2 class="mt-1 font-display text-[22px] leading-7 font-semibold text-ink">{E(t["s"])}</h2><p class="text-[13px] text-muted">{E(t["f"])} · {E(t["who"])}</p></div>{badge(*t["p"])}{badge(*t["st"])}</div>'
+            f'<p class="text-xs {"text-bad font-bold" if t["near"] else "text-muted"}">Response due {E(t["due"])} · assignee {E(t["a"])}</p>'
+            f'<ol class="flex flex-col gap-2" aria-label="Conversation">{msgs}</ol>' +
+            card('Diagnostics shared by the firm', dl([(k, E(v)) for k, v in t['diag']], '120px') + '<p class="mt-2 text-xs text-muted">Technical metadata only. File names, content and client identities are never included.</p>', pad='p-4', extra='bg-raised') +
+            field('Reply to the firm','',ph='Write a reply… (the firm sees this)',kind='textarea',id_=f'vs-reply-{t["id"].lower()}') +
+            f'<div class="flex flex-wrap gap-2">{btn("Send reply","primary","md","arrow-r",toast="Reply sent · ticket updated")}{assign}{btn("Internal note","secondary","md","edit",dialog="dlg-v-note")}{btn("Escalate to engineering","secondary","md","alert",dialog="dlg-v-escalate")}{btn("Resolve","secondary","md","check",dialog="dlg-v-resolve")}</div>'
+            + note('Never ask a firm for client names, matter details or documents. Ask for error references or a screenshot with client information removed.', 'warn', 'lock') + '</section>')
+
 def vendor_support():
-    rows = [[f'<button type="button" class="text-left hover:underline" data-toast="{i} selected">{t2(s, i)}</button>', f'<a href="#vendor-firm" class="hover:underline">{E(f)}</a>', chan(c), badge(p, pt), badge(st, stt), f'<span class="whitespace-nowrap tnum {"text-bad font-bold" if near else ""}">{due}</span>', E(a)]
-            for i, s, f, c, p, pt, st, stt, due, near, a in [
-        ('TCK-2047','Client portal upload fails for large PDFs','Rahman & Partners','Phone','P2 · High','warn','Open','info','in 35 min',True,'Ayesha S.'),
-        ('TCK-2045','AI drafts are slow today','SN&A Legal','Ticket','P2 · High','warn','Escalated','ai','in 2 h',False,'Engineering'),
-        ('CHT-0881','How do we add a new practice area?','Dhaka Corporate Counsel','Live chat','P3 · Normal','info','Open','info','in 5 h',False,'Nabila R.'),
-        ('TCK-2041','Cannot verify custom domain','Chowdhury Law Chambers','Ticket','P3 · Normal','info','Waiting on firm','warn','paused',False,'Imran H.'),
-        ('TCK-2039','Invoice needs our BIN number','Karim Associates','Ticket','P4 · Low','neutral','New','info','in 2 days',False,'Unassigned')]]
+    pick = lambda t, first: (f'<label class="flex items-start gap-2 cursor-pointer rounded-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">'
+                             f'<input type="radio" name="vs-sel" value="{t["id"]}" data-panel class="sr-only" {"checked" if first else ""} aria-label="Open {t["id"]}: {E(t["s"])}">'
+                             f'<span><span class="block text-sm font-medium text-ink hover:underline">{E(t["s"])}</span><span class="block text-xs text-muted">{t["id"]}</span></span></label>')
+    rows = [[pick(t, i == 0), f'<a href="#vendor-firm" class="hover:underline">{E(t["f"])}</a>', chan(t['c']), badge(*t['p']), badge(*t['st']),
+             f'<span class="whitespace-nowrap tnum {"text-bad font-bold" if t["near"] else ""}">{t["due"]}</span>', E(t['a'])] for i, t in enumerate(TICKETS)]
     queue = (f'<section class="bg-surface border border-line rounded-lg p-4"><div class="flex flex-wrap items-center gap-2 mb-4">{pills(["All open · 9","Mine · 3","Unassigned · 1","Near target · 2"])}'
              f'<span class="sm:ml-auto flex flex-wrap gap-2">{filt("Channel",["All channels","Ticket","Live chat","Phone"],"vs-ch")}{filt("Priority",["Any priority","P1","P2","P3","P4"],"vs-p")}</span></div>'
-             + table([('Ticket',''),('Firm',''),('Channel',''),('Priority',''),('Status',''),('Response due',''),('Assignee','')], rows, '1040px') + '</section>')
-    thread = [('Rahman & Partners · Farzana Islam (firm admin)','Phone call · 10:20','Client uploads over 20 MB fail with error reference ERR-UPL-413. Smaller files work.'),
-              ('Ayesha Siddiqua · Miaki','Note to firm · 10:31','Thanks — we can reproduce with the reference. No need to send the file itself. We will update you within the hour.')]
-    msgs = ''.join(f'<li class="p-3 rounded-md {"bg-raised" if i==0 else "bg-hover ml-6 md:ml-10"}"><p class="text-xs text-muted">{w} · {t}</p><p class="mt-1 text-sm text-ink leading-6">{m}</p></li>' for i, (w, t, m) in enumerate(thread))
-    detail = (f'<section class="bg-surface border border-line rounded-lg p-5 flex flex-col gap-4"><div class="flex flex-wrap items-start gap-2"><div class="flex-1 min-w-[200px]">{overline("TCK-2047 · opened 10:20 by phone")}'
-              f'<h2 class="mt-1 font-serif text-[22px] leading-7 font-semibold text-ink">Client portal upload fails for large PDFs</h2><p class="text-[13px] text-muted">Rahman & Partners · Farzana Islam, firm admin</p></div>{badge("P2 · High","warn")}{badge("Open","info")}</div>'
-              f'<ol class="flex flex-col gap-2" aria-label="Conversation">{msgs}</ol>' +
-              card('Diagnostics shared by the firm', dl([('Error reference','ERR-UPL-413'),('Module','Client portal · upload'),('When','Today 09:58–10:15, 4 times'),('Browser','Chrome 131, Android')], '120px') +
-                   '<p class="mt-2 text-xs text-muted">Technical metadata only. File names, content and client identities are never included.</p>', pad='p-4', extra='bg-raised') +
-              field('Reply to the firm','',ph='Write a reply… (the firm sees this)',kind='textarea',id_='vs-reply') +
-              f'<div class="flex flex-wrap gap-2">{btn("Send reply","primary","md","arrow-r",toast="Reply sent to Farzana Islam · ticket updated")}{btn("Internal note","secondary","md","edit",dialog="dlg-v-note")}{btn("Escalate to engineering","secondary","md","alert",dialog="dlg-v-escalate")}{btn("Resolve","secondary","md","check",dialog="dlg-v-resolve")}</div>'
-              + note('Never ask a firm for client names, matter details or documents. Ask for error references or a screenshot with client information removed.', 'warn', 'lock') + '</section>')
+             + table([('Ticket',''),('Firm',''),('Channel',''),('Priority',''),('Status',''),('Response due',''),('Assignee','')], rows, '1040px')
+             + '<p class="mt-3 text-xs text-muted">Select a ticket to open it below. The response timer pauses while a ticket waits on the firm.</p></section>')
+    panels = ''.join(ticket_panel(t, i == 0) for i, t in enumerate(TICKETS))
     body = (page_head('Support desk', 'Tickets, live chats and phone calls from firm staff, in one queue.', btn('Log a phone call','secondary','md','phone',dialog='dlg-v-call') + btn('New ticket','primary','md','plus',dialog='dlg-v-ticket')) +
-            queue + f'<div class="grid gap-6 xl:grid-cols-3 items-start"><div class="xl:col-span-2">{detail}</div>{sla_card()}</div>')
+            queue + f'<div class="grid gap-6 xl:grid-cols-3 items-start"><div class="xl:col-span-2">{panels}</div>{sla_card()}</div>')
     return vshell('vendor-support', 'vendor-support', VC('Miaki console','Support desk'), body)
 
 def vendor_chat():
@@ -256,7 +304,7 @@ def vendor_status():
 def vendor_team():
     rows = [[person(a, n, e), badge(r, t, False), badge('MFA on','ok'), E(f), f'<span class="whitespace-nowrap">{l}</span>',
              f'<button type="button" aria-label="Actions for {n}" data-dialog="dlg-v-staff" aria-haspopup="dialog" class="w-10 h-10 inline-flex items-center justify-center rounded-md text-muted hover:bg-raised">{ic("more","w-4 h-4")}</button>']
-            for a, n, e, r, t, f, l in [('MA','Mahmud Alam','mahmud@miaki.example','Owner','accent','All firms','Today'),('AS','Ayesha Siddiqua','ayesha@miaki.example','Support lead','info','All firms','Now'),
+            for a, n, e, r, t, f, l in [('HA','Huzaifa Ahmed','huzaifa.ahmed@miaki.co','Owner','accent','All firms','Today'),('FU','Farhana Urmi','farhana.urmi@miaki.co','Support lead','info','All firms','Now'),
                                         ('NR','Nabila Rahman','nabila@miaki.example','Support agent','neutral','All firms','Now'),('IH','Imran Hossain','imran@miaki.example','Onboarding manager','neutral','Assigned firms','1 h ago'),
                                         ('TB','Tahmid Bari','tahmid@miaki.example','Billing','neutral','All firms','Yesterday'),('SD','Sadia Dey','sadia@miaki.example','Engineering','neutral','Escalated tickets','Today')]]
     areas = ['Firms','Onboarding','Plans','Billing','Support','Status','Team','Audit','Firm content']
@@ -272,11 +320,11 @@ def vendor_team():
 
 def vendor_audit():
     rows = [[f'<span class="whitespace-nowrap tnum">{w}</span>', person(a, n), E(ac), E(f), badge(c, t, False)] for w, a, n, ac, f, c, t in [
-        ('Today 10:31','AS','Ayesha Siddiqua','Replied to TCK-2047','Rahman & Partners','Support','info'),('Today 09:40','SD','Sadia Dey','Set AI services to Degraded','Platform','Status','warn'),
-        ('Yesterday 16:12','IH','Imran Hossain','Created portal chowdhury.legalops.example','Chowdhury Law Chambers','Onboarding','accent'),('Yesterday 15:02','MA','Mahmud Alam','Changed plan Core → Professional (trial)','Dhaka Corporate Counsel','Plans','neutral'),
+        ('Today 10:31','FU','Farhana Urmi','Replied to TCK-2047','Rahman & Partners','Support','info'),('Today 09:40','SD','Sadia Dey','Set AI services to Degraded','Platform','Status','warn'),
+        ('Yesterday 16:12','IH','Imran Hossain','Created portal chowdhury.legalops.example','Chowdhury Law Chambers','Onboarding','accent'),('Yesterday 15:02','MA','Huzaifa Ahmed','Changed plan Core → Professional (trial)','Dhaka Corporate Counsel','Plans','neutral'),
         ('28 Nov 09:00','TB','Tahmid Bari','Sent payment reminder INV-2026-0118','Karim Associates','Billing','neutral'),('27 Nov 21:14','—','Unknown','Failed console sign-in (3 attempts)','Console','Security','bad')]]
     body = (page_head('Audit log', 'Everything Miaki staff do in this console. Append-only. Each firm can request the entries about its account.', btn('Export','secondary','md','download',dialog='dlg-export')) +
-            f'<div class="flex flex-wrap gap-2">{filt("Staff",["Anyone","Ayesha Siddiqua","Imran Hossain","Mahmud Alam"],"va-s")}{filt("Firm",["Any firm","SN&A Legal","Rahman & Partners","Chowdhury Law Chambers"],"va-f")}{filt("Category",["Any category","Onboarding","Plans","Billing","Support","Status","Security"],"va-c")}</div>' +
+            f'<div class="flex flex-wrap gap-2">{filt("Staff",["Anyone","Farhana Urmi","Imran Hossain","Huzaifa Ahmed"],"va-s")}{filt("Firm",["Any firm","SN&A Legal","Rahman & Partners","Chowdhury Law Chambers"],"va-f")}{filt("Category",["Any category","Onboarding","Plans","Billing","Support","Status","Security"],"va-c")}</div>' +
             card(None, table([('When',''),('Staff',''),('Action',''),('Firm',''),('Category','')], rows, '900px'), pad='p-4'))
     return vshell('vendor-audit', 'vendor-audit', VC('Miaki console','Audit log'), body)
 
@@ -292,7 +340,7 @@ def support():
     rows = [[f'<button type="button" class="text-left hover:underline" data-toast="{i} opened">{t2(s, i)}</button>', chan(c), badge(p, pt), badge(st, stt), E(by), f'<span class="whitespace-nowrap">{d}</span>']
             for i, s, c, p, pt, st, stt, by, d in [('TCK-2045','AI drafts are slow today','Ticket','P2 · High','warn','Escalated','ai','Farid Hossain','Today'),
                                                    ('CHT-0861','Exporting the matters list','Live chat','P4 · Low','neutral','Resolved','ok','Rahman Kabir','20 Nov')]]
-    thread = card('TCK-2045 · AI drafts are slow today', timeline([(f'{VENDOR}: Engineering is working on it. Drafts still complete, but take up to 2 minutes. Next update by 13:00.','Today 11:10 · Ayesha Siddiqua','bg-ai'),
+    thread = card('TCK-2045 · AI drafts are slow today', timeline([(f'{VENDOR}: Engineering is working on it. Drafts still complete, but take up to 2 minutes. Next update by 13:00.','Today 11:10 · Farhana Urmi','bg-ai'),
                                                                    ('You: AI assessment drafts are taking several minutes since this morning.','Today 09:35 · Farid Hossain','bg-line-strong')]) +
                   '<div class="mt-4">' + field('Reply','',ph=f'Write to {VENDOR} support…',kind='textarea',id_='fs-reply',hint='Do not include client names, matter details or documents.') + '</div>'
                   f'<div class="mt-3 flex flex-wrap gap-2">{btn("Send","primary","md","arrow-r",toast=f"Reply sent to {VENDOR} support")}{btn("Mark resolved","secondary","md","check",toast="Ticket resolved · thank you")}</div>')

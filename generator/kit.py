@@ -38,7 +38,7 @@ IC = {
  'bold':'M6 4h8a4 4 0 0 1 0 8H6z M6 12h9a4 4 0 0 1 0 8H6z','italic':'M19 4h-9 M14 20H5 M15 4L9 20','underline':'M6 4v6a6 6 0 0 0 12 0V4 M4 20h16',
  'list':'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01','list-ol':'M10 6h11 M10 12h11 M10 18h11 M4 6h1v4 M4 10h2 M6 18H4c0-1 2-2 2-3s-1-1.5-2-1',
  'unformat':'M4 7V4h16v3 M5 20h6 M13 4L8 20 M15 15l5 5 M20 15l-5 5','image':'M3 3h18v18H3z M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z M21 15l-5-5L5 21',
- 'trash':'M3 6h18 M8 6V4h8v2 M19 6l-1 14H6L5 6 M10 11v6 M14 11v6',
+ 'ban':'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M4.9 4.9l14.2 14.2',
  'external':'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6 M15 3h6v6 M10 14L21 3',
  'grid':'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z','key':'M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4',
 }
@@ -102,11 +102,48 @@ def person(init, name, sub=None, href=None, new_tab=False):
         nm = f'<span class="block text-sm font-medium text-ink">{E(name)}</span>'
     return f'<span class="inline-flex items-center gap-2.5">{avatar(init)}<span>{nm}{s}</span></span>'
 
-def row_actions(name, edit_dialog, delete_dialog):
-    """Edit + Delete icon buttons for a table row (labelled for screen readers, 40 px; table rows are desktop-first)."""
+# Document visibility: one vocabulary everywhere (CLAUDE.md rule 6). Badge tones follow DESIGN_GUIDE §5.1.
+VIS = [('Internal', 'neutral', 'Firm staff on the matter only. Never shown in the client portal.'),
+       ('Client visible', 'info', 'Shown to the client in their portal. Never use for privileged or unapproved AI content.'),
+       ('Restricted', 'bad', 'Only the people on this document’s access list (ethical wall), even within the matter team.')]
+VIS_OPTS = [v for v, _, _ in VIS]
+
+def vis_badge(v):
+    return badge(v, dict((n, t) for n, t, _ in VIS)[v], False)
+
+def vis_choice(name, current):
+    """Radio cards for visibility. Each card toggles its [data-panel-of=name][data-panel-key=value] note (build.py script)."""
+    return (f'<fieldset class="flex flex-col gap-2"><legend class="mb-1 text-xs font-bold text-muted">Who can see this document? *</legend>' + ''.join(
+        f'<label class="flex items-start gap-3 p-3 min-h-[44px] rounded-md border border-line bg-raised cursor-pointer has-[:checked]:border-accent has-[:checked]:bg-accent-subtle has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">'
+        f'<input type="radio" name="{name}" value="{E(v)}" data-panel class="mt-1 w-4 h-4 accent-[var(--accent)]" {"checked" if v == current else ""}>'
+        f'<span class="flex-1"><span class="flex flex-wrap items-center gap-2 text-sm font-bold text-ink">{E(v)}{" " + badge("Current","neutral",False) if v == current else ""}</span>'
+        f'<span class="block text-xs text-muted">{E(d)}</span></span></label>' for v, _, d in VIS) + '</fieldset>')
+
+def view_bar(name, items, default, extra=''):
+    """Row of view buttons above a list. items: (key, icon, label, count). Each is a radio with data-panel; the list panels use
+    data-panel-of=name / data-panel-key=key (build.py script switches them). extra: trailing html, e.g. a link."""
+    lab = ('shrink-0 inline-flex items-center gap-2 min-h-[44px] px-4 rounded-md border border-line bg-surface text-sm whitespace-nowrap cursor-pointer text-muted hover:text-ink hover:border-line-strong '
+           'has-[:checked]:border-accent has-[:checked]:bg-accent-subtle has-[:checked]:text-accent-text has-[:checked]:font-bold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent')
+    return (f'<fieldset class="min-w-0"><legend class="sr-only">Views</legend><div class="scroll"><div class="flex w-max min-w-full gap-2 pb-1">' + ''.join(
+        f'<label class="{lab}"><input type="radio" name="{name}" value="{k}" data-panel class="sr-only" {"checked" if k == default else ""}>{ic(i,"w-4 h-4")}<span>{E(l)}</span>'
+        f'<span class="min-w-[24px] px-1.5 py-0.5 rounded-sm bg-raised text-xs font-bold text-center tnum">{n}</span></label>' for k, i, l, n in items) + extra + '</div></div></fieldset>')
+
+def view_panel(name, key, default, html):
+    return f'<div data-panel-of="{name}" data-panel-key="{key}" {"" if key == default else "hidden"}>{html}</div>'
+
+def switch_row(label, sub, on=False):
+    """Setting with an on/off switch (role=switch; build.py script toggles it)."""
+    sid = 'sw-' + ''.join(ch for ch in label.lower() if ch.isalnum())[:24]
+    return (f'<li class="flex items-center gap-4 py-3"><span class="flex-1"><span id="{sid}" class="block text-sm font-bold text-ink">{E(label)}</span><span class="block text-xs text-muted">{E(sub)}</span></span>'
+            f'<button type="button" role="switch" aria-checked="{"true" if on else "false"}" aria-labelledby="{sid}" class="w-14 h-11 inline-flex items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">'
+            f'<span data-track class="w-11 h-6 rounded-full p-0.5 {"bg-accent" if on else "bg-line-strong"}"><span class="block w-5 h-5 rounded-full bg-white {"translate-x-5" if on else ""}"></span></span></button></li>')
+
+def row_actions(name, edit_dialog, cancel_dialog):
+    """Edit + Cancel icon buttons for a task row (labelled for screen readers, 40 px; table rows are desktop-first).
+    Tasks are never hard-deleted (SRS FR-024): Cancel keeps the task with a Cancelled status."""
     b = lambda icon, label, dlg, tone: (f'<button type="button" aria-label="{E(label)}: {E(name)}" title="{E(label)}" data-dialog="{dlg}" aria-haspopup="dialog" '
                                         f'class="w-10 h-10 inline-flex items-center justify-center rounded-md text-muted {tone} hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">{ic(icon,"w-4 h-4")}</button>')
-    return '<span class="inline-flex items-center gap-1">' + b('edit', 'Edit task', edit_dialog, 'hover:text-ink') + b('trash', 'Delete task', delete_dialog, 'hover:text-bad') + '</span>'
+    return '<span class="inline-flex items-center gap-1">' + b('edit', 'Edit task', edit_dialog, 'hover:text-ink') + b('ban', 'Cancel task', cancel_dialog, 'hover:text-ink') + '</span>'
 
 def card(title, body, action=None, href=None, extra='', pad='p-5', dialog=None, toast=None):
     if action and (dialog or (toast and not href)):
@@ -133,7 +170,7 @@ def kpi(tone, label, value, delta, icon, href='#'):
 def table(cols, rows, minw='720px'):
     """cols: list of (label, class). rows: list of lists of html strings (escaped by caller)."""
     th = ''.join(f'<th scope="col" class="px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-muted whitespace-nowrap {c}">{E(l)}</th>' for l, c in cols)
-    tr = ''.join('<tr class="border-b border-line last:border-0 hover:bg-raised">' +
+    tr = ''.join('<tr class="border-b border-line last:border-0 hover:bg-raised has-[[data-panel]:checked]:bg-accent-subtle">' +
                  ''.join(f'<td class="px-4 py-3 text-sm text-muted align-middle {cols[i][1]}">{cell}</td>' for i, cell in enumerate(r)) + '</tr>' for r in rows)
     return (f'<div class="scroll"><table class="w-full border-collapse" style="min-width:{minw}">'
             f'<thead><tr class="bg-raised">{th}</tr></thead><tbody>{tr}</tbody></table></div>')
@@ -154,13 +191,13 @@ def bar(p, tone='bg-info'):
 
 def page_head(title, sub, actions=''):
     s = f'<p class="mt-1 text-sm text-muted max-w-3xl">{E(sub)}</p>' if sub else ''
-    return (f'<div class="flex flex-wrap items-end justify-between gap-4"><div><h1 class="font-serif text-[30px] leading-9 font-semibold text-ink">{E(title)}</h1>{s}</div>'
+    return (f'<div class="flex flex-wrap items-end justify-between gap-4"><div><h1 class="font-display text-[30px] leading-9 font-semibold text-ink">{E(title)}</h1>{s}</div>'
             f'<div class="flex flex-wrap items-center gap-2">{actions}</div></div>')
 
 def tabs(items, active=0):
     """items: list of (label, href). Linked tabs = separate screens (deep links)."""
-    out = ''.join(f'<a href="{h}" class="pb-3 -mb-px border-b-2 text-sm whitespace-nowrap {"border-accent text-accent-text font-bold" if i==active else "border-transparent text-muted hover:text-ink font-medium"}" {"aria-current=page" if i==active else ""}>{E(t)}</a>' for i, (t, h) in enumerate(items))
-    return f'<nav aria-label="Sections" class="scroll"><div class="flex gap-7 border-b border-line">{out}</div></nav>'
+    out = ''.join(f'<a href="{h}" class="shrink-0 pb-3 -mb-px border-b-2 text-sm whitespace-nowrap {"border-accent text-accent-text font-bold" if i==active else "border-transparent text-muted hover:text-ink font-medium"}" {"aria-current=page" if i==active else ""}>{E(t)}</a>' for i, (t, h) in enumerate(items))
+    return f'<nav aria-label="Sections" class="scroll"><div class="flex w-max min-w-full gap-7 border-b border-line">{out}</div></nav>'
 
 def pills(items, active=0, touch=False):
     """touch=True: 44 px tall on phones (client portal), 32 px from md up."""
@@ -193,7 +230,7 @@ def _navlink(icon, label, target, active):
 
 def brand_block():
     return ('<div class="flex items-center gap-3 px-1"><span class="inline-flex items-center justify-center w-10 h-10 rounded-md border border-accent text-accent bg-side-active" data-firm-logo>'
-            + ic('scale') + '</span><span><span class="block font-serif text-xl leading-6 font-semibold text-white" data-firm-name>Your Firm</span>'
+            + ic('scale') + '</span><span><span class="block font-display text-xl leading-6 font-semibold text-white" data-firm-name>Your Firm</span>'
             '<span class="block text-xs text-side-muted" data-firm-tagline>Legal Operations Platform</span></span></div>')
 
 def sidebar(active):
@@ -255,19 +292,19 @@ def filt(label, opts, id_=None):
 def tabpanels(name, items, active=0):
     """In-page tabs (role=tablist). items: list of (label, html)."""
     tl = ''.join(f'<button type="button" role="tab" id="tab-{name}-{i}" aria-controls="tp-{name}-{i}" aria-selected="{"true" if i==active else "false"}" tabindex="{0 if i==active else -1}" data-tab '
-                 f'class="pb-3 -mb-px border-b-2 text-sm whitespace-nowrap aria-selected:border-accent aria-selected:text-accent-text aria-selected:font-bold border-transparent text-muted hover:text-ink font-medium">{E(t)}</button>' for i, (t, _) in enumerate(items))
+                 f'class="shrink-0 pb-3 -mb-px border-b-2 text-sm whitespace-nowrap aria-selected:border-accent aria-selected:text-accent-text aria-selected:font-bold border-transparent text-muted hover:text-ink font-medium">{E(t)}</button>' for i, (t, _) in enumerate(items))
     ps = ''.join(f'<div role="tabpanel" id="tp-{name}-{i}" aria-labelledby="tab-{name}-{i}" {"" if i==active else "hidden"} class="flex flex-col gap-6">{h}</div>' for i, (_, h) in enumerate(items))
-    return f'<div class="flex flex-col gap-6"><div class="scroll"><div role="tablist" aria-label="Sections" class="flex gap-7 border-b border-line">{tl}</div></div>{ps}</div>'
+    return f'<div class="flex flex-col gap-6"><div class="scroll"><div role="tablist" aria-label="Sections" class="flex w-max min-w-full gap-7 border-b border-line">{tl}</div></div>{ps}</div>'
 
-def modal(id_, title, body, actions='', sub=None, wide=False):
+def modal(id_, title, body, actions='', sub=None, wide=False, dismiss='Cancel'):
     """Native <dialog>: Escape closes, focus returns to the opener (handled in build.py script)."""
     s_ = f'<p class="mt-1 text-[13px] text-muted">{E(sub)}</p>' if sub else ''
     w = 'w-[min(760px,calc(100vw-32px))]' if wide else 'w-[min(560px,calc(100vw-32px))]'
     return (f'<dialog id="{id_}" aria-labelledby="{id_}-t" class="{w} max-h-[calc(100dvh-32px)] p-0 rounded-lg bg-surface text-ink border border-line-strong shadow-2xl backdrop:bg-black/60">'
-            f'<div class="flex items-start gap-3 px-5 pt-5"><div class="flex-1"><h2 id="{id_}-t" class="font-serif text-[22px] leading-7 font-semibold text-ink">{E(title)}</h2>{s_}</div>'
+            f'<div class="flex items-start gap-3 px-5 pt-5"><div class="flex-1"><h2 id="{id_}-t" class="font-display text-[22px] leading-7 font-semibold text-ink">{E(title)}</h2>{s_}</div>'
             f'<button type="button" data-close aria-label="Close" class="w-10 h-10 -mr-2 -mt-1 inline-flex items-center justify-center rounded-md text-muted hover:bg-raised">{ic("x","w-4 h-4")}</button></div>'
             f'<div class="px-5 py-4 flex flex-col gap-4">{body}</div>'
-            f'<div class="flex flex-wrap justify-end gap-2 px-5 pb-5">{btn("Cancel","secondary",close=True)}{actions}</div></dialog>')
+            f'<div class="flex flex-wrap justify-end gap-2 px-5 pb-5">{btn(dismiss,"secondary",close=True)}{actions}</div></dialog>')
 
 def note(text, tone='warn', icon='alert'):
     return f'<div role="note" class="flex gap-3 items-start p-4 rounded-md bg-{tone}-bg text-{tone} text-sm">{ic(icon)}<span>{text}</span></div>'
@@ -336,16 +373,34 @@ def state_working(title, text, href=None):
             f'<span class="flex-1 min-w-[200px]"><span class="block text-sm font-bold text-ink">{E(title)}</span><span class="block text-xs text-muted">{E(text)}</span></span>{v}</div>')
 
 # ---- Settings side nav (shared by all settings screens) ----
-SETTINGS = [('Firm branding','branding'),('Users and roles','users'),('Matter setup','settings-matters'),('Checklists and templates','settings-templates'),('Alert rules','settings-alerts'),('Audit log','settings-audit'),('Subscription','settings-subscription')]
+# Settings are grouped: a group row (Firm / Work / System) and the active group's pages underneath.
+SETTINGS_GROUPS = [
+    ('Firm', 'building', 'Who you are and who can sign in', [('Firm branding','branding'),('Users and roles','users'),('Security and sign-in','settings-security')]),
+    ('Work', 'briefcase', 'How matters and deadlines run', [('Matter setup','settings-matters'),('Checklists and templates','settings-templates'),('Alert rules','settings-alerts'),('Capacity','settings-capacity')]),
+    ('System', 'settings', 'Connections, records and billing', [('Notifications and portal','settings-notifications'),('Integrations','settings-integrations'),('Data retention','settings-retention'),('Audit log','settings-audit'),('Subscription','settings-subscription')]),
+]
+SETTINGS = [p for *_, pages in SETTINGS_GROUPS for p in pages]
+
+def settings_group(active):
+    return next(g for g in SETTINGS_GROUPS if any(t == active for _, t in g[3]))
+
 def settings_nav(active):
-    return '<nav aria-label="Settings" class="flex lg:flex-col gap-1 scroll">' + ''.join(
-        f'<a href="#{t}" class="h-9 px-3 inline-flex items-center rounded-md text-sm whitespace-nowrap {"bg-accent-subtle text-accent-text font-bold" if t==active else "text-muted hover:text-ink"}" {"aria-current=page" if t==active else ""}>{E(l)}</a>' for l, t in SETTINGS) + '</nav>'
+    """Two-level settings navigation: group buttons, then the active group's pages as tabs. Items never shrink; rows scroll on narrow screens."""
+    grp = settings_group(active)
+    groups = ('<nav aria-label="Settings groups" class="scroll"><div class="flex w-max gap-2">' + ''.join(
+        f'<a href="#{pages[0][1]}" {"aria-current=true" if g == grp[0] else ""} class="shrink-0 inline-flex items-center gap-2 min-h-[44px] px-4 rounded-md border text-sm whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent '
+        f'{"border-accent bg-accent-subtle text-accent-text font-bold" if g == grp[0] else "border-line bg-surface text-muted hover:text-ink hover:border-line-strong"}">{ic(i,"w-4 h-4")}<span>{g}</span>'
+        f'<span class="hidden md:inline text-xs font-normal {"text-accent-text" if g == grp[0] else "text-muted"}">· {E(d)}</span></a>' for g, i, d, pages in SETTINGS_GROUPS) + '</div></nav>')
+    pages = (f'<nav aria-label="{grp[0]} settings" class="scroll"><div class="flex w-max min-w-full gap-6 border-b border-line">' + ''.join(
+        f'<a href="#{t}" class="shrink-0 pb-3 -mb-px min-h-[44px] inline-flex items-end border-b-2 text-sm whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-t-sm '
+        f'{"border-accent text-accent-text font-bold" if t==active else "border-transparent text-muted hover:text-ink font-medium"}" {"aria-current=page" if t==active else ""}>{E(l)}</a>' for l, t in grp[3]) + '</div></nav>')
+    return f'<div class="flex flex-col gap-3">{groups}{pages}</div>'
 
 def settings_page(sid, title, sub, content, crumb, actions=''):
     body = page_head('Settings', 'Only firm administrators can change these settings, and every change is audited.') + \
-           f'<div class="grid gap-6 lg:grid-cols-[200px_1fr] items-start">{settings_nav(sid)}<div class="flex flex-col gap-6 min-w-0">' + \
-           f'<div class="flex flex-wrap items-end justify-between gap-3"><div><h2 class="font-serif text-[22px] leading-7 font-semibold text-ink">{E(title)}</h2><p class="mt-1 text-sm text-muted">{E(sub)}</p></div><div class="flex flex-wrap gap-2">{actions}</div></div>{content}</div></div>'
-    return shell(sid, 'Settings', f'Settings &nbsp;/&nbsp; {crumb}', body)
+           f'{settings_nav(sid)}<div class="flex flex-col gap-6 min-w-0">' + \
+           f'<div class="flex flex-wrap items-end justify-between gap-3"><div><h2 class="font-display text-[22px] leading-7 font-semibold text-ink">{E(title)}</h2><p class="mt-1 text-sm text-muted">{E(sub)}</p></div><div class="flex flex-wrap gap-2">{actions}</div></div>{content}</div>'
+    return shell(sid, 'Settings', f'Settings &nbsp;/&nbsp; {settings_group(sid)[0]} &nbsp;/&nbsp; {crumb}', body)
 
 def linkcard(icon, title, text, href=None, dialog=None, tone='text-accent'):
     inner = (f'<span class="{tone}">{ic(icon)}</span><span class="flex-1"><span class="block text-sm font-bold text-ink">{E(title)}</span><span class="block text-xs text-muted">{E(text)}</span></span>'

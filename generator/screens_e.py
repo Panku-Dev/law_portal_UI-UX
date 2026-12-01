@@ -237,7 +237,7 @@ def intake_team():
     team = [('NJ','Nusrat Jahan','Capacity 112% → 118%','Lead','accent',False),('MK','Mehnaz Karim','Capacity 71% → 78%','Support','info',False),('LS','Labiba Sultana','Capacity 35% → 41%','Support','info',True)]
     sel = card('Matter team', '<ul class="flex flex-col gap-3">' + ''.join(
         f'<li class="flex flex-wrap items-center gap-3">{person(a,n,c)}<span class="ml-auto flex flex-wrap gap-2">{badge("Added by you","neutral",False) if added else ""}{badge(r,tn,False)}</span></li>' for a, n, c, r, tn, added in team) + '</ul>' +
-        '<dl class="mt-4 grid grid-cols-2 gap-3"><div class="p-3 rounded-md bg-accent-subtle"><dt class="text-xs font-bold text-accent-text">Lead</dt><dd class="text-[28px] leading-8 font-bold text-ink tnum">1</dd></div>'
+        '<div class="mt-4 p-3 rounded-md bg-raised"><p class="text-xs font-bold text-muted">Assignment reason · recorded automatically</p><p class="mt-1 text-[13px] text-ink">Assigned at intake. AI suggested Nusrat Jahan and Mehnaz Karim (expertise, similar matters, client familiarity). Labiba Sultana added by you.</p><p class="mt-1 text-xs text-muted">Saved with your name and time in the matter’s team history (SRS FR-059).</p></div>' + '<dl class="mt-4 grid grid-cols-2 gap-3"><div class="p-3 rounded-md bg-accent-subtle"><dt class="text-xs font-bold text-accent-text">Lead</dt><dd class="text-[28px] leading-8 font-bold text-ink tnum">1</dd></div>'
         '<div class="p-3 rounded-md bg-info-bg"><dt class="text-xs font-bold text-info">Support</dt><dd class="text-[28px] leading-8 font-bold text-ink tnum">2</dd></div></dl>' +
         '<p class="mt-3 text-xs text-muted">The Lead is the accountable owner; exactly one Lead is required. Support is optional. AI never assigns on its own. Capacity is an operational indicator, not a performance rating.</p>')
     foot = intake_foot(btn("Back","secondary","md","chev-l","#intake"), btn("Continue to verify","primary","md","arrow-r","#intake-verify",toast="Team saved · Nusrat Jahan is the Lead"))
@@ -308,7 +308,7 @@ def kpis4(items, href):
 
 def matter_tasks():
     pr = {'High':'bad','Medium':'warn','Low':'neutral'}
-    rows = [[f'<input type="checkbox" {"checked" if s=="Completed" else ""} class="w-4 h-4 accent-[var(--accent)]" aria-label="Complete: {t}" data-toast="Task status updated">', t2(t, d), badge(p, pr[p]), person(a, n), f'<span class="tnum whitespace-nowrap">{due}</span>', badge(s, st), E(dep), cs, row_actions(t, 'dlg-task-edit', 'dlg-task-del')]
+    rows = [[f'<input type="checkbox" {"checked" if s=="Completed" else ""} class="w-4 h-4 accent-[var(--accent)]" aria-label="Complete: {t}" data-toast="Task status updated">', t2(t, d), badge(p, pr[p]), person(a, n), f'<span class="tnum whitespace-nowrap">{due}</span>', badge(s, st), E(dep), cs, row_actions(t, 'dlg-task-edit', 'dlg-task-cancel')]
             for t, d, p, a, n, due, s, st, dep, cs in [
         ('Draft written statement','Uses AI brief v3','High','MK','M. Karim','02 Dec','In progress','info','—','No'),
         ('Review share transfer deed','Check execution date','High','NJ','N. Jahan','30 Nov','Under review','ai','—','No'),
@@ -317,7 +317,7 @@ def matter_tasks():
         ('Prepare hearing bundle','Index and pagination','Medium','LS','L. Sultana','06 Dec','Blocked','bad','Board resolution','No'),
         ('File vakalatnama','Company Bench','Low','FH','F. Hossain','20 Nov','Completed','ok','—','No')]]
     tbl = (f'<section class="bg-surface border border-line rounded-lg p-4"><div class="flex flex-wrap items-center gap-2 mb-4"><h2 class="text-base font-bold text-ink mr-auto">Task list</h2>'
-           f'{filt("Owner",["All owners","Me","M. Karim","N. Jahan","F. Hossain"],"mt-owner")}{filt("Status",["All statuses","Open","Overdue","Awaiting client","Completed"],"mt-status")}{btn("Add task","primary","sm","plus",dialog="dlg-task")}</div>'
+           f'{filt("Owner",["All owners","Me","M. Karim","N. Jahan","F. Hossain"],"mt-owner")}{filt("Status",["All statuses","Open","Overdue","Awaiting client","Completed","Cancelled"],"mt-status")}{btn("Add task","primary","sm","plus",dialog="dlg-task")}</div>'
            + table([('','w-10'),('Task',''),('Priority',''),('Owner',''),('Due',''),('Status',''),('Depends on',''),('Client sees',''),('Actions','w-24')], rows, '1060px') + '</section>')
     prep = card('Hearing preparation · 08 Dec', '<ul class="flex flex-col gap-3">' + ''.join(checkrow(t, s, d) for t, s, d in [
         ('Statement of claim filed','Done 20 Nov',True),('Written arguments draft','In progress',False),('Case law compilation','Done 25 Nov',True),('Witness statement (client)','Awaiting client',False),
@@ -349,7 +349,7 @@ def matter_docs():
     return matter_shell('matter-docs', 2, 'Documents', body)
 
 def matter_hearings():
-    up = ''.join(f'<li class="flex flex-wrap gap-4 p-4 rounded-lg bg-raised border {"border-accent" if i==0 else "border-line"}"><span class="flex flex-col items-center justify-center w-[56px] h-[60px] rounded-md bg-accent-subtle shrink-0"><span class="text-xs font-bold text-accent-text">{m}</span><span class="font-serif text-xl font-semibold text-ink leading-6">{d}</span></span>'
+    up = ''.join(f'<li class="flex flex-wrap gap-4 p-4 rounded-lg bg-raised border {"border-accent" if i==0 else "border-line"}"><span class="flex flex-col items-center justify-center w-[56px] h-[60px] rounded-md bg-accent-subtle shrink-0"><span class="text-xs font-bold text-accent-text">{m}</span><span class="font-display text-xl font-semibold text-ink leading-6">{d}</span></span>'
                  f'<span class="flex-1 min-w-[200px]"><span class="block text-sm font-bold text-ink">{t}</span><span class="block text-xs text-muted">{w}</span><span class="mt-2 inline-flex flex-wrap gap-2">{badge(p, pt)}{badge(kind,"accent",False)}</span></span>'
                  f'<span class="flex flex-wrap gap-2 items-start">{btn("Hearing brief","secondary","sm","sparkles","#ai")}{btn("Reschedule","secondary","sm","calendar",dialog="dlg-reschedule")}{btn("Record outcome","primary","sm","edit",dialog="dlg-outcome")}</span></li>'
                  for i, (m, d, t, w, p, pt, kind) in enumerate([('DEC','08','Hearing — interim relief','10:30 · High Court Division, Company Bench · Court 12','Preparation 4 of 7','warn','Hearing'),
@@ -364,10 +364,10 @@ def matter_hearings():
 
 def matter_team():
     cur = '<ul class="flex flex-col gap-3">' + ''.join(f'<li class="flex flex-wrap items-center gap-3 p-3 rounded-md bg-raised">{person(a, n, r)}<span class="ml-auto flex items-center gap-2">{badge(ro, tn, False)}{btn("Change","ghost","sm",dialog="dlg-reassign")}</span></li>'
-          for a, n, r, ro, tn in [('NJ','Nusrat Jahan','Senior Counsel · since 12 Oct','Lead · accountable','accent'),('MK','Mehnaz Karim','Associate · since 14 Oct','Drafting','info'),('LS','Labiba Sultana','Researcher · since 20 Nov','Research','neutral'),('FH','Farid Hossain','Legal operations','Coordinator','neutral')]) + '</ul>'
+          for a, n, r, ro, tn in [('NJ','Nusrat Jahan','Senior Counsel · since 12 Oct','Lead','accent'),('MK','Mehnaz Karim','Associate · drafting · since 14 Oct','Support','info'),('LS','Labiba Sultana','Researcher · precedent research · since 20 Nov','Support','info'),('FH','Farid Hossain','Legal operations · coordination','Support','info')]) + '</ul>'
     hist = card('Involvement history', table([('Person',''),('Role',''),('Period',''),('Reason','')], [
-        [t1('Nusrat Jahan'), 'Lead', '12 Oct – now', 'Corporate litigation, Company Bench'], [t1('Mehnaz Karim'), 'Associate', '14 Oct – now', 'Drafting support'],
-        [t1('Rafiq Hasan'), 'Lead (interim)', '12 – 13 Oct', 'Covered until assignment confirmed'], [t1('Labiba Sultana'), 'Researcher', '20 Nov – now', 'Precedent research']], '620px'))
+        [t1('Nusrat Jahan'), 'Lead', '12 Oct – now', 'Corporate litigation, Company Bench'], [t1('Mehnaz Karim'), 'Support', '14 Oct – now', 'Drafting support'],
+        [t1('Rafiq Hasan'), 'Lead (interim)', '12 – 13 Oct', 'Covered until assignment confirmed'], [t1('Labiba Sultana'), 'Support', '20 Nov – now', 'Precedent research']], '620px'))
     acc = card('Access list', '<p class="text-sm text-muted mb-3">This matter is Confidential. Only the people below and management can open it. Restricted documents need their own access.</p>' +
                '<div class="flex flex-wrap gap-2">' + ''.join(badge(x, 'neutral', False) for x in ['Matter team (4)','Management','Sadia Rahman · relationship partner']) + '</div>' +
                f'<div class="mt-3">{btn("Edit access","secondary","sm","key",dialog="dlg-access-edit")}</div>')
@@ -447,7 +447,11 @@ def ai_start():
     run = (f'<div class="flex flex-wrap items-center justify-end gap-2">{btn("Cancel","secondary","md",None,"#matter")}{btn("Generate assessment","primary","md","sparkles","#ai",toast="Assessment v3 ready · draft, needs lawyer review")}</div>')
     jobs = card('Recent AI jobs', '<div class="flex flex-col gap-3">' + state_working('Generating hearing brief · Padma Textiles', 'Started 1 min ago by Rafiq Hasan. You can keep working; we will notify you.') +
                 ''.join(f'<a href="{h}" class="flex flex-wrap items-center gap-3 p-3 rounded-md bg-raised hover:bg-hover"><span class="flex-1 min-w-[200px]"><span class="block text-sm font-bold text-ink">{t}</span><span class="block text-xs text-muted">{w}</span></span>{badge(s, tn)}</a>' for t, w, s, tn, h in [
-                    ('Assessment v3 · Shareholder dispute','Today 09:12 · Nusrat Jahan','Approved','ok','#ai'),('Assessment v2 · Shareholder dispute','25 Nov · superseded','Superseded','neutral','#ai'),('Missing checklist · Employment claim','Failed · source file unreadable','Failed','bad','#states')]) + '</div>')
+                    ('Assessment v3 · Shareholder dispute','Today 09:12 · Nusrat Jahan','Draft · needs review','warn','#ai'),('Assessment v2 · Shareholder dispute','25 Nov · rejected','Rejected','bad','#ai'),('Missing checklist · Employment claim','Failed · source file unreadable','Failed','bad','#states')]) + '</div>')
+    clar = (f'<button type="button" data-dialog="dlg-ai-clarify" aria-haspopup="dialog" class="w-full text-left flex flex-wrap items-center gap-3 p-3 rounded-md bg-warn-bg hover:brightness-110">'
+            f'<span class="text-warn">{ic("alert","w-4 h-4")}</span><span class="flex-1 min-w-[200px]"><span class="block text-sm font-bold text-ink">Assessment v1 · Loan recovery suit</span>'
+            f'<span class="block text-xs text-ink">Today 08:40 · AI needs more information before it can draft</span></span>{badge("Needs clarification","warn")}</button>')
+    jobs = jobs.replace('<div class="flex flex-col gap-3">', '<div class="flex flex-col gap-3">' + clar, 1)
     body = (page_head('AI assistant', 'Prepare a first draft from the matter’s own documents. Every output stays a draft until a lawyer approves it.') +
             note('AI prepares, the lawyer decides. Nothing here reaches a client without approval.', 'ai', 'sparkles') +
             f'<div class="grid gap-6 xl:grid-cols-3 items-start"><div class="xl:col-span-2 flex flex-col gap-6">{pick}{src}{run}</div>{jobs}</div>')
@@ -456,13 +460,13 @@ def ai_start():
 # ---------------- Firm-wide tasks ----------------
 def tasks():
     pr = {'High':'bad','Medium':'warn','Low':'neutral'}
-    rows = [[f'<input type="checkbox" class="w-4 h-4 accent-[var(--accent)]" aria-label="Complete: {t}" data-toast="Task status updated">', t1(t), f'<a href="#matter-tasks" class="hover:underline">{t2(m, c)}</a>', badge(p, pr[p]), f'<span class="tnum whitespace-nowrap">{d}</span>', badge(s, st), row_actions(t, 'dlg-task-edit', 'dlg-task-del')]
+    rows = [[f'<input type="checkbox" class="w-4 h-4 accent-[var(--accent)]" aria-label="Complete: {t}" data-toast="Task status updated">', t1(t), f'<a href="#matter-tasks" class="hover:underline">{t2(m, c)}</a>', badge(p, pr[p]), f'<span class="tnum whitespace-nowrap">{d}</span>', badge(s, st), row_actions(t, 'dlg-task-edit', 'dlg-task-cancel')]
             for t, m, c, p, d, s, st in [
         ('Review draft written statement','Shareholder dispute','Meghna Agro','High','Today','In progress','info'),('Call client about sanction letters','Loan recovery suit','Padma Textiles','High','Today','Overdue','bad'),
         ('Prepare hearing notes','Land title rectification','Jamuna Holdings','Medium','02 Dec','Not started','neutral'),('Verify board resolution upload','Shareholder dispute','Meghna Agro','Low','02 Dec','Under review','ai'),
         ('Collect payroll records','Employment claim','Rupsha Foods','Medium','01 Dec','Awaiting client','warn'),('Send JV term sheet comments','JV agreement review','Karnaphuli Shipping','Medium','04 Dec','In progress','info')]]
     body = (page_head('Tasks', 'Your tasks across every matter you work on. Overdue tasks escalate to the matter lead.', btn('Add task','primary','md','plus',dialog='dlg-task-new')) +
-            f'<div class="flex flex-wrap items-center gap-2">{pills(["My tasks · 14","Due today · 4","Overdue · 2","Team · 61","Completed"])}<span class="sm:ml-auto flex gap-2">{filt("Matter",["All matters","Shareholder dispute","Loan recovery suit"],"tk-m")}{filt("Priority",["Any priority","High","Medium","Low"],"tsk-prio")}</span></div>' +
+            f'<div class="flex flex-wrap items-center gap-2">{pills(["My tasks · 14","Due today · 4","Overdue · 2","Team · 61","Completed","Cancelled"])}<span class="sm:ml-auto flex gap-2">{filt("Matter",["All matters","Shareholder dispute","Loan recovery suit"],"tk-m")}{filt("Priority",["Any priority","High","Medium","Low"],"tsk-prio")}</span></div>' +
             card(None, table([('','w-10'),('Task',''),('Matter',''),('Priority',''),('Due',''),('Status',''),('Actions','w-24')], rows, '980px'), pad='p-4'))
     return shell('tasks', 'Tasks', 'Tasks', body)
 
@@ -472,6 +476,6 @@ def knowledge_record():
             card('Outcome summary', '<p class="text-sm text-ink leading-7">Shares had been transferred to a non-member following a board meeting without a valid resolution. The court accepted that the Articles required board consent; the parties settled and the register was rectified by consent order.</p>') +
             card('Approved documents', '<ul class="flex flex-col gap-2">' + ''.join(f'<li class="flex items-center gap-3 text-sm text-ink">{ic("file","w-4 h-4")}<span class="flex-1">{n}</span>{badge("Approved for reuse","ok",False)}</li>' for n in ['Written arguments (final).docx','Consent order.pdf','Hearing note — 14 Aug 2024.docx']) +
                  f'<li class="flex items-center gap-3 text-sm text-muted">{ic("lock","w-4 h-4")}<span>2 documents are restricted and not shown.</span></li></ul>') +
-            '</div><div class="flex flex-col gap-6">' + card('Record', dl([('Lead','Nusrat Jahan'),('Closed','14 Aug 2024'),('Tags','Share transfer · Rectification'),('Reused','6 times')], '90px')) +
+            '</div><div class="flex flex-col gap-6">' + card('Record', dl([('Lead','Nusrat Jahan'),('Closed','14 Aug 2024'),('Tags','Share transfer · Rectification'),('Reused','6 times'),('Retention','Kept until Aug 2034 (10 years after closing, firm policy)'),('Index','Searchable · re-checked when access changes')], '90px') + '<p class="mt-3 text-xs text-muted">If the matter’s access or retention changes, this record is re-indexed or removed from search automatically.</p>') +
             card(None, '<p class="text-xs text-muted">Opening and linking are recorded for knowledge reports. Similarity is a search signal, not a legal outcome.</p>') + '</div></div>')
     return shell('knowledge-record', 'Knowledge', '<a href="#knowledge" class="hover:text-ink hover:underline">Knowledge</a> &nbsp;/&nbsp; MTR-2024-0087', body)

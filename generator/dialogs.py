@@ -45,26 +45,51 @@ def all_dialogs():
     add('dlg-task-edit', 'Edit task', task_form('te', matter='MTR-2026-0142 · Shareholder dispute · Meghna Agro', task='Review draft written statement', owner='Mehnaz Karim', due='02 Dec 2026', prio='High', status=True) +
         '<p class="text-xs text-muted">To move a task to another matter, delete it and add it to the right matter. Changes are recorded in the matter activity and the owner is notified.</p>',
         ok('Save changes','Task updated · owner notified'))
-    add('dlg-task-del', 'Delete task?', '<p class="text-sm text-ink">“Review draft written statement” will be removed from MTR-2026-0142 · Shareholder dispute.</p>' +
-        field('Reason','',ph='Why is this task no longer needed?',kind='textarea',id_='td-r') +
-        note('Tasks that depend on it will no longer be blocked by it. The deletion is recorded in the matter activity with your name and reason, and cannot be undone.', 'warn', 'alert'),
-        ok('Delete task','Task deleted · recorded in matter activity',icon='trash',v='danger'))
-    add('dlg-upload', 'Upload documents', dropzone(id_='up-f') + g2(field('Matter','',kind='select',opts=['MTR-2026-0142 · Shareholder dispute'],id_='up-m'), field('Document type','',kind='select',opts=['Evidence','Court document','Opinion','Correspondence'],id_='up-t'),
-        field('Visibility','',kind='select',opts=['Internal','Client visible','Restricted (ethical wall)'],id_='up-v',hint='Firm default for this type: Internal.'), field('Status','',kind='select',opts=['Received','Verified'],id_='up-s')),
-        ok('Upload','Uploaded · scanned and added to Documents & evidence',icon='upload'))
+    add('dlg-task-cancel', 'Cancel task?', '<p class="text-sm text-ink">“Review draft written statement” will be marked <strong>Cancelled</strong> in MTR-2026-0142 · Shareholder dispute.</p>' +
+        field('Reason *','',ph='Why is this task no longer needed?',kind='textarea',id_='tc-r') +
+        note('The task is kept, not deleted: it shows a Cancelled badge and moves out of open task lists (see it with the Cancelled filter). Reminders stop, tasks that depend on it are no longer blocked by it, and the change is recorded in the matter activity with your name and reason. An authorised user can restore it.', 'info', 'alert'),
+        ok('Cancel task','Task cancelled · recorded in matter activity',icon='ban'), dismiss='Keep task')
+    up_files = ('<ul class="flex flex-col gap-2" aria-label="Files">' +
+        f'<li class="flex flex-wrap items-center gap-3 p-3 rounded-md bg-raised"><span class="text-muted">{ic("file","w-4 h-4")}</span><span class="flex-1 min-w-[160px]"><span class="block text-sm font-medium text-ink">Witness_list.docx</span><span class="block text-xs text-muted">48 KB · scanning for malware…</span></span>{badge("Scanning","neutral")}</li>'
+        f'<li class="p-3 rounded-md bg-warn-bg"><div class="flex flex-wrap items-center gap-3"><span class="text-warn">{ic("alert","w-4 h-4")}</span><span class="flex-1 min-w-[160px]"><span class="block text-sm font-medium text-ink">Bank_statement_2024.pdf</span><span class="block text-xs text-ink">Same file already uploaded to this matter on 25 Nov (v1, identical checksum).</span></span></div>'
+        f'<div class="mt-2 flex flex-wrap gap-2 pl-7">{btn("Skip this file","secondary","sm",None,toast="Skipped · existing v1 kept")}{btn("Upload as new version","ghost","sm","upload",toast="Saved as v2 of Bank_statement_2024.pdf")}</div></li>'
+        f'<li class="p-3 rounded-md bg-bad-bg"><div class="flex flex-wrap items-center gap-3"><span class="text-bad">{ic("x","w-4 h-4")}</span><span class="flex-1 min-w-[160px]"><span class="block text-sm font-medium text-ink">Site_photos.zip</span><span class="block text-xs text-ink">Upload failed: the file is 74 MB; the limit is 50 MB. Split it or compress it, then try again.</span></span>{btn("Retry","secondary","sm","refresh",toast="Retrying Site_photos.zip")}</div></li></ul>')
+    add('dlg-upload', 'Upload documents', dropzone(id_='up-f') + up_files + g2(field('Matter','',kind='select',opts=['MTR-2026-0142 · Shareholder dispute'],id_='up-m'), field('Document type','',kind='select',opts=['Evidence','Court document','Opinion','Correspondence','Witness statement'],id_='up-t'),
+        field('Evidence type','',kind='select',opts=['Not evidence','Documentary evidence','Financial record','Witness statement','Photo or video','Expert report'],id_='up-et',hint='For evidence only.'),
+        field('Relevance','',kind='select',opts=['Not set','High','Medium','Low'],id_='up-rel',hint='How important it is to the matter. Can be changed later.'),
+        field('Visibility','',kind='select',opts=VIS_OPTS,id_='up-v',hint='Firm default for Evidence: Internal (Settings → Matter setup). Change it later from Document actions.'), field('Status','',kind='select',opts=['Received','Verified'],id_='up-s')) +
+        '<p class="text-xs text-muted">Every file is scanned before anyone can open it. The original name, uploader and time are kept with the file.</p>',
+        ok('Upload','Uploaded · scanning, then added to Documents & evidence',icon='upload'), wide=True)
+    add('dlg-doc-archive', 'Archive document?', '<p class="text-sm text-ink">The document will be marked <strong>Archived</strong>.</p>' +
+        field('Reason *','',kind='select',opts=['Uploaded by mistake','Duplicate','Superseded by a newer document','Blocked by malware scan'],id_='da-r') +
+        note('Nothing is deleted. The file and its history are kept for the audit, it disappears from matter lists and the client portal, and it can be restored from Archived.', 'info', 'alert'),
+        ok('Archive','Document archived · can be restored from Archived',icon='x'), dismiss='Keep document')
+    add('dlg-evidence', 'Evidence details', g2(field('Evidence type','',kind='select',opts=['Documentary evidence','Financial record','Witness statement','Photo or video','Expert report'],id_='edv-t'),
+        field('Relevance','',kind='select',opts=['High','Medium','Low'],id_='edv-r')) + field('Why it matters','Proves the loan terms agreed in 2024.',kind='textarea',id_='edv-w'),
+        ok('Save','Evidence details saved'))
     add('dlg-request', 'Request from client', field('Matter','',kind='select',opts=['MTR-2026-0142 · Shareholder dispute','Trade licence renewal · Meghna Agro'],id_='rq-m') +
+        field('Request type','',kind='select',opts=['Upload documents','Confirm they have read something','Approve a document or ask for changes','Answer questions'],id_='rq-type',hint='The client sees the matching action in their portal, with its due date and status.') +
         '<fieldset><legend class="text-xs font-bold text-muted mb-2">What do you need?</legend><ul class="flex flex-col gap-2">' + ''.join(checkrow(t, None, c) for t, c in [('Signed board resolution (March 2026)',True),('Register of members extract',True),('Trade licence 2025',False)]) + '</ul></fieldset>' +
         g2(field('Due date','03 Dec 2026',id_='rq-d'), field('Send to','',kind='select',opts=['Mahbub Kabir (portal + email)','Nusrat Rahman (portal)'],id_='rq-to'))  +
         field('Message to client','Please upload these documents in your portal so we can prepare for the hearing.',kind='textarea',id_='rq-msg') +
         f'<p class="text-xs text-muted">{badge("Client visible","info",False)} The client sees this request in their portal and gets reminders until it is completed.</p>',
         ok('Send request','Request sent · client will see it in the portal',icon='arrow-r'))
     add('dlg-docact', 'Document actions', '<ul class="flex flex-col">' + ''.join(f'<li><button type="button" class="w-full flex items-center gap-3 min-h-[44px] px-2 rounded-md text-sm text-ink hover:bg-raised" data-close data-toast="{E(m)}"{act(dialog=dg) if dg else ""}>{ic(i,"w-4 h-4")}{t}</button></li>' for i, t, m, dg in [
-        ('eye','Preview','Opening preview',None),('download','Download','Download recorded in the audit trail',None),('check','Verify','Document verified',None),('refresh','Request revision','',  'dlg-revision'),
-        ('upload','Upload new version','', 'dlg-upload'),('lock','Change visibility','Visibility updated · client portal refreshed',None)]) + '</ul>', sub='Share transfer deed.pdf · v2')
+        ('eye','Preview','Opening preview',None),('download','Download','Download started · recorded in the audit log',None),('check','Verify','Document verified',None),('refresh','Request revision','',  'dlg-revision'),
+        ('upload','Upload new version','', 'dlg-upload'),('lock','Change visibility','','dlg-visibility'),('x','Archive','','dlg-doc-archive')]) + '</ul>', sub='Share transfer deed.pdf · v2')
+    add('dlg-visibility', 'Change visibility', vis_choice('vis-new', 'Internal') +
+        '<div data-panel-of="vis-new" data-panel-key="Internal">' + note('Already internal. If the client could see it before, it disappears from their portal; their past downloads stay in the audit log.', 'info', 'lock') + '</div>' +
+        '<div data-panel-of="vis-new" data-panel-key="Client visible" hidden>' + note('The client will see this document in their portal and be notified. Check it contains no privileged notes, internal comments or unapproved AI content.', 'warn', 'alert') +
+        '<label class="mt-2 inline-flex items-center gap-2 text-sm text-ink min-h-[44px]"><input type="checkbox" class="w-4 h-4 accent-[var(--accent)]">I have checked this document is suitable for the client</label></div>' +
+        '<div data-panel-of="vis-new" data-panel-key="Restricted" hidden>' + note('Only the people you list can open it. Others on the matter see that a restricted document exists, but not its name or content.', 'info', 'lock') +
+        '<div class="mt-2">' + field('Access list *','',ph='Add people, e.g. Nusrat Jahan',icon='search',id_='vis-acl',hint='Management keeps access under the firm policy.') + '</div></div>' +
+        field('Reason *','',ph='Why is the visibility changing?',kind='textarea',id_='vis-r') +
+        '<p class="text-xs text-muted">Recorded in the matter activity and the audit log with your name, the old and new visibility, and the reason.</p>',
+        ok('Change visibility','Visibility changed · recorded in the audit log',icon='lock'), sub='Share transfer deed.pdf · v2 · currently Internal')
     add('dlg-revision', 'Request a revision', field('What is wrong? *','Signature page is missing.',kind='textarea',id_='rv-r') + '<p class="text-xs text-muted">The client sees “Please re-upload” with your reason. The current version stays in the history.</p>',
         ok('Send to client','Revision requested · client notified',icon='arrow-r'))
     add('dlg-preview', 'Board_resolution_signed.pdf', f'<div class="h-72 rounded-md bg-raised border border-line flex flex-col items-center justify-center gap-2 text-muted">{ic("file","w-10 h-10")}<span class="text-sm">Page 1 of 4 · preview</span></div>', ok('Verify','Verified · client sees “Verified” in the portal'), wide=True)
-    add('dlg-reassign', 'Change role or reassign', field('Person','Mehnaz Karim',id_='ra-p') + g2(field('New role','',kind='select',opts=['Drafting','Lead','Research','Remove from matter'],id_='ra-r'), field('Effective','',kind='select',opts=['Today','From next week'],id_='ra-e')) +
+    add('dlg-reassign', 'Change role or reassign', field('Person','Mehnaz Karim',id_='ra-p') + g2(field('New role','',kind='select',opts=['Support','Lead','Remove from matter'],id_='ra-r',hint='Choosing Lead moves the current Lead to Support.'), field('Effective','',kind='select',opts=['Today','From next week'],id_='ra-e')) +
         field('Reason *','',kind='textarea',id_='ra-why',hint='Kept in the matter’s involvement history.'), ok('Save change','Team updated · reason recorded'))
     add('dlg-access-edit', 'Edit access list', '<ul class="flex flex-col gap-2">' + ''.join(checkrow(n, r, True) for n, r in [('Matter team (4)','Always included'),('Sadia Rahman','Relationship partner'),('Management','Firm policy')]) + '</ul>' +
         field('Add person','',kind='select',opts=['Choose…']+PEOPLE,id_='ae-add') + field('Reason *','',kind='textarea',id_='ae-r'), ok('Save access','Access list updated · audited'))
@@ -77,9 +102,41 @@ def all_dialogs():
         ok('Save outcome','Outcome saved · next hearing and tasks created'))
     add('dlg-reschedule', 'Reschedule hearing', g2(field('New date *','',ph='DD MMM YYYY',id_='rs-d'), field('Time','10:30',id_='rs-t')) + field('Reason *','',kind='select',opts=['Court adjournment','Counsel unavailable','Client request'],id_='rs-r') +
         note('Preparation tasks move with the hearing and the team is notified. The client is told after a lawyer approves the update.', 'info', 'calendar'), ok('Reschedule','Hearing moved · 3 preparation tasks rescheduled'))
-    add('dlg-event', 'Add hearing, deadline or meeting', g2(field('Type','',kind='select',opts=['Hearing','Filing deadline','Client meeting','Compliance date'],id_='ev-t'), field('Matter','',kind='select',opts=['MTR-2026-0142 · Shareholder dispute','MTR-2026-0157 · Loan recovery'],id_='ev-m'),
-        field('Date *','',ph='DD MMM YYYY',id_='ev-d'), field('Time','',ph='10:30',id_='ev-tm'), field('Court or place','High Court Division, Company Bench',id_='ev-c'), field('Preparation checklist','',kind='select',opts=['Litigation — hearing preparation v4','None'],id_='ev-ck')) +
-        f'<label class="inline-flex items-center gap-2 text-sm text-ink min-h-[44px]"><input type="checkbox" checked class="w-4 h-4 accent-[var(--accent)]">Reminders at T-7, T-3 and T-1 to the matter team</label>', ok('Add to calendar','Added · preparation tasks created'))
+    LINKS = ['Matter · MTR-2026-0142 · Shareholder dispute','Matter · MTR-2026-0157 · Loan recovery suit','Client · Meghna Agro Industries Ltd.',
+             'Compliance · Trade licence renewal · Meghna Agro','No link (internal meeting)']
+    def event_form(p, v=None):
+        """Event fields (SRS §2.1 Event/Hearing + FR-017): type, title, link, start/end, place, participants, reminders, client visibility."""
+        v = v or {}
+        g = lambda k, d='': v.get(k, d)
+        first = lambda opts, cur: ([cur] + [o for o in opts if o != cur]) if cur else opts
+        types = [('hearing','Hearing'),('deadline','Filing deadline'),('meeting','Meeting'),('compliance','Compliance date')]
+        typ = ('<fieldset><legend class="mb-1.5 text-xs font-bold text-muted">Type *</legend><div class="grid grid-cols-2 sm:grid-cols-4 gap-1 rounded-md border border-line bg-canvas p-0.5">' + ''.join(
+            f'<label class="inline-flex items-center justify-center min-h-[44px] md:min-h-[36px] px-2 rounded text-xs font-bold text-muted text-center cursor-pointer hover:text-ink has-[:checked]:bg-accent has-[:checked]:text-accent-on has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">'
+            f'<input type="radio" class="sr-only" name="{p}-type" value="{k}" {"checked" if k == g("type","hearing") else ""}>{t}</label>' for k, t in types) + '</div></fieldset>')
+        vis = ('<fieldset><legend class="mb-1.5 text-xs font-bold text-muted">Client sees it?</legend><div class="flex flex-col gap-2">' + ''.join(
+            f'<label class="flex items-start gap-3 p-3 rounded-md border border-line bg-raised cursor-pointer has-[:checked]:border-accent has-[:checked]:bg-accent-subtle">'
+            f'<input type="radio" name="{p}-vis" class="mt-1 w-4 h-4 accent-[var(--accent)]" {"checked" if t == g("vis","Internal") else ""}><span><span class="block text-sm font-bold text-ink">{t}</span><span class="block text-xs text-muted">{d}</span></span></label>'
+            for t, d in [('Internal','Only the firm sees this event.'),('Client visible','The client sees the date, time and place in their portal — never internal notes.')]) + '</div></fieldset>')
+        return (typ + field('Title *', g('title'), ph='e.g. Interim application hearing', id_=f'{p}-ti') +
+                field('Linked to', '', kind='select', opts=first(LINKS, g('link')), id_=f'{p}-ln', hint='A matter, client or compliance item, or nothing for internal meetings.') +
+                g2(field('Date *', g('date'), ph='DD MMM YYYY', id_=f'{p}-d'), field('Court or place', g('place'), ph='e.g. High Court Division, Company Bench', id_=f'{p}-pl'),
+                   field('Starts', g('start'), ph='10:30', id_=f'{p}-s'), field('Ends', g('end'), ph='12:00', id_=f'{p}-e', hint='Leave empty for a deadline.')) +
+                f'<label class="inline-flex items-center gap-2 text-sm text-ink min-h-[44px]"><input type="checkbox" class="w-4 h-4 accent-[var(--accent)]">All day</label>' +
+                field('Participants', g('ppl'), ph='Add firm staff or client contacts', icon='search', id_=f'{p}-pp', hint='Participants get the invitation and reminders.') +
+                g2(field('Reminders', '', kind='select', opts=first(['7, 3 and 1 day before (firm default for hearings)','3 and 1 day before','1 day before','No reminders'], g('rem')), id_=f'{p}-r'),
+                   field('Remind', '', kind='select', opts=['Participants','Participants and matter team','Only me'], id_=f'{p}-rw')) +
+                field('Preparation checklist', '', kind='select', opts=['None','Litigation — hearing preparation v4','Client meeting — agenda and documents'], id_=f'{p}-ck', hint='Creates preparation tasks on the linked matter.') +
+                vis + '<p class="text-xs text-muted">All times Asia/Dhaka (GMT+6).</p>')
+    add('dlg-event', 'Add event', event_form('ev'), ok('Add to calendar','Event added · participants invited'), wide=True)
+    add('dlg-event-edit', 'Edit event', event_form('ee', dict(type='meeting', title='Witness preparation', link='Matter · MTR-2026-0142 · Shareholder dispute', date='02 Dec 2026',
+        place='Firm office · Room 2', start='15:00', end='16:30', ppl='Nusrat Jahan, Tanvir Ahmed', rem='1 day before', vis='Internal')) +
+        '<p class="text-xs text-muted">Participants are told about changes to the date, time or place. Changes are recorded in the matter activity.</p>',
+        ok('Save changes','Event updated · participants notified'), wide=True)
+    add('dlg-event-cancel', 'Cancel event?', '<p class="text-sm text-ink">“Witness preparation” on Wed 2 Dec, 15:00–16:30 will be marked <strong>Cancelled</strong>.</p>' +
+        field('Reason *','',kind='select',opts=['No longer needed','Client cancelled','Moved to another date (add a new event)','Duplicate'],id_='ec-r') +
+        f'<label class="inline-flex items-center gap-2 text-sm text-ink min-h-[44px]"><input type="checkbox" checked class="w-4 h-4 accent-[var(--accent)]">Tell the participants</label>' +
+        note('The event is kept with a Cancelled label and reminders stop. The change is recorded in the activity. Hearings are not cancelled here: record the court’s outcome or reschedule instead.', 'info', 'alert'),
+        ok('Cancel event','Event cancelled · participants told',icon='x'), dismiss='Keep event')
     add('dlg-sync', 'Calendar sync', '<p class="text-sm text-muted">Connect your Outlook or Google calendar. Hearings and deadlines appear there; private legal details stay in the platform.</p>' +
         '<div class="grid gap-2">' + btn('Connect Microsoft Outlook','secondary','md','link',toast='Outlook connection requested · your administrator approves integrations',close=True) + btn('Connect Google Calendar','secondary','md','link',toast='Google connection requested · your administrator approves integrations',close=True) + '</div>')
     # ---- AI
@@ -88,6 +145,25 @@ def all_dialogs():
         ok('Approve','Assessment v3 approved · recorded with model version','#matter'))
     add('dlg-ai-reject', 'Reject AI assessment', field('Reason *','',kind='select',opts=['Wrong facts','Missing sources','Wrong legal area','Other'],id_='ar-r') + field('Feedback','',kind='textarea',id_='ar-f',hint='Helps the firm evaluate AI quality.'),
         ok('Reject','Assessment rejected · feedback recorded',v='danger',icon='x'))
+    add('dlg-ai-clarify', 'AI needs more information', note('No assessment was written: the sources are too thin or contradict each other. AI does not fill gaps with guesses.', 'warn', 'alert') +
+        '<div><p class="mb-2 text-xs font-bold uppercase tracking-wider text-muted">What is missing or unclear</p><ul class="flex flex-col gap-2">' + ''.join(
+            f'<li class="flex gap-2.5 items-start"><span class="{c}">{ic(i,"w-4 h-4")}</span><span><span class="block text-sm font-medium text-ink">{t}</span><span class="block text-xs text-muted">{w}</span></span></li>' for t, w, i, c in [
+            ('Loan agreement','Not in the matter documents','x','text-bad'),('Default amount','Sanction letter says 2.4 crore, bank statement says 2.1 crore','alert','text-warn'),('Date of the last payment','Not stated in any source','alert','text-warn')]) + '</ul></div>' +
+        '<div><p class="mb-2 text-xs font-bold uppercase tracking-wider text-muted">Questions to answer</p><ol class="list-decimal pl-5 flex flex-col gap-1 text-sm text-ink"><li>Which document shows the agreed loan amount?</li><li>Has the client made any payment since January 2026?</li></ol></div>' +
+        '<p class="text-xs text-muted">You can also continue without AI; the matter workflow does not depend on it.</p>',
+        btn('Ask the client','secondary','md','message',dialog='dlg-request') + btn('Add sources and regenerate','primary','md','sparkles','#ai-start',close=True), sub='Loan recovery suit · Padma Textiles · today 08:40', dismiss='Continue manually')
+    add('dlg-ai-compare', 'Compare v2 with v3', table([('Section',''),('v2 · rejected 25 Nov',''),('v3 · current draft','')], [[t1(a), b, c] for a, b, c in [
+        ('Transfer date','10 March 2026 (S2)','<span class="text-ink font-bold">14 March 2026</span> (S2, S4) · flagged as conflicting'),
+        ('Issues','Validity of transfer · Board authority','Validity of transfer · Board authority · <span class="text-ink font-bold">Rectification of register</span>'),
+        ('Sources','S1–S3','S1–S4 (adds Articles of Association)'),('Reviewer','Nusrat Jahan · rejected: wrong transfer date','Waiting for review')]], '640px') +
+        '<p class="text-xs text-muted">Changed values are in bold. Older versions are kept for the audit and cannot be edited.</p>', '', sub='Shareholder dispute · MTR-2026-0142', wide=True, dismiss='Close')
+    add('dlg-kn-approve', 'Approve for knowledge', dl([('Item','Opinion: pre-emption rights on share transfers'),('From','MTR-2026-0098 · T. Ahmed')], '70px') +
+        g2(field('Tags *','Share transfer, Pre-emption, Corporate',id_='ka-t'), field('Issue','Transfer restriction',id_='ka-i'), field('Industry','Agro-processing',id_='ka-in'),
+           field('Confidentiality *','',kind='select',opts=['Firm-wide','Practice group','Restricted'],id_='ka-c')) +
+        f'<label class="inline-flex items-center gap-2 text-sm text-ink min-h-[44px]"><input type="checkbox" checked class="w-4 h-4 accent-[var(--accent)]">Hide client names in search results</label>',
+        ok('Approve and index','Approved · searchable within a few minutes'))
+    add('dlg-kn-reject', 'Return submission', field('Reason *','',kind='select',opts=['Contains client-identifying details','Not final or not approved','Duplicate of an existing item','Not useful for reuse'],id_='kr-r') +
+        field('Note to the submitter','',kind='textarea',id_='kr-n'), ok('Return','Returned to the submitter with your reason',icon='x'))
     add('dlg-ai-edit', 'Edit summary', field('Summary','The client challenges the transfer of 12,000 shares recorded after the March 2026 board meeting…',kind='textarea',id_='ae-s') + '<p class="text-xs text-muted">Your edit becomes the human version; the AI version is kept.</p>', ok('Save edit','Summary updated · AI version kept for audit'))
     # ---- intake
     add('dlg-compare', 'Compare with INT-2026-0381', table([('Field',''),('This intake',''),('INT-2026-0381','')], [[t1(a), b, c] for a, b, c in [
@@ -105,31 +181,111 @@ def all_dialogs():
     add('dlg-obligation', 'Add obligation', g2(field('Obligation type *','',kind='select',opts=['Trade licence renewal','RJSC annual return','Factory licence','Agreement expiry'],id_='ob-t'), field('Client *','',kind='select',opts=['Meghna Agro Industries','Padma Textiles Ltd.'],id_='ob-c'),
         field('Authority','City Corporation',id_='ob-a'), field('Due date *','',ph='DD MMM YYYY',id_='ob-d'), field('Recurrence','',kind='select',opts=['Yearly','One-time','Quarterly'],id_='ob-r'), field('Owner *','',kind='select',opts=PEOPLE,id_='ob-o')) +
         field('Checklist template','',kind='select',opts=['Trade licence renewal v2','None'],id_='ob-ck'), ok('Add obligation','Obligation added · reminders scheduled'))
+    add('dlg-ob-edit', 'Edit obligation', g2(field('Obligation type','Trade licence renewal',id_='oe-t'), field('Client','Meghna Agro Industries',id_='oe-c'),
+        field('Authority','City Corporation',id_='oe-a'), field('Due date *','27 Nov 2026',id_='oe-d'),
+        field('Owner *','',kind='select',opts=['Farhana Akter']+[x for x in PEOPLE if x != 'Farhana Akter'],id_='oe-o'), field('Risk *','',kind='select',opts=['High','Medium','Low'],id_='oe-rk'),
+        field('Recurrence','',kind='select',opts=['Yearly','Quarterly','One-time'],id_='oe-r'), field('Checklist template','',kind='select',opts=['Trade licence renewal v2','None'],id_='oe-ck')) +
+        field('Reason for change','',ph='e.g. Owner on leave; authority extended the deadline',kind='textarea',id_='oe-why') +
+        '<p class="text-xs text-muted">Changing the due date reschedules the reminders. A new owner is notified. Every change is recorded in the audit log.</p>',
+        ok('Save changes','Obligation updated · reminders rescheduled'), sub='Trade licence renewal · Meghna Agro Industries', wide=True)
+    add('dlg-ob-cancel', 'Cancel obligation?', '<p class="text-sm text-ink">“Trade licence renewal” for Meghna Agro Industries will be marked <strong>Cancelled</strong>.</p>' +
+        field('Reason *','',kind='select',opts=['Client closed the business or site','Agreement ended','Obligation no longer applies','Handled by another firm','Duplicate entry'],id_='oc-r') +
+        field('Note','',kind='textarea',id_='oc-n') +
+        note('Nothing is deleted. Reminders and escalation stop, no next cycle is created, and the obligation moves to Cancelled where it can be reopened. The relationship partner is told.', 'info', 'alert'),
+        ok('Cancel obligation','Obligation cancelled · reminders stopped',icon='x'), dismiss='Keep obligation')
+    add('dlg-esc-rule', 'Add escalation rule', g2(field('Applies to *','',kind='select',opts=['Risk','Client','Owner','Obligation type'],id_='er-a'), field('Value *','',kind='select',opts=['High risk','Medium risk','Low risk'],id_='er-v'),
+        field('When *','',kind='select',opts=['14 days before due','7 days before due','On the due date','1 day overdue','7 days overdue'],id_='er-w'),
+        field('Escalate to *','',kind='select',opts=['Relationship partner','Management','Relationship partner, then management after 3 days'],id_='er-to')) +
+        field('Channel','',kind='select',opts=['In-app and email','In-app only'],id_='er-c') +
+        '<p class="text-xs text-muted">When several rules match, the earliest escalation wins. Rules apply to new reminders from today.</p>',
+        ok('Add rule','Escalation rule added · audited'))
     add('dlg-complete', 'Upload evidence and complete', dropzone('Renewed licence or receipt', id_='cp-f') + field('Verified by','Farhana Akter',id_='cp-v') +
         f'<label class="inline-flex items-center gap-2 text-sm text-ink min-h-[44px]"><input type="checkbox" checked class="w-4 h-4 accent-[var(--accent)]">Create next year’s obligation (due 27 Nov 2027)</label>',
         ok('Complete obligation','Completed with evidence · next cycle created'))
     # ---- team
     add('dlg-rebalance', 'Rebalance work', dl([('Matter','Supply agreement renewal · Meghna Agro'),('From','Nusrat Jahan · 112% → 101%'),('To','Mehnaz Karim · 71% → 82%')], '70px') +
         field('Reason *','Reduce load before the 08 Dec hearing.',kind='textarea',id_='rb-r') + '<p class="text-xs text-muted">Both lawyers and the client contact (if visible) are informed. History keeps both periods.</p>', ok('Confirm reassignment','Reassigned · reason recorded'))
-    add('dlg-skills', 'Edit skills profile', field('Practice areas','Corporate, Banking',id_='sk-p') + field('Expertise','Company Bench, shareholder disputes',kind='textarea',id_='sk-e'), ok('Save','Skills profile updated'))
+    add('dlg-rec-reject', 'Reject recommendation', field('Reason *','',kind='select',opts=['Conflict of interest','Person unavailable (leave or other commitments)','Needs more senior counsel','Client asked for someone else','Other'],id_='rr-r') +
+        field('Note','',kind='textarea',id_='rr-n') + '<p class="text-xs text-muted">The decision and reason are recorded in the audit log and used to improve future recommendations. The matter stays unassigned until you choose a team.</p>',
+        ok('Reject','Recommendation rejected · reason recorded',icon='x'), sub='Employment termination claim · Rupsha Foods')
+    add('dlg-skills', 'Edit skills profile', g2(field('Practice areas','Corporate, Banking',id_='sk-p'), field('Seniority *','',kind='select',opts=['Senior Counsel','Counsel','Senior Associate','Associate','Researcher'],id_='sk-s'),field('Years of practice','12',id_='sk-y'), field('Courts and forums','High Court Division, Company Bench',id_='sk-c')) + field('Expertise','Company Bench, shareholder disputes',kind='textarea',id_='sk-e') +field('Prior experience','Ten years at the firm; earlier in-house counsel at a listed bank (2010–2014).',kind='textarea',id_='sk-x',hint='Past roles and notable matter types. Past matters at the firm are added automatically.') +'<p class="text-xs text-muted">Maintained by the lawyer and the practice head. Used for team recommendations, never as a performance rating.</p>', ok('Save','Skills profile updated'), wide=True)
     # ---- clients
+    def client_form(p, v=None):
+        """Client master fields (SRS FR-001). v = current values when editing."""
+        v = v or {}
+        g = lambda k: v.get(k, '')
+        own = ['Sadia Rahman · Relationship Partner','Rahman Kabir · Managing Partner']; st = ['Active','Prospect']
+        return (g2(field('Client name *',g('name'),id_=f'{p}-n'), field('Type','',kind='select',opts=['Organisation','Person'],id_=f'{p}-t'),
+                   field('Industry',g('ind'),id_=f'{p}-i'), field('Registration no.',g('reg'),ph='e.g. RJSC C-12345',id_=f'{p}-r'),
+                   field('Phone',g('phone'),ph='+880 …',id_=f'{p}-ph'), field('Email',g('email'),ph='name@company.example',id_=f'{p}-em')) +
+                field('Registered address',g('addr'),ph='House/road, area, city, postcode',kind='textarea',id_=f'{p}-a') +
+                g2(field('Relationship partner *','',kind='select',opts=own,id_=f'{p}-p',hint='Active users with the Relationship Partner or Management role (Settings → Users).'), field('Status','',kind='select',opts=st,id_=f'{p}-s')) +
+                field('Related entities',g('rel'),ph='Parent, sister or subsidiary companies',id_=f'{p}-re',hint='Separate with commas, e.g. Parent: Meghna Group.'))
     add('dlg-client', 'Add client', note('Possible match: “Meghna Agro Industries Ltd.” (CL-0412) has the same registration number. <a href="#client" data-close class="underline font-bold">Open it</a> instead of creating a duplicate.') +
-        g2(field('Client name *','',id_='cl-n'), field('Type','',kind='select',opts=['Organisation','Person'],id_='cl-t'), field('Industry','',id_='cl-i'), field('Registration no.','',id_='cl-r'),
-           field('Relationship partner *','',kind='select',opts=['Sadia Rahman','Rahman Kabir'],id_='cl-p'), field('Status','',kind='select',opts=['Active','Prospect'],id_='cl-s')),
-        ok('Create client','Client created','#client'), wide=True)
-    add('dlg-interaction', 'Log interaction', g2(field('Type','',kind='select',opts=['Call','Meeting','Email','Portal message'],id_='li-t'), field('When','Today',id_='li-w')) + field('Summary *','',kind='textarea',id_='li-s') +
+        client_form('cl'), ok('Create client','Client created','#client'), wide=True)
+    add('dlg-client-edit', 'Edit client profile', client_form('ce', dict(name='Meghna Agro Industries Ltd.', ind='Agro-processing', reg='RJSC C-48213', phone='+880 2 5503 1180',
+        email='legal@meghnaagro.example', addr='Plot 14, Tejgaon Industrial Area, Dhaka 1208', rel='Parent: Meghna Group, Sister: Meghna Feeds Ltd., Subsidiary: MA Logistics')) +
+        '<p class="text-xs text-muted">The client ID (CL-0412) never changes. Every edit is recorded in the audit log.</p>',
+        ok('Save changes','Client profile updated · recorded in the audit log'), sub='CL-0412', wide=True)
+    add('dlg-interaction', 'Log interaction', g2(field('Type','',kind='select',opts=['Call','Meeting','Email (pasted)','Portal message'],id_='li-t'), field('When','Today',id_='li-w')) + g2(field('Matter','',kind='select',opts=['No matter (relationship)','MTR-2026-0142 · Shareholder dispute','MTR-2026-0109 · Trade licence and RJSC compliance','MTR-2026-0098 · Supply agreement renewal'],id_='li-m'), field('Participants','',ph='e.g. Mahbub Kabir, Nusrat Jahan',id_='li-pp')) + field('Summary *','',kind='textarea',id_='li-s') +
         field('Visibility','',kind='select',opts=['Team','Partner only','Client visible'],id_='li-v'), ok('Log interaction','Interaction logged'))
-    add('dlg-contact', 'Add contact', g2(field('Name *','',id_='ct-n'), field('Role','',id_='ct-r'), field('Email','',id_='ct-e'), field('Portal access','',kind='select',opts=['No portal','Portal user','Portal admin'],id_='ct-p')),
-        ok('Add contact','Contact added · portal invite sent if selected'))
+    def contact_form(p, v=None):
+        v = v or {}
+        g = lambda k: v.get(k, '')
+        pa = ['No portal','Portal user','Portal admin']
+        if v.get('portal'): pa = [v['portal']] + [x for x in pa if x != v['portal']]
+        return g2(field('Name *',g('name'),id_=f'{p}-n'), field('Designation',g('role'),ph='e.g. Managing Director',id_=f'{p}-r'),
+                  field('Department',g('dept'),ph='e.g. Legal & Compliance',id_=f'{p}-d'), field('Phone',g('phone'),ph='+880 …',id_=f'{p}-ph'),
+                  field('Email',g('email'),id_=f'{p}-e'), field('Portal access','',kind='select',opts=pa,id_=f'{p}-p',hint='Portal admins can manage their colleagues’ access.'))
+    add('dlg-contact', 'Add contact', contact_form('ct'), ok('Add contact','Contact added · portal invite sent if selected'))
+    add('dlg-contact-edit', 'Edit contact', contact_form('cte', dict(name='Mahbub Kabir', role='Managing Director', dept='Board', phone='+880 1711 000 412', email='mahbub@meghnaagro.example', portal='Portal admin')) +
+        '<p class="text-xs text-muted">Changing portal access takes effect at the contact’s next sign-in and is recorded in the audit log.</p>',
+        ok('Save changes','Contact updated'), sub='Meghna Agro Industries Ltd.')
+    add('dlg-contact-remove', 'Remove contact?', '<p class="text-sm text-ink">Mahbub Kabir will be marked <strong>Inactive</strong> for Meghna Agro Industries Ltd.</p>' +
+        field('Reason *','',kind='select',opts=['Left the company','Changed role','Asked to be removed','Duplicate contact'],id_='ctr-r') +
+        note('Their portal access ends now. Past interactions, messages and uploads stay on record, and the contact can be reactivated. If they were the primary contact, choose a new one.', 'warn', 'alert'),
+        ok('Remove contact','Contact marked inactive · portal access ended',icon='x',v='danger'), dismiss='Keep contact')
+    # service opportunity
+    add('dlg-opp-follow', 'Create follow-up', field('Follow-up *','Propose a renewal review of the Delta Foods supply agreement',id_='of-t') +
+        g2(field('Owner *','',kind='select',opts=['Sadia Rahman (relationship partner)']+PEOPLE,id_='of-o'), field('Due date *','15 Dec 2026',id_='of-d')) +
+        '<p class="text-xs text-muted">Creates a task for the owner, linked to this client. It is internal until someone contacts the client.</p>',
+        ok('Create follow-up','Follow-up task created for Sadia Rahman · due 15 Dec'))
+    add('dlg-opp-dismiss', 'Dismiss opportunity', field('Reason *','',kind='select',opts=['Already handled','Client not interested','Not relevant for this client','Timing not right — remind me later'],id_='od-r') +
+        field('Note','',kind='textarea',id_='od-n') + '<p class="text-xs text-muted">The reason is recorded and used to improve future suggestions.</p>',
+        ok('Dismiss','Opportunity dismissed · reason recorded',icon='x'))
     add('dlg-note', 'Add relationship note', field('Note *','',kind='textarea',id_='rn-n') + field('Who can see this','',kind='select',opts=['Team','Partner only'],id_='rn-v'), ok('Save note','Note saved'))
     # ---- knowledge / documents
     add('dlg-link', 'Link to a matter', field('Matter','',kind='select',opts=['MTR-2026-0142 · Shareholder dispute'],id_='lk-m') + field('Why it is relevant','Same transfer restriction and remedy.',kind='textarea',id_='lk-w'), ok('Link','Linked to MTR-2026-0142 · recorded for knowledge reports',icon='link'))
     add('dlg-knowledge', 'Submit to knowledge', field('Item','',kind='select',opts=['Written arguments — MTR-2024-0087','Opinion: transfers without consent'],id_='kn-i') + field('Tags','Share transfer, Corporate',id_='kn-t') +
         field('Confidentiality','',kind='select',opts=['Firm-wide','Practice group','Restricted'],id_='kn-c',hint='Client names are hidden in search for restricted items.'), ok('Submit for review','Submitted · knowledge team reviews before it is searchable'))
-    add('dlg-kpi', 'KPI definitions', table([('KPI',''),('Formula',''),('Date basis','')], [[t1('Active matters'),'Status not in Closed, Cancelled','Today'],[t1('Opened this month'),'Matters created','Created date'],[t1('Days from request to matter'),'Median(created − intake received)','Created date']], '520px'), wide=True)
+    add('dlg-kpi', 'KPI definitions', table([('KPI',''),('Formula',''),('Grain',''),('Date basis',''),('Filters','')], [[t1(a), E(f), E(g), E(d), E(fl)] for a, f, g, d, fl in [
+        ('Active matters','Matters with status not Closed, Cancelled or Archived','Matter','Today','Practice, lead, client, priority'),
+        ('Opened this month','Matters created','Matter','Created date','Practice, lead, source channel'),
+        ('Days from request to matter','Median(matter created − intake received)','Matter','Created date','Practice, source channel'),
+        ('Older than 180 days','Active matters with age > 180 days','Matter','Today','Practice, lead'),
+        ('Overdue tasks','Open tasks with due date before today','Task','Due date','Practice, owner, matter'),
+        ('Missing-info turnaround','Median(client response − request sent)','Client action','Response date','Client, practice'),
+        ('Workload %','Weighted points ÷ configured capacity','Person · week','Today','Practice, team'),
+        ('Compliance overdue','Open obligations with due date before today','Obligation','Due date','Client, owner, type, risk'),
+        ('Portal active users','Client users with a login in the period','User · month','Login date','Client'),
+        ('Items reused','Knowledge items linked to a matter','Link event','Link date','Type, practice')]], '820px') +
+        '<p class="text-xs text-muted">Counts include only records you may open. Definitions are set by the firm and changes are audited.</p>', '', wide=True, dismiss='Close')
     # ---- settings / users
-    add('dlg-invite', 'Invite user', g2(field('Email *','',ph='name@yourfirm.example',id_='iv-e'), field('Role *','',kind='select',opts=['Associate','Lead Counsel','Relationship Partner','Legal Operations','Compliance Officer'],id_='iv-r'),
-        field('Scope','',kind='select',opts=['Assigned matters','Practice group','Firm-wide'],id_='iv-s'), field('Sign-in','',kind='select',opts=['MFA required','SSO'],id_='iv-m')), ok('Send invite','Invite sent · audited',icon='arrow-r'))
+    add('dlg-invite', 'Invite user', '<p class="text-xs font-bold uppercase tracking-wider text-muted">Person</p>' +
+        g2(field('Full name *','',ph='e.g. Shirin Akter',id_='iv-n'), field('Work email *','',ph='name@yourfirm.example',id_='iv-e'),
+           field('Designation *','',ph='e.g. Associate',id_='iv-d'), field('Practice area *','',kind='select',opts=['Corporate','Banking','Employment','Regulatory','Commercial','Litigation support'],id_='iv-pa'),
+           field('Seniority','',kind='select',opts=['Associate','Senior Associate','Counsel','Senior Counsel','Partner','Researcher','Staff (non-lawyer)'],id_='iv-sn'), field('Start date *','',ph='DD MMM YYYY',id_='iv-sd')) +
+        '<p class="mt-2 text-xs font-bold uppercase tracking-wider text-muted">Access</p>' +
+        g2(field('Role *','',kind='select',opts=['Associate / Researcher','Lead Counsel','Relationship Partner','Legal Operations','Compliance Officer','Finance viewer','Management (needs approval)','System admin (needs approval)'],id_='iv-r'),
+           field('Scope','',kind='select',opts=['Assigned matters','Practice group','Firm-wide (subject to ethical walls)'],id_='iv-s'),
+           field('Sign-in','',kind='select',opts=['Password + MFA (required)','Firm SSO'],id_='iv-m'),
+           field('Capacity','',kind='select',opts=['Full time · 100 points','80% · 80 points','Part time 60% · 60 points','Part time 50% · 50 points','Not counted (non-lawyer)'],id_='iv-c',hint='Used for workload (Settings → Capacity).')) +
+        note('Management and System admin invites need a second administrator to approve before they are sent (SRS FR-102). The invite link works for 7 days.', 'info', 'key'),
+        ok('Send invite','Invite sent to the new user · audited',icon='arrow-r'), sub='They set their password, multi-factor sign-in and skills profile when they accept.', wide=True)
+    add('dlg-invite-pending', 'Invite pending', dl([('Name','Shirin Akter'),('Email','shirin@yourfirm.example'),('Role','Associate · assigned matters'),('Invited','29 Nov 2026 by Rahman Kabir'),('Expires','6 Dec 2026')], '80px') +
+        '<p class="text-xs text-muted">Not accepted yet. Resending makes the old link stop working. Cancelling keeps the record for the audit.</p>' +
+        f'<p class="text-xs text-muted">Preview what they see: <a href="#invite-accept" data-close class="font-bold text-accent-text hover:underline">Accept invite screen</a></p>',
+        btn('Cancel invite','ghost','md','x',toast='Invite cancelled · link no longer works',close=True) + btn('Edit invite','secondary','md','edit',dialog='dlg-invite') + btn('Resend invite','primary','md','refresh',toast='Invite resent · new link valid for 7 days',close=True), dismiss='Close')
     add('dlg-user', 'User actions', '<ul class="flex flex-col">' + ''.join(f'<li><button type="button" class="w-full flex items-center gap-3 min-h-[44px] px-2 rounded-md text-sm text-ink hover:bg-raised" data-close data-toast="{E(m)}">{ic(i,"w-4 h-4")}{t}</button></li>' for i, t, m in [
         ('edit','Change role or scope','Role change sent for approval'),('key','Reset MFA','MFA reset · user must enrol again'),('lock','Deactivate','User deactivated · matters stay assigned until reassigned')]) + '</ul>')
     add('dlg-roles', 'Edit role permissions', '<p class="text-sm text-muted">Privileged role changes need a second administrator’s approval.</p>' + field('Role','',kind='select',opts=['Associate','Lead Counsel','Legal Operations'],id_='rl-r') +
@@ -139,13 +295,19 @@ def all_dialogs():
     add('dlg-backup', 'Use a backup code', field('Backup code','',ph='XXXX-XXXX',id_='bk-c'), ok('Verify','Signed in with a backup code · 7 left','#dashboard'))
     add('dlg-problem', 'Report a problem', field('What happened? *','',kind='textarea',id_='pb-w') + field('Screen','Help and support',id_='pb-s'), ok('Send report','Report sent to your firm administrators'))
     # ---- portal
+    add('dlg-p-org', 'Switch organisation', '<fieldset class="flex flex-col gap-2"><legend class="sr-only">Organisations you can see</legend>' + ''.join(
+        f'<label class="flex items-start gap-3 p-3 rounded-lg border border-line cursor-pointer min-h-[44px] has-[:checked]:border-accent has-[:checked]:bg-accent-subtle"><input type="radio" name="p-org" class="mt-1 w-5 h-5 accent-[var(--accent)]" {"checked" if i == 0 else ""}>'
+        f'<span><span class="block text-[15px] font-bold text-ink">{o}</span><span class="block text-xs text-muted">{d}</span></span></label>' for i, (o, d) in enumerate([
+        ('Meghna Agro Industries Ltd.','Client admin · 3 matters'),('Meghna Feeds Ltd.','Portal user · 1 matter')])) + '</fieldset>' +
+        '<p class="text-xs text-muted">You only see one organisation’s matters at a time. Shown only to people who are contacts at more than one organisation.</p>',
+        ok('Switch','Now showing Meghna Feeds Ltd.','#portal-home',icon='refresh'))
     add('dlg-p-call', 'Book a call', field('Preferred time','',kind='select',opts=['Tomorrow morning','Tomorrow afternoon','Next available'],id_='pc-t') + field('Topic','Hearing preparation',id_='pc-p'), ok('Request call','Call requested · your lawyer will confirm the time'))
     add('dlg-p-invite', 'Invite a colleague', field('Email *','',id_='pi-e') + field('Matters they can see','',kind='select',opts=['All our matters','Shareholder dispute only','Trade licence only'],id_='pi-m'), ok('Send invite','Invite sent · the firm may need to approve'))
     # ---- vendor console (Miaki) — rendered with the vendor accent
     def vadd(*a, **k):
         d.append(modal(*a, **k).replace('class="w-[min(', 'class="vendor w-[min(', 1))
     FIRMS_ = ['Chowdhury Law Chambers','SN&A Legal','Rahman & Partners','Dhaka Corporate Counsel','Karim Associates']
-    vadd('dlg-v-account', 'Ayesha Siddiqua', '<ul class="flex flex-col">' + ''.join(f'<li><a href="{h}" data-close class="flex items-center gap-3 min-h-[44px] px-2 rounded-md text-sm text-ink hover:bg-raised">{ic(i,"w-4 h-4")}{t}</a></li>' for i, t, h in [
+    vadd('dlg-v-account', 'Farhana Urmi', '<ul class="flex flex-col">' + ''.join(f'<li><a href="{h}" data-close class="flex items-center gap-3 min-h-[44px] px-2 rounded-md text-sm text-ink hover:bg-raised">{ic(i,"w-4 h-4")}{t}</a></li>' for i, t, h in [
         ('inbox','My tickets','#vendor-support'),('users','Miaki team','#vendor-team'),('lock','Sign out','#vendor-signin')]) + '</ul>', sub='Support lead · Miaki · MFA on')
     vadd('dlg-v-ticket', 'New support ticket', field('Firm *','',kind='select',opts=FIRMS_,id_='vt-f') + g2(field('Channel','',kind='select',opts=['Phone','Ticket','Live chat'],id_='vt-c'), field('Priority *','',kind='select',opts=[p for p, *_ in SLA],id_='vt-p')) +
          field('Subject *','',id_='vt-s') + field('Details','',kind='textarea',id_='vt-d',hint='Record only what the firm told you. Never record client names or matter details.'), ok('Create ticket','Ticket created · firm admin notified'))
@@ -159,6 +321,11 @@ def all_dialogs():
          field('Effective','',kind='select',opts=['Next renewal','Immediately (pro-rated)'],id_='vp-e'), field('Add-ons','',kind='select',opts=['None','AI legal intelligence','AI credits 5,000','Storage 100 GB'],id_='vp-a')) +
          '<p class="text-xs text-muted">The firm admin and billing contact are notified. Removing a module hides it; the firm’s data is kept.</p>', ok('Save change','Plan change saved · firm notified · audited'))
     vadd('dlg-v-trial', 'Extend trial or onboarding', g2(field('Extra days','',kind='select',opts=['7','14','30'],id_='vx-d'), field('New end date','24 Dec 2026',id_='vx-e')) + field('Reason *','',kind='textarea',id_='vx-r'), ok('Extend','Extended · firm admin notified'))
+    vadd('dlg-v-approve', 'Approve request', '<p class="text-sm text-ink">The request takes effect now and the requester is notified.</p>' +
+         field('Note (optional)','',kind='textarea',id_='va-n') + '<p class="text-xs text-muted">You cannot approve a request you made yourself. The decision is recorded in the audit log.</p>',
+         ok('Approve','Approved · requester notified · audited'))
+    vadd('dlg-v-decline', 'Decline request', field('Reason *','',kind='textarea',id_='vd-r',ph='Why is this declined?') +
+         '<p class="text-xs text-muted">The requester sees your reason. The decision is recorded in the audit log.</p>', ok('Decline','Declined · requester notified · audited',icon='x',v='danger'))
     vadd('dlg-v-live', 'Mark firm as live', '<ul class="flex flex-col gap-2">' + checkrow('Firm admin confirmed go-live in writing', None, False) + checkrow('First invoice issued', None, False) + '</ul>', ok('Mark live','Firm is live · billing starts from today'))
     vadd('dlg-v-suspend', 'Suspend firm portal', note('Staff and clients can still sign in and read; nothing new can be created. Data is kept and nothing is deleted.', 'warn') +
          field('Reason *','',kind='select',opts=['Payment overdue (15 days)','Firm request','Security concern'],id_='vsp-r') + field('Message to firm admin','',kind='textarea',id_='vsp-m') +
@@ -194,4 +361,6 @@ def all_dialogs():
         field('Format','',kind='select',opts=['Documents + CSV/JSON data','Documents only'],id_='fx-f') + '<p class="text-xs text-muted">The request is recorded in your audit log. Miaki staff cannot access the export.</p>',
         ok('Request export','Export requested · firm admins will be notified when it is ready', icon='download'))
     from screens_e import past_case_dialogs
-    return "".join(d) + past_case_dialogs()
+    from screens_d import doc_dialogs
+    from screens_b import ob_dialogs
+    return "".join(d) + past_case_dialogs() + doc_dialogs() + ob_dialogs()

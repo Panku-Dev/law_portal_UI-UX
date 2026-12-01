@@ -13,7 +13,7 @@ module.exports = {
         bad: { DEFAULT: 'var(--bad)', bg: 'var(--bad-bg)' }, info: { DEFAULT: 'var(--info)', bg: 'var(--info-bg)' },
         ai: { DEFAULT: 'var(--ai)', bg: 'var(--ai-bg)' },
       },
-      fontFamily: { serif: ['"EB Garamond"', 'Georgia', 'serif'], sans: ['Lato', 'system-ui', 'sans-serif'] },
+      fontFamily: { display: ['Inter', 'system-ui', 'sans-serif'], sans: ['Inter', 'system-ui', 'sans-serif'] },
       borderRadius: { sm: '6px', md: '8px', lg: '12px', xl: '16px' },
     },
   },

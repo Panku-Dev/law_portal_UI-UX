@@ -2,7 +2,7 @@
    VOICE  work: calm, formal, trustworthy (legal services)
    IDEA   a law firm's case register and chambers diary, made digital
    COLOUR navy ground, firm accent (gold by default), status colours never alone
-   TYPE   EB Garamond for titles, Lato for everything else
+   TYPE   Inter everywhere; titles and big numbers use font-display (Inter, semibold, tighter tracking)
    LAYOUT sidebar + content on desktop; stacked with a top menu under 900px */
 @tailwind base;
 @tailwind components;
@@ -46,5 +46,7 @@ body{background:var(--canvas);color:var(--ink);overflow-x:clip}
 [tabindex="-1"]:focus{outline:none} /* route-change focus target (page h1), not an interactive control */
 .scroll{overflow-x:auto}
 .tnum{font-variant-numeric:tabular-nums}
+body{font-optical-sizing:auto}
+.font-display{letter-spacing:-0.02em}
 @media (prefers-reduced-motion:no-preference){.screen{animation:in .18s ease-out}}
 @keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}

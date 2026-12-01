@@ -6,21 +6,22 @@ OUT = HERE.parent / 'dist'
 from kit import *
 from screens_a import dashboard, matters, matter, ai
 from screens_b import compliance, client, team, branding, users
-from screens_d import calendar, documents, knowledge, reports
+from screens_d import report_capacity, report_crm, report_compliance, report_risk, report_knowledge, report_portal, report_sla, calendar, documents, knowledge, reports
 from screens_e import (intake, intake_email, intake_queue, intake_start, intake_team, intake_verify, intake_created, matters_board, matter_tasks, matter_docs,
                        matter_hearings, matter_team, matter_notes, matter_updates, matter_activity, matter_close, ai_start, tasks, knowledge_record)
-from screens_f import (portal, portal_signin, portal_forgot, portal_home, portal_matters, portal_matter, portal_action, portal_upload, portal_sent,
+from screens_f import (portal_invite, portal_mfa, portal_actions, portal_ack, portal_approve, portal_answer, portal, portal_signin, portal_forgot, portal_home, portal_matters, portal_matter, portal_action, portal_upload, portal_sent,
                        portal_docs, portal_messages, portal_updates, portal_profile, portal_users, portal_help)
-from screens_g import (signin, mfa, forgot, clients, notifications, search, help_, team_assign, team_member, team_member_for, team_calendar,
+from screens_g import (signin, mfa, forgot, invite_accept, clients, notifications, search, help_, team_assign, team_member, team_member_for, team_calendar, settings_capacity, settings_security, settings_notifications, settings_integrations, settings_retention,
                        settings_matters, settings_templates, settings_alerts, settings_audit, states, denied)
 from dialogs import all_dialogs
 from screens_h import (platform, vendor_signin, vendor_firms, vendor_firm, vendor_onboard, vendor_plans, vendor_billing, vendor_support, vendor_chat,
-                       vendor_status, vendor_team, vendor_audit, support, settings_subscription)
+                       vendor_status, vendor_team, vendor_audit, vendor_approvals, support, settings_subscription)
 
 SCREENS = [  # id, title, group, description, builder
  ('signin','Sign in','Sign in','Firm workspace sign-in, SSO',signin),
  ('mfa','Multi-factor check','Sign in','6-digit authenticator code',mfa),
  ('forgot','Reset password','Sign in','Generic, non-revealing reset',forgot),
+ ('invite-accept','Accept invite','Sign in','New staff: password, MFA, profile',invite_accept),
  ('dashboard','Management dashboard','Firm workspace','KPIs, hearings, AI shortcuts, high-attention matters, capacity, compliance',dashboard),
  ('notifications','Notifications','Firm workspace','Acknowledge critical alerts',notifications),
  ('search','Search results','Firm workspace','Permission-aware search across records',search),
@@ -55,29 +56,49 @@ SCREENS = [  # id, title, group, description, builder
  ('documents','Documents','Operations','Verification queue, versions, visibility',documents),
  ('compliance','Compliance and renewals','Operations','Register, reminders, escalation, evidence',compliance),
  ('reports','Reports','Operations','Catalogue, portfolio report, exports',reports),
+ ('report-capacity','Report · Resource capacity','Operations','Workload, unassigned work, reassignments, timeliness',report_capacity),
+ ('report-crm','Report · Client and CRM','Operations','Activity, service mix, follow-ups',report_crm),
+ ('report-compliance','Report · Compliance','Operations','Due, overdue, completed, by owner',report_compliance),
+ ('report-risk','Report · Risk and deadlines','Operations','Hearings, overdue tasks, missing documents',report_risk),
+ ('report-knowledge','Report · Knowledge usage','Operations','Searches, reuse, feedback',report_knowledge),
+ ('report-portal','Report · Client portal adoption','Operations','Users, logins, client actions',report_portal),
+ ('report-sla','Report · Operational SLA','Operations','Intake to matter, turnaround, ageing',report_sla),
  ('team','Team and capacity','Team allocation','Workload, recommendation, rebalancing',team),
  ('team-assign','Assign team to matter','Team allocation','Recommendations, reason, confirm',team_assign),
  ('team-member','Lawyer capacity detail','Team allocation','Workload, matters, skills',team_member),
  ('team-member-mk','Lawyer profile · Mehnaz Karim','Team allocation','Workload, matters, experience, skills',lambda k='mk': team_member_for(k)),
  ('team-member-rh','Lawyer profile · Rafiq Hasan','Team allocation','Workload, matters, experience, skills',lambda k='rh': team_member_for(k)),
  ('team-member-ta','Lawyer profile · Tanvir Ahmed','Team allocation','Workload, matters, experience, skills',lambda k='ta': team_member_for(k)),
+ ('team-member-ac','Lawyer profile · Arif Chowdhury','Team allocation','Workload, matters, experience, skills',lambda k='ac': team_member_for(k)),
+ ('team-member-ls','Lawyer profile · Labiba Sultana','Team allocation','Workload, matters, experience, skills',lambda k='ls': team_member_for(k)),
  ('team-calendar','Team calendar','Team allocation','Availability before allocating',team_calendar),
  ('branding','Firm branding','Firm settings','White-label: name, logo, accent colour (live)',branding),
  ('users','Users and roles','Firm settings','Staff, scopes, MFA, permission matrix',users),
  ('settings-matters','Matter setup','Firm settings','Practice areas, types, status workflow',settings_matters),
  ('settings-templates','Checklists and templates','Firm settings','Versioned, approved templates',settings_templates),
  ('settings-alerts','Alert rules','Firm settings','Reminder offsets and escalation',settings_alerts),
+ ('settings-capacity','Settings · Capacity','Firm settings','Workload weights and thresholds',settings_capacity),
+ ('settings-security','Settings · Security and sign-in','Firm settings','MFA, SSO, sessions, passwords',settings_security),
+ ('settings-notifications','Settings · Notifications and portal','Firm settings','Email templates, client preferences, client admins',settings_notifications),
+ ('settings-integrations','Settings · Integrations','Firm settings','Connections and health',settings_integrations),
+ ('settings-retention','Settings · Data retention','Firm settings','Retention periods, legal holds, deletion runs',settings_retention),
  ('settings-audit','Audit log','Firm settings','Filterable, append-only',settings_audit),
  ('settings-subscription','Subscription','Firm settings','Plan, usage, invoices, data export',settings_subscription),
  ('states','Screen states','Design system','Loading, empty, error, AI working, no access',states),
  ('denied','No access','Design system','Restricted record',denied),
  ('portal','Client journey overview','Client portal','Index of every portal step',portal),
+ ('portal-invite','Portal · Accept invite','Client portal','',portal_invite),
  ('portal-signin','Portal · Sign in','Client portal','',portal_signin),
+ ('portal-mfa','Portal · Two-step check','Client portal','',portal_mfa),
  ('portal-forgot','Portal · Reset password','Client portal','',portal_forgot),
  ('portal-home','Portal · Home','Client portal','',portal_home),
  ('portal-matters','Portal · My matters','Client portal','',portal_matters),
  ('portal-matter','Portal · Matter view','Client portal','',portal_matter),
+ ('portal-actions','Portal · Your actions','Client portal','',portal_actions),
  ('portal-action','Portal · Next action','Client portal','',portal_action),
+ ('portal-ack','Portal · Confirm you have read','Client portal','',portal_ack),
+ ('portal-approve','Portal · Approve or ask for changes','Client portal','',portal_approve),
+ ('portal-answer','Portal · Answer questions','Client portal','',portal_answer),
  ('portal-upload','Portal · Upload','Client portal','',portal_upload),
  ('portal-sent','Portal · Upload sent','Client portal','',portal_sent),
  ('portal-docs','Portal · Documents','Client portal','',portal_docs),
@@ -97,6 +118,7 @@ SCREENS = [  # id, title, group, description, builder
  ('vendor-chat','Live chat','Miaki console','Real-time chat with firm staff',vendor_chat),
  ('vendor-status','Platform status','Miaki console','Components, incidents, maintenance, announcements',vendor_status),
  ('vendor-team','Miaki team','Miaki console','Console staff, roles, permissions',vendor_team),
+ ('vendor-approvals','Approvals','Miaki console','Owner decisions: suspension, offboarding, roles, firm requests',vendor_approvals),
  ('vendor-audit','Audit log','Miaki console','Everything Miaki staff do in the console',vendor_audit),
 ]
 
@@ -110,7 +132,7 @@ HEAD = '''<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=Lato:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap">
 <link rel="stylesheet" href="{css}">
 {logo}</head>
 <body class="font-sans text-ink bg-canvas antialiased">

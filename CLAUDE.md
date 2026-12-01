@@ -22,7 +22,7 @@ You are helping build the UI of a white-label legal operations platform for law 
 2. Reuse helpers in `generator/kit.py` (btn, badge, card, kpi, table, field, tabs, tabpanels, pills, filt, stepper, page_head, shell,
    state_* helpers, settings_page, dropzone, richtext) and `modal()` dialogs in `generator/dialogs.py`. No `href="#"` and no button without an outcome.
    Repeated pattern → new helper, not copy-paste.
-3. Fonts: EB Garamond (serif) for page/section titles and big numbers only; Lato for everything else. Min 12 px.
+3. Font: Inter everywhere. Page/section titles and big numbers use `font-display` (Inter semibold, tighter tracking); everything else `font-sans`. Min 12 px.
 4. Status is always a `badge()` with words. Follow the status → tone table in DESIGN_GUIDE §5.1.
 5. AI content is always labelled as AI-suggested/draft and needs lawyer approval before reaching a client.
 6. Client-facing items show visibility: Internal / Client visible / Restricted.
