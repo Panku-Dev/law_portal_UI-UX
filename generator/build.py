@@ -7,7 +7,7 @@ from kit import *
 from screens_a import dashboard, matters, matter, ai
 from screens_b import compliance, client, team, branding, users
 from screens_d import calendar, documents, knowledge, reports
-from screens_e import (intake, intake_email, intake_queue, intake_start, intake_verify, intake_review, intake_created, matters_board, matter_tasks, matter_docs,
+from screens_e import (intake, intake_email, intake_queue, intake_start, intake_team, intake_verify, intake_review, intake_created, matters_board, matter_tasks, matter_docs,
                        matter_hearings, matter_team, matter_notes, matter_updates, matter_activity, matter_close, ai_start, tasks, knowledge_record)
 from screens_f import (portal, portal_signin, portal_forgot, portal_home, portal_matters, portal_matter, portal_action, portal_upload, portal_sent,
                        portal_docs, portal_messages, portal_updates, portal_profile, portal_users, portal_help)
@@ -31,8 +31,9 @@ SCREENS = [  # id, title, group, description, builder
  ('intake-start','1 · Source and documents','Intake journey','Channel, client, files',intake_start),
  ('intake','2 · Review AI extraction (WhatsApp screenshot)','Intake journey','Screenshots, AI-read text, fields with confidence, duplicate warning',intake),
  ('intake-email','2 · Review AI extraction (pasted email)','Intake journey','Pasted email kept as-is, AI-read headers and fields',intake_email),
- ('intake-verify','3 · Complete and verify','Intake journey','Mandatory fields, owner, checklist',intake_verify),
- ('intake-review','4 · Readiness review','Intake journey','Evidence checklist, create matter',intake_review),
+ ('intake-team','3 · Assign team','Intake journey','AI-suggested people, Lead and Support roles',intake_team),
+ ('intake-verify','4 · Complete and verify','Intake journey','Mandatory fields, team, checklist',intake_verify),
+ ('intake-review','5 · Readiness review','Intake journey','Evidence checklist, create matter',intake_review),
  ('intake-created','Matter created','Intake journey','Next actions for the new matter',intake_created),
  ('matters','Matters portfolio','Matters','Search, filters, saved views, readiness',matters),
  ('matters-board','Matters board','Matters','Board by stage',matters_board),
@@ -192,6 +193,7 @@ document.addEventListener('keydown', e => {
   i = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) %% tabs.length;
   e.preventDefault(); selectTab(tabs[i]);
 });
+document.addEventListener('mousedown', e => { if (e.target.closest('[data-rt]')) e.preventDefault(); });
 document.addEventListener('click', e => {
   if (e.target.closest('[data-theme-toggle]')) { setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'); return; }
   const tab = e.target.closest('[role=tab]'); if (tab) { selectTab(tab); return; }
@@ -203,6 +205,7 @@ document.addEventListener('click', e => {
     if (el.dataset.go) location.hash = el.dataset.go;
     if (el.hasAttribute('data-close') && !el.dataset.dialog && opener && !el.dataset.go && !el.getAttribute('href')) { opener.focus(); opener = null; }
   }
+  const rt = e.target.closest('[data-rt]'); if (rt) { document.execCommand(rt.dataset.rt); return; }
   const sw = e.target.closest('[data-accent]'); if (sw) { brand.accent = sw.dataset.accent; apply(); }
   if (e.target.closest('#b-reset')) { brand = { ...DEF }; apply(); }
   const sw2 = e.target.closest('[role=switch]'); if (sw2) { const on = sw2.getAttribute('aria-checked') !== 'true'; sw2.setAttribute('aria-checked', String(on)); const tr = sw2.querySelector('[data-track]') || sw2; tr.classList.toggle('bg-accent', on); tr.classList.toggle('bg-line-strong', !on); tr.firstElementChild.classList.toggle('translate-x-5', on); }

@@ -75,10 +75,11 @@ def all_dialogs():
         '<p class="text-xs text-muted">Records are never merged automatically. Linking keeps both sources.</p>', btn('Keep both','secondary',toast='Both intakes kept',close=True) + ok('Link as related','Intakes linked as related', icon='link'), wide=True)
     add('dlg-reject-intake', 'Reject intake', field('Reason *','',kind='select',opts=['Duplicate','Out of scope','Conflict of interest','No instruction'],id_='ri-r') + field('Note','',kind='textarea',id_='ri-n'),
         ok('Reject intake','Intake rejected · source kept for audit','#intake-queue','x','danger'))
-    add('dlg-shot', 'WhatsApp screenshot 1 of 2', '<div class="mx-auto w-full max-w-xs h-[420px] rounded-md border border-line-strong bg-canvas p-4 flex flex-col gap-3" role="img" aria-label="Chat screenshot, 12 Oct 10:58 (sample placeholder)">' +
-        ''.join(f'<span class="block h-3 rounded {w} {c}"></span>' for w, c in [('w-3/4','bg-line-strong'),('w-2/3','bg-line-strong'),('w-1/2 ml-auto','bg-ok-bg'),('w-5/6','bg-line-strong'),('w-2/3','bg-line-strong'),('w-1/2 ml-auto','bg-ok-bg')]) + '</div>'
-        '<p class="text-xs text-muted">Original upload, kept unchanged. Compare it with the text AI read before you continue.</p>',
-        btn('Next screenshot','secondary','md','chev-r',toast='Screenshot 2 of 2 · 12 Oct 11:01'), wide=True)
+    add('dlg-add-member', 'Add someone else', field('Person *','',ph='Search everyone in the firm',icon='search',id_='am-p') +
+        g2(field('Role *','',kind='select',opts=['Support','Lead'],id_='am-r'), field('Capacity','Labiba Sultana · 35%',id_='am-c')) +
+        '<p class="text-xs text-muted">Choosing Lead replaces the current Lead, who moves to Support.</p>', ok('Add to team','Labiba Sultana added as Support'))
+    add('dlg-ai-item', 'Add issue or law', field('Add to','',kind='select',opts=['Issues','Laws that may apply'],id_='ai-it') + field('Text *','',ph='e.g. Companies Act 1994, section 38',id_='ai-tx') +
+        '<p class="text-xs text-muted">Items you add are marked as added by you, not by AI.</p>', ok('Add','Added to the list'))
     add('dlg-tag', 'Add issue tag', field('Tag','',kind='select',opts=['Minority shareholder','Limitation','Interim relief','Director duties'],id_='tg'), ok('Add tag','Tag added'))
     # ---- compliance
     add('dlg-obligation', 'Add obligation', g2(field('Obligation type *','',kind='select',opts=['Trade licence renewal','RJSC annual return','Factory licence','Agreement expiry'],id_='ob-t'), field('Client *','',kind='select',opts=['Meghna Agro Industries','Padma Textiles Ltd.'],id_='ob-c'),
@@ -172,4 +173,5 @@ def all_dialogs():
     add('dlg-export-data', 'Request full data export', '<p class="text-sm text-muted">We prepare a complete export of your firm’s matters, clients, documents and settings inside your portal. Only firm administrators can download it, for 7 days.</p>' +
         field('Format','',kind='select',opts=['Documents + CSV/JSON data','Documents only'],id_='fx-f') + '<p class="text-xs text-muted">The request is recorded in your audit log. Miaki staff cannot access the export.</p>',
         ok('Request export','Export requested · firm admins will be notified when it is ready', icon='download'))
-    return ''.join(d)
+    from screens_e import past_case_dialogs
+    return "".join(d) + past_case_dialogs()

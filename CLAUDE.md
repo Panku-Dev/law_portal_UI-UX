@@ -20,7 +20,7 @@ You are helping build the UI of a white-label legal operations platform for law 
    `bg-accent`, `text-accent-on|accent-text`, `bg-accent-subtle`, status `ok|warn|bad|info|ai` (+ `-bg`).
    Never add raw hex colours to markup. New colour → add a CSS variable in `src/input.css` and a Tailwind key.
 2. Reuse helpers in `generator/kit.py` (btn, badge, card, kpi, table, field, tabs, tabpanels, pills, filt, stepper, page_head, shell,
-   state_* helpers, settings_page) and `modal()` dialogs in `generator/dialogs.py`. No `href="#"` and no button without an outcome.
+   state_* helpers, settings_page, dropzone, richtext) and `modal()` dialogs in `generator/dialogs.py`. No `href="#"` and no button without an outcome.
    Repeated pattern → new helper, not copy-paste.
 3. Fonts: EB Garamond (serif) for page/section titles and big numbers only; Lato for everything else. Min 12 px.
 4. Status is always a `badge()` with words. Follow the status → tone table in DESIGN_GUIDE §5.1.

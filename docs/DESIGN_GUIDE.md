@@ -180,7 +180,7 @@ Every component lives in `generator/kit.py` and maps to one React component late
 | `stepper(steps)` | `<Stepper>` | done · now · upcoming; done steps link back | Moved into kit.py. |
 | `state_empty/error/loading/denied/working` | `<EmptyState>` etc. | — | Section 5.2 patterns; see `#states`. |
 | `settings_page(...)`, `settings_nav(active)` | `<SettingsLayout>` | — | Shared settings shell. |
-| `linkcard`, `note`, `dl`, `timeline`, `checkrow`, `dropzone`, `overline` | small layout parts | — | Reuse before writing new markup. |
+| `linkcard`, `note`, `dl`, `timeline`, `checkrow`, `dropzone`, `richtext`, `overline` | small layout parts | — | Reuse before writing new markup. |
 | `pscreen(sid, inner, tab, chrome)` (screens_f) | `<PortalLayout>` | signed-in / signed-out | Responsive portal shell: bottom tabs below 768 px, top bar from 768 px. |
 | `ptop`, `pcard`, `pbtn`, `mrow`, `lawyer_card` (screens_f) | portal parts | — | Page header, card, 48 px CTA, matter card, lawyer contact. |
 
@@ -226,7 +226,7 @@ Open the round button in the prototype for the grouped list. Every link, button 
 |---|---|---|
 | Sign in | `#signin` → `#mfa` → `#dashboard`; `#forgot` | SEC-AUTH-001/002 |
 | 01 Dashboard | `#dashboard` (role view select), `#notifications`, `#search`, `#tasks` | FR-085, FR-093, FR-103, FR-112–115 |
-| 02 New matter intake | `#intake-queue` → `#intake-start` (1 source & documents) → `#intake` (2 AI extraction, WhatsApp screenshot) or `#intake-email` (2 AI extraction, pasted email) → `#intake-verify` (3 details & verify) → `#intake-review` (4 readiness & create) → `#intake-created` | FR-004–012, FR-116 |
+| 02 New matter intake | `#intake-queue` → `#intake-start` (1 source & documents) → `#intake` (2 AI extraction, WhatsApp screenshot) or `#intake-email` (2 AI extraction, pasted email) → `#intake-team` (3 assign team) → `#intake-verify` (4 details & verify) → `#intake-review` (5 readiness & create) → `#intake-created` | FR-004–012, FR-116 |
 | 03 All matters | `#matters` ↔ `#matters-board` | FR-025, FR-086 |
 | 04 Matter workspace | `#matter`, `#matter-tasks`, `#matter-docs`, `#matter-hearings`, `#ai`, `#matter-team`, `#matter-notes`, `#matter-updates`, `#matter-activity`, `#matter-close` | FR-013–024, FR-031 |
 | 05 AI legal assessment | `#ai-start` → `#ai` (approve / reject / regenerate) | FR-026–038, AI-001–012 |
@@ -244,13 +244,45 @@ where it is reached from, where it leads, dialogs and their outcomes). It is gen
 build fails if a screen has no entry in `generator/screen_docs.py`.
 
 ### 6.0 Intake capture: no direct WhatsApp or email connection
-The platform does not connect to WhatsApp or to any mailbox. Staff capture a request in Intake step 1 by:
-- **WhatsApp screenshot:** upload every screenshot of the chat in order (PNG/JPG). AI reads the sender, date/time and
-  message text; the text is editable and the screenshots are never changed. Files the client sent in the chat are saved
-  from the phone and uploaded as attachments.
-- **Pasted email:** paste the full email including the From, Sent and Subject lines. AI reads the headers; the pasted
-  text is stored exactly as pasted and corrections are saved separately. Attachments are downloaded from the email and uploaded.
-- Other channels stay: document upload, voice note, client portal request (arrives by itself), manual entry.
+The platform does not connect to WhatsApp or to any mailbox. Intake step 1 (`#intake-start`) is one simple form (Dec 2026 decision):
+
+| Field | Control | Rule |
+|---|---|---|
+| Client name * | Text box with suggestions of existing clients (`datalist`) | New names allowed; the client record is confirmed in step 3 |
+| Source type * | Dropdown: WhatsApp, Email, Phone call, Meeting, Letter or courier, Walk-in, Other | Records where the request came from |
+| Matter type * | Dropdown from the firm's list (Settings → Matter setup) | Chosen by staff, not suggested by AI |
+| Request * | Rich text (`kit.richtext`): bold, italic, underline, bulleted/numbered list, clear formatting | Type it, or paste the WhatsApp chat or email text |
+| Attachments | Multiple files (`kit.dropzone`) | WhatsApp screenshots, email attachments, letters, voice notes; originals kept unchanged |
+
+Client portal requests arrive in the queue by themselves.
+
+**Step 2 · Review AI extraction** (`#intake`, `#intake-email`), Dec 2026 layout:
+1. **AI suggestion** – summary, then *Issues* and *Laws that may apply* as checklists, all ticked by default. Only ticked
+   items go into the matter draft; staff can add items. Labelled “AI suggested · lawyer to confirm” (rule 5).
+   Below it, **Similar past matters** – closed matters of the same matter type, matched by AI (outcome badge + “% similar”).
+   Each row opens a detail dialog (`dlg-pc-<matter id>`): why AI matched it, outcome, issues, laws applied, approved
+   documents; actions “Use as reference” and “Open full record” (`#knowledge-record`). Only matters the user may see;
+   other clients' names are hidden; all Internal.
+2. **AI-extracted fields** – client match, title, matter type (from step 1, editable), practice area, urgency, forum,
+   opposing party, key date, each with a confidence level.
+3. **Required documents** – the firm's checklist for the selected matter type (Settings → Matter setup). AI matches the
+   uploaded files: received vs missing counts, progress bar, Upload per missing item. Missing items carry over to the
+   matter as a request list and never block continuing.
+The original source (screenshots, pasted text) is no longer shown on this step.
+Layout: left column = AI suggestion + Similar past matters, right column = AI-extracted fields + Required documents.
+From 1280 px the two columns are the same height (the last card of each column stretches, its footnote sits at the bottom).
+The main button is **Assign team**.
+
+**Step 3 · Assign team** (`#intake-team`), Dec 2026:
+- Two matter roles: **Lead** (the accountable owner, exactly one) and **Support** (optional, any number).
+- *Suggested people* (AI suggested): ranked by expertise, similar past matters, client familiarity, urgency and workload;
+  each row shows why, capacity, and a segmented control *Not on team / Lead / Support* (`role_pick` in `screens_e.py`).
+- *Add someone else* (`dlg-add-member`): any person in the firm, role Support or Lead (a new Lead moves the old one to Support);
+  shown as “Added by you”.
+- *Matter team* panel: chosen people with capacity before → after and Lead / Support counts. No reason field and no
+  over-capacity warning (removed by decision, Dec 2026).
+- AI never assigns on its own; capacity is operational, not a performance rating (rule 9).
+Steps 4 and 5 show the team read-only (“Change team” returns to step 3); the owner is no longer chosen in step 4.
 
 Consequences elsewhere: no “Import from email or WhatsApp” action; source badges read “WhatsApp screenshot” and
 “Pasted email”; client updates go by portal and email only (the platform does not send WhatsApp messages); the portal
@@ -295,6 +327,8 @@ Firm admins see every firm ticket; other firm staff see their own.
 In the console, red is used for the accent and for problems only, so KPI cards use neutral tones, not the accent tone.
 
 ### 6.1 Deliberate differences from the concept walkthrough
+- Matter type is chosen manually in intake step 1. SRS FR-006 / BRD “Intake Classification” say AI suggests it; this was
+  changed by decision in Dec 2026 to keep step 1 simple. AI still suggests practice area, urgency and issues.
 - The walkthrough's lawyer profile shows “Performance (last 6 months)” and client-satisfaction scores. We do not:
   SRS FR-057 forbids default legal-quality ranking and CLAUDE.md rule 9 says capacity is never a performance rating.
 - Walkthrough “Matter created” marks the matter Active immediately; we follow the SRS status workflow (Intake → Assessment).

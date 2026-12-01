@@ -32,108 +32,169 @@ def intake_queue():
 def filerow(icon, name, meta, status, tone, removable=True):
     rm = (f'<button type="button" aria-label="Remove {E(name)}" data-toast="{E(name)} removed" class="w-10 h-10 inline-flex items-center justify-center rounded-md text-muted hover:bg-hover">{ic("x","w-4 h-4")}</button>' if removable else '')
     return (f'<li class="flex items-center gap-3 p-3 rounded-md bg-raised"><span class="text-muted">{ic(icon,"w-4 h-4")}</span><span class="flex-1 min-w-0"><span class="block text-sm font-bold text-ink truncate">{E(name)}</span>'
-            f'<span class="block text-xs text-muted">{E(meta)}</span></span>{badge(status,tone)}{rm}</li>')
+            f'<span class="block text-xs text-muted">{E(meta)}</span></span>{badge(status,tone) if status else ""}{rm}</li>')
 
-def shot(label):
-    """Placeholder thumbnail of an uploaded chat screenshot (sample)."""
-    lines = ''.join(f'<span class="block h-2 rounded {w} {c}"></span>' for w, c in [('w-3/4','bg-line-strong'),('w-1/2 ml-auto','bg-ok-bg'),('w-2/3','bg-line-strong'),('w-5/6','bg-line-strong')])
-    return (f'<figure class="w-28 shrink-0"><div class="h-44 rounded-md border border-line-strong bg-canvas p-2 flex flex-col gap-2" role="img" aria-label="{E(label)}">{lines}</div>'
-            f'<figcaption class="mt-1 text-xs text-muted">{E(label)}</figcaption></figure>')
-
-EMAIL_SAMPLE = ('From: Arif Rahim <arif@rahimagro.example>\nSent: Monday, 30 November 2026 16:42\nTo: Farid Hossain\nSubject: Unpaid invoices from our distributor\n\n'
-                'Dear Farid,\n\nOur distributor Sonali Traders has not paid 14 invoices since June (about BDT 1.2 crore). They stopped replying last month. '
-                'The distribution agreement and the invoices are attached. Can the firm send a legal notice?\n\nRegards,\nArif Rahim\nRahim Agro Ltd.')
-
-def channel_panel(key, active, body):
-    return f'<div data-panel-of="in-channel" data-panel-key="{key}" {"" if key == active else "hidden"} class="flex flex-col gap-4">{body}</div>'
+SOURCES = ['WhatsApp','Email','Phone call','Meeting','Letter or courier','Walk-in','Other']
+MATTER_TYPES = ['Litigation','Advisory','Compliance','Transaction']   # firm list from Settings → Matter setup
+REQ_SAMPLE = ('<p>Client wrote on WhatsApp (12 Oct, 10:58):</p>'
+              '<p>Our company shares were transferred to Mr. Hasan <b>without proper board approval</b>. Only two directors signed while the managing director was abroad.</p>'
+              '<ul><li>They have the share transfer deed and the Articles</li><li>A hearing notice may come soon</li><li>They want urgent advice</li></ul>')
 
 def intake_start():
-    chans = [('wa','message','WhatsApp screenshot','Upload screenshots of the chat. AI reads the text.'),('email','inbox','Pasted email','Paste the email text and add its attachments.'),
-             ('doc','upload','Document upload','Letters, notices, agreements'),('voice','mic','Voice note','Recorded audio, transcribed and editable'),
-             ('portal','phone','Client portal request','Submitted by an authorised client user'),('manual','edit','Manual entry','Typed by a lawyer or operations')]
-    ch = ''.join(f'<label class="relative flex items-start gap-3 p-4 rounded-lg border border-line bg-raised cursor-pointer has-[:checked]:border-accent has-[:checked]:bg-accent-subtle">'
-                 f'<input type="radio" name="in-channel" value="{k}" data-panel class="mt-1 accent-[var(--accent)]" {"checked" if k=="wa" else ""}><span class="text-accent">{ic(ic_)}</span>'
-                 f'<span><span class="block text-sm font-bold text-ink">{t}</span><span class="block text-xs text-muted">{d}</span></span></label>' for k, ic_, t, d in chans)
-    left = card('1. How did the request arrive?', f'<fieldset><legend class="sr-only">Source channel</legend><div class="grid gap-3 sm:grid-cols-2">{ch}</div></fieldset>' +
-                f'<div class="mt-4">{note(NO_LINK, "info", "link")}</div>')
-    client = field('Client (if known)','',ph='Search existing clients',icon='search',id_='is-client',hint='Leave blank if new. AI suggests a match; you confirm it in the next step.')
-    wa = channel_panel('wa', 'wa',
-        dropzone('Upload WhatsApp screenshots','PNG or JPG · add every screenshot of the conversation, in order · up to 10', 'is-shots') +
-        '<div class="flex gap-3 scroll pb-1">' + shot('Screenshot 1 · 12 Oct 10:58') + shot('Screenshot 2 · 12 Oct 11:01') + '</div>' +
-        '<div class="grid gap-4 sm:grid-cols-2">' + field('Sender shown on screenshot','Mahbub Kabir · +880 17XX-XXXXXX',id_='is-wa-from',hint='Read by AI. Correct it if needed.',ai=True) +
-        field('Date and time shown','12 Oct 2026, 10:58',id_='is-wa-when',ai=True) + '</div>' +
-        '<p class="text-xs font-bold uppercase tracking-wider text-muted">Files the client sent in the chat</p>'
-        '<p class="text-xs text-muted -mt-3">Save them from WhatsApp on your phone or computer, then add them here.</p>' + dropzone('Add chat attachments', id_='is-wa-files') +
-        '<ul class="flex flex-col gap-2">' + filerow('file','Share transfer deed.pdf','1.2 MB · scanned','Received','neutral') + filerow('file','Memorandum & Articles.pdf','3.4 MB','Received','neutral') + '</ul>')
-    em = channel_panel('email', 'wa',
-        field('Paste the email *', EMAIL_SAMPLE, kind='textarea', id_='is-email', hint='Include the From, Sent and Subject lines. Paste replies in the same box, newest first.').replace('rows="4"', 'rows="12"') +
-        '<div class="p-3 rounded-md bg-raised">' + f'<div class="flex items-center gap-2 mb-2">{badge("Read by AI","ai",False)}<span class="text-xs text-muted">Check these before you continue.</span></div>' +
-        dl([('From','Arif Rahim · arif@rahimagro.example'),('Sent','30 Nov 2026, 16:42'),('Subject','Unpaid invoices from our distributor')], '70px') + '</div>' +
-        '<p class="text-xs font-bold uppercase tracking-wider text-muted">Email attachments</p><p class="text-xs text-muted -mt-3">Download them from the email first, then add them here.</p>' +
-        dropzone('Add email attachments', id_='is-em-files') + '<ul class="flex flex-col gap-2">' + filerow('file','Distribution agreement 2024.pdf','2.0 MB','Received','neutral') + filerow('file','Invoices Jun–Nov.xlsx','180 KB','Received','neutral') + '</ul>')
-    doc = channel_panel('doc', 'wa', dropzone(id_='is-docs') + field('What is the request about?','',ph='One or two lines for the reviewer',kind='textarea',id_='is-doc-text'))
-    voice = channel_panel('voice', 'wa', dropzone('Upload the voice note','M4A, MP3 or WAV · up to 50 MB','is-voice') + '<ul class="flex flex-col gap-2">' + filerow('mic','Voice note 2:14.m4a','Transcribing…','Processing','ai') + '</ul>')
-    portal = channel_panel('portal', 'wa', note('Portal requests arrive in the queue on their own, with the client user and files attached. Open one from the intake queue instead.', 'info', 'phone') +
-                           btn('Open intake queue','secondary','md','arrow-r','#intake-queue'))
-    manual = channel_panel('manual', 'wa', field('Request *','',ph='Type what the client asked for',kind='textarea',id_='is-manual') + field('How did it arrive?','',kind='select',opts=['Phone call','Meeting','Letter','Other'],id_='is-how'))
-    right = card('2. Capture the request', f'<div class="flex flex-col gap-4">{client}{wa}{em}{doc}{voice}{portal}{manual}</div>')
-    foot = (f'<div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-lg bg-surface border border-line"><p class="text-sm text-muted flex-1 min-w-[220px]">AI reads only what you added here to suggest the client, matter type, practice area, urgency and key dates. You review every suggestion next.</p>'
-            f'<div class="flex flex-wrap gap-2">{btn("Cancel","secondary","md",None,"#intake-queue")}{btn("Save draft","secondary",toast="Intake saved as draft INT-2026-0388")}{btn("Extract with AI and continue","primary","md","sparkles","#intake",toast="AI extraction finished · 2 screenshots and 2 files read")}</div></div>')
-    body = page_head('New matter intake', 'Capture the request and its documents. AI prepares a first draft of the matter; a lawyer confirms it.') + intake_steps(0, 'Add the source') + \
-           f'<div class="grid gap-6 xl:grid-cols-2 items-start">{left}{right}</div>' + foot
+    """Step 1 · Source and documents: client name, request (rich text), source type, matter type, attachments."""
+    clients = '<datalist id="is-clients">' + ''.join(f'<option value="{c}">' for c in ['Meghna Agro Industries Ltd.','Rahim Agro Ltd.','Padma Textiles Ltd.','Karnaphuli Shipping Ltd.']) + '</datalist>'
+    client = field('Client name *','Meghna Agro Industries Ltd.',icon='search',id_='is-client',hint='Pick an existing client or type a new name.').replace('<input ', '<input list="is-clients" autocomplete="off" ', 1) + clients
+    src = field('Source type *','',kind='select',opts=SOURCES,id_='is-source')
+    mtype = field('Matter type *','',kind='select',opts=MATTER_TYPES,id_='is-type',hint='From your firm’s matter types.')
+    req = richtext('Request *', 'is-request', REQ_SAMPLE, 'Type the request, or paste the WhatsApp chat or email text.', 'What does the client need?')
+    left = card('Request', f'<div class="flex flex-col gap-5">{client}<div class="grid gap-4 sm:grid-cols-2">{src}{mtype}</div>{req}</div>')
+    files = [('image','Chat screenshot 1.png','640 KB · WhatsApp'),('image','Chat screenshot 2.png','588 KB · WhatsApp'),('file','Share transfer deed.pdf','1.2 MB · scanned'),('file','Memorandum & Articles.pdf','3.4 MB')]
+    right = card(f'Attachments ({len(files)})',
+                 dropzone('Add files', 'Screenshots, email attachments, letters, voice notes · PDF, DOCX, XLSX, JPG, PNG, M4A · up to 50 MB each', 'is-files') +
+                 '<ul class="mt-4 flex flex-col gap-2">' + ''.join(filerow(i, n, m, None, None) for i, n, m in files) + '</ul>' +
+                 f'<div class="mt-4">{note("Originals are kept unchanged. " + NO_LINK.split(";")[0] + ".", "info", "link")}</div>')
+    foot = (f'<div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-lg bg-surface border border-line"><p class="text-sm text-muted flex-1 min-w-[220px]">AI reads the request and the attachments to suggest the matter title, practice area, urgency and key dates. You check every suggestion next.</p>'
+            f'<div class="flex flex-wrap gap-2">{btn("Cancel","secondary","md",None,"#intake-queue")}{btn("Save draft","secondary",toast="Intake saved as draft INT-2026-0388")}{btn("Extract with AI and continue","primary","md","sparkles","#intake",toast="AI extraction finished · request and 4 files read")}</div></div>')
+    body = page_head('New matter intake', 'Add the client, the request and its files. AI prepares a first draft of the matter for you to check.') + intake_steps(0, 'Add the request') + \
+           f'<div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_440px] items-start">{left}{right}</div>' + foot
     return shell('intake-start', 'Intake', IN_CRUMB.replace('INT-2026-0388', 'New intake'), body)
 
+def ai_checklist(title, items, sid, key, add_label):
+    """Pre-checked list of AI suggestions; unticking removes an item from the draft matter."""
+    sub = lambda d: f'<span class="block text-xs text-muted">{E(d)}</span>' if d else ''
+    rows = ''.join(f'<li><label class="flex items-start gap-3 min-h-[44px] py-2 px-2 -mx-2 rounded-md cursor-pointer hover:bg-hover">'
+                   f'<input type="checkbox" checked class="mt-1 w-4 h-4 shrink-0 accent-[var(--accent)]" id="{sid}-{key}-{i}">'
+                   f'<span class="flex-1"><span class="block text-sm text-ink">{E(t)}</span>{sub(d)}</span></label></li>'
+                   for i, (t, d) in enumerate(items))
+    return (f'<fieldset class="mt-5"><div class="flex flex-wrap items-center justify-between gap-2 mb-1"><legend class="text-xs font-bold uppercase tracking-wider text-muted">{title} ({len(items)})</legend>'
+            f'{btn(add_label,"ghost","sm","plus",dialog="dlg-ai-item")}</div><ul class="flex flex-col">{rows}</ul></fieldset>')
+
+REQ_DOCS = {  # firm checklist per matter type; AI matches uploaded files to it (sample data)
+    'wa': ('Litigation', [('Share transfer deed','Share transfer deed.pdf',True),('Memorandum and Articles of Association','Memorandum & Articles.pdf',True),
+                          ('Board meeting minutes, March 2026',None,False),('Register of members extract',None,False),('Share certificates',None,False)]),
+    'email': ('Advisory', [('Distribution agreement','Distribution agreement 2024.pdf',True),('Unpaid invoices','Invoices Jun–Nov.xlsx',True),
+                           ('Statement of account or ledger',None,False),('Payment reminders already sent',None,False)]),
+}
+
+def req_docs(kind):
+    mtype, docs = REQ_DOCS[kind]
+    got = sum(1 for *_, r in docs if r); miss = len(docs) - got; pct = round(got * 100 / len(docs))
+    rows = ''.join(
+        f'<li class="flex flex-wrap items-center gap-3 p-3 rounded-md bg-raised"><span class="{"text-ok" if r else "text-bad"}">{ic("check" if r else "alert","w-4 h-4")}</span>'
+        f'<span class="flex-1 min-w-[160px]"><span class="block text-sm font-bold text-ink">{E(n)}</span><span class="block text-xs text-muted">{E("Matched to " + f) if r else "Not found in the files you added"}</span></span>'
+        + '<span class="flex flex-wrap items-center gap-2 basis-full sm:basis-auto pl-7 sm:pl-0">' + (badge('Received','ok') if r else badge('Missing','bad') + btn('Upload','secondary','sm','upload',dialog='dlg-upload')) + '</span></li>'
+        for n, f, r in docs)
+    head = (f'<div class="flex flex-wrap items-center gap-2 mb-4"><h2 class="text-base font-bold text-ink mr-auto">Required documents</h2>{badge("AI checked","ai",False)}</div>'
+            f'<p class="text-sm text-muted">Checklist for <b class="text-ink">{mtype}</b> matters. It changes when you change the matter type.</p>'
+            f'<div class="mt-4 grid grid-cols-2 gap-3"><div class="p-3 rounded-md bg-ok-bg"><p class="text-xs font-bold text-ok">Received</p><p class="text-[28px] leading-8 font-bold text-ink tnum">{got}</p></div>'
+            f'<div class="p-3 rounded-md bg-bad-bg"><p class="text-xs font-bold text-bad">Missing</p><p class="text-[28px] leading-8 font-bold text-ink tnum">{miss}</p></div></div>'
+            f'<div class="mt-3 flex items-center gap-3"><div class="flex-1 h-2 rounded-full bg-hover overflow-hidden" role="progressbar" aria-label="Required documents received" aria-valuemin="0" aria-valuemax="{len(docs)}" aria-valuenow="{got}">'
+            f'<div class="h-full bg-ok" style="width:{pct}%"></div></div><span class="text-xs text-muted tnum whitespace-nowrap">{got} of {len(docs)}</span></div>')
+    return card(None, head + f'<ul class="mt-4 flex flex-col gap-2">{rows}</ul><p class="mt-auto pt-3 text-xs text-muted">Missing documents carry over to the matter as a request list. You can still continue without them.</p>', extra='flex-1 flex flex-col')
+
+OUT_TONE = {'Won':'ok','Settled':'info','Lost':'bad','Advice given':'neutral'}
+# Past matters of the same matter type, matched by AI (sample). id, title, forum, year, outcome, similarity, lead, duration, why, issues, laws, result, docs
+PAST = {
+ 'wa': ('Litigation', [
+  ('MTR-2024-0061','Share transfer set aside — board quorum not met','High Court Division, Company Bench','2024','Won',91,'Nusrat Jahan','11 months',
+   ['Transfer signed by too few directors','Articles restricted transfers to members','Client asked for rectification'],
+   ['Invalid board approval','Rectification of register'],['Companies Act 1994, section 38','Companies Act 1994, section 43'],
+   'The Court held the transfer void because the board meeting lacked quorum and ordered the register rectified.',['Petition for rectification','Court order, 14 Aug 2024','Board minutes analysis']),
+  ('MTR-2023-0117','Rectification of register after disputed transfer','High Court Division, Company Bench','2023','Settled',84,'Rafiq Hasan','7 months',
+   ['Disputed share transfer','Register of members challenged'],['Rectification of register','Settlement terms'],['Companies Act 1994, section 43'],
+   'Parties settled after the interim order; shares were transferred back with costs paid by the transferee.',['Settlement agreement','Interim order']),
+  ('MTR-2022-0045','Minority shareholder relief against board conduct','High Court Division, Company Bench','2022','Lost',72,'Tanvir Ahmed','16 months',
+   ['Minority shareholder affected','Board acted without full approval'],['Prejudicial conduct','Evidence of board process'],['Companies Act 1994, section 233'],
+   'Petition dismissed: the Court found the conduct was not shown to be prejudicial. Lesson recorded: collect board minutes early.',['Petition','Judgment, 3 Mar 2022']),
+  ('MTR-2021-0093','Transfer to a non-member under the pre-emption clause','High Court Division, Company Bench','2021','Won',68,'Nusrat Jahan','9 months',
+   ['Articles pre-emption clause','Transfer to an outsider'],['Breach of Articles'],['Companies Act 1994, section 38','Articles of Association'],
+   'The Court enforced the pre-emption right; the outside transfer was cancelled.',['Opinion on pre-emption clause','Court order']),
+ ]),
+ 'email': ('Advisory', [
+  ('MTR-2025-0032','Legal notice to a distributor for unpaid invoices','Pre-litigation','2025','Settled',89,'Mehnaz Karim','2 months',
+   ['Unpaid invoices under a distribution agreement','Client asked for a legal notice'],['Non-payment','Legal notice'],['Contract Act 1872, section 73'],
+   'The distributor paid 80% within 30 days of the notice and agreed a schedule for the rest.',['Legal notice template','Payment schedule']),
+  ('MTR-2024-0140','Recovery advice under a supply agreement','Pre-litigation','2024','Settled',81,'Arif Chowdhury','3 months',
+   ['Recovery of trade debt','Agreement with a payment clause'],['Recovery strategy'],['Contract Act 1872, section 73','Sale of Goods Act 1930, section 55'],
+   'Advice led to a negotiated settlement without a suit.',['Advice memo']),
+  ('MTR-2023-0076','Time limit review for old trade debts','Advice only','2023','Advice given',70,'Mehnaz Karim','3 weeks',
+   ['Some invoices older than three years'],['Limitation'],['Limitation Act 1908, First Schedule'],
+   'Invoices older than three years were found time-barred; the client focused recovery on recent invoices.',['Limitation opinion']),
+ ]),
+}
+
+def pc_id(mid):
+    return 'dlg-pc-' + mid.lower()
+
+def past_cases(kind):
+    mtype, cases = PAST[kind]
+    rows = ''.join(
+        f'<li><button type="button" data-dialog="{pc_id(c[0])}" aria-haspopup="dialog" class="w-full text-left flex items-start gap-3 p-3 min-h-[44px] rounded-md bg-raised hover:bg-hover">'
+        f'<span class="text-muted mt-0.5">{ic("briefcase","w-4 h-4")}</span><span class="flex-1 min-w-0"><span class="block text-sm font-bold text-ink">{E(c[1])}</span>'
+        f'<span class="block text-xs text-muted">{c[0]} · {E(c[2])} · {c[3]}</span>'
+        f'<span class="mt-2 flex flex-wrap gap-2">{badge(c[4], OUT_TONE[c[4]])}{badge(f"{c[5]}% similar","ai",False)}</span></span>'
+        f'<span class="text-muted self-center">{ic("chev-r","w-4 h-4")}</span></button></li>' for c in cases)
+    head = (f'<div class="flex flex-wrap items-center gap-2 mb-1"><span class="text-muted">{ic("book")}</span><h2 class="text-base font-bold text-ink mr-auto">Similar past matters</h2>{badge("AI matched","ai",False)}</div>'
+            f'<p class="text-sm text-muted">Closed <b class="text-ink">{mtype}</b> matters like this one · {len(cases)} found. Open one to see the details.</p>')
+    foot = (f'<div class="mt-auto pt-4 flex flex-wrap items-center justify-between gap-2"><p class="text-xs text-muted flex-1 min-w-[200px]">Only matters you are allowed to see. Other clients’ names are hidden.</p>'
+            f'{btn("Search Knowledge","ghost","sm","search","#knowledge")}</div>')
+    return card(None, head + f'<ul class="mt-4 flex flex-col gap-2">{rows}</ul>' + foot, extra='flex-1 flex flex-col')
+
+def past_case_dialogs():
+    out = []
+    for kind, (mtype, cases) in PAST.items():
+        for mid, title, forum, year, outc, sim, lead, dur, why, iss, laws, res, docs in cases:
+            tags = lambda xs: '<div class="flex flex-wrap gap-2">' + ''.join(badge(x,'neutral',False) for x in xs) + '</div>'
+            body = ('<div class="flex flex-wrap gap-2">' + badge(outc, OUT_TONE[outc]) + badge(f'{sim}% similar','ai',False) + badge('Internal','neutral',False) + '</div>' +
+                    dl([('Client','Name hidden · another client'),('Court or forum',forum),('Lead lawyer',lead),('Duration',dur)], '120px') +
+                    '<div>' + overline('Why AI matched it') + '<ul class="mt-2 list-disc pl-5 text-sm text-ink flex flex-col gap-1">' + ''.join(f'<li>{E(w)}</li>' for w in why) + '</ul></div>' +
+                    '<div>' + overline('Outcome') + f'<p class="mt-2 text-sm leading-6 text-ink">{E(res)}</p></div>' +
+                    '<div class="grid gap-4 sm:grid-cols-2"><div>' + overline('Issues') + '<div class="mt-2">' + tags(iss) + '</div></div><div>' + overline('Laws applied') + '<div class="mt-2">' + tags(laws) + '</div></div></div>' +
+                    '<div>' + overline('Approved documents') + '<ul class="mt-2 flex flex-col gap-2">' + ''.join(
+                        f'<li class="flex items-center gap-3 p-3 rounded-md bg-raised text-sm text-ink">{ic("file","w-4 h-4")}<span class="flex-1">{E(d)}</span></li>' for d in docs) + '</ul></div>')
+            acts = btn('Use as reference','secondary','md','link',toast=f'{mid} linked to this intake as a reference',close=True) + btn('Open full record','primary','md','arrow-r','#knowledge-record',close=True)
+            out.append(modal(pc_id(mid), title, body, acts, sub=f'{mid} · {mtype} · closed {year}', wide=True))
+    return ''.join(out)
+
 def intake_ai(kind):
-    """Step 2 · Review AI extraction. kind: 'wa' (WhatsApp screenshots) or 'email' (pasted email)."""
+    """Step 2 · Review AI extraction. kind: 'wa' (WhatsApp source) or 'email' (email source)."""
     wa = kind == 'wa'
     sid, iid = ('intake', 'INT-2026-0388') if wa else ('intake-email', 'INT-2026-0391')
     st = intake_steps(1, 'Confirm what AI extracted')
     dup = note('Possible duplicate: an open intake from the same client arrived on 10 Oct (INT-2026-0381). <button type="button" class="underline font-bold min-h-[24px]" data-dialog="dlg-compare" aria-haspopup="dialog">Compare</button> before continuing. Records are never merged automatically.') if wa else ''
-    if wa:
-        orig = ('<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' + badge('WhatsApp screenshot','ok') + '<span class="text-xs text-muted">2 images · uploaded by Farid Hossain · 12 Oct, 11:04</span></div>'
-                '<div class="flex gap-3 scroll pb-1">' + shot('Screenshot 1 · 12 Oct 10:58') + shot('Screenshot 2 · 12 Oct 11:01') + '</div>'
-                f'<div class="mt-2 flex flex-wrap gap-2">{btn("View full size","secondary","sm","eye",dialog="dlg-shot")}{btn("Add screenshot","ghost","sm","plus",dialog="dlg-upload")}</div>'
-                f'<div class="mt-5 flex flex-wrap items-center justify-between gap-2"><p class="text-xs font-bold uppercase tracking-wider text-muted">Text read from the screenshots</p>{badge("Read by AI · editable","ai",False)}</div>'
-                '<div class="mt-2">' + field('Message text','[12 Oct, 10:58] Mahbub Kabir: Assalamu alaikum. Our company shares were transferred to Mr. Hasan without proper board approval. We have the deed and the Articles. A hearing notice may come soon. Please advise urgently.\n[12 Oct, 11:01] Mahbub Kabir: The managing director was abroad. Only two directors signed.',
-                                         kind='textarea',id_='in-ocr',hint='Check names, dates and amounts against the screenshot. Corrections are saved; the screenshot is never changed.').replace('rows="4"','rows="7"') + '</div>'
-                + dl([('Sender','Mahbub Kabir · +880 17XX-XXXXXX ' + conf('High')),('Sent','12 Oct 2026, 10:58 ' + conf('Medium'))], '70px'))
-        files = [('Share transfer deed.pdf','1.2 MB · scanned · saved from the chat'),('Memorandum & Articles.pdf','3.4 MB · saved from the chat')]
-    else:
-        orig = ('<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' + badge('Pasted email','info') + '<span class="text-xs text-muted">Pasted by Farid Hossain · 30 Nov, 17:05</span></div>'
-                f'<pre class="p-4 rounded-md bg-raised border border-line text-[13px] leading-6 text-ink whitespace-pre-wrap font-sans max-h-72 overflow-y-auto" tabindex="0" aria-label="Pasted email, original text">{E(EMAIL_SAMPLE)}</pre>'
-                f'<div class="mt-4 flex flex-wrap items-center justify-between gap-2"><p class="text-xs font-bold uppercase tracking-wider text-muted">Read from the email</p>{badge("Read by AI · editable","ai",False)}</div>'
-                '<div class="mt-2 grid gap-4 sm:grid-cols-2">' + field('From','Arif Rahim · arif@rahimagro.example',id_='ie-from') + field('Sent','30 Nov 2026, 16:42',id_='ie-sent') + '</div>'
-                '<div class="mt-4">' + field('Subject','Unpaid invoices from our distributor',id_='ie-subj') + '</div>'
-                '<p class="mt-3 text-xs text-muted">The pasted text is stored exactly as pasted. Your corrections are saved separately.</p>')
-        files = [('Distribution agreement 2024.pdf','2.0 MB · downloaded from the email'),('Invoices Jun–Nov.xlsx','180 KB · downloaded from the email')]
-    source = card('Original source', orig + f'<p class="mt-5 mb-2 text-xs font-bold uppercase tracking-wider text-muted">Attachments ({len(files)})</p><ul class="flex flex-col gap-2">' +
-                  ''.join(filerow('file', n, m, 'Received', 'neutral', False) for n, m in files) + '</ul>'
-                  f'<p class="mt-3 text-xs text-muted">{NO_LINK}</p>')
     summ = ('The client reports that 12,000 shares were transferred to a non-member after the March 2026 board meeting, signed by only two directors while the managing director was abroad. The client wants the transfer cancelled and the register rectified. A hearing notice is expected.'
             if wa else 'The client’s distributor, Sonali Traders, has not paid 14 invoices since June 2026 (about BDT 1.2 crore) and has stopped responding. The client asks the firm to send a legal notice under the distribution agreement.')
-    pts = (['Transfer without valid board approval','Articles restrict transfers to non-members','Remedy sought: rectification of the register'] if wa
-           else ['14 unpaid invoices, June–November 2026','Distribution agreement 2024 attached','Requested action: legal notice for recovery'])
-    aisum = card(None, f'<div class="flex flex-wrap items-center gap-2 mb-3"><span class="text-ai">{ic("sparkles")}</span><h2 class="text-base font-bold text-ink mr-auto">AI-extracted summary</h2>{badge("AI suggested","ai",False)}</div>'
-                 f'<p class="text-sm leading-6 text-ink">{summ}</p><p class="mt-3 mb-2 text-xs font-bold uppercase tracking-wider text-muted">Key points</p><ul class="list-disc pl-5 text-sm text-ink flex flex-col gap-1">' + ''.join(f'<li>{x}</li>' for x in pts) + '</ul>')
+    issues = ([('Share transfer without valid board approval','Only two directors signed; the managing director was abroad'),('Transfer to a non-member against the Articles',None),
+               ('Rectification of the register of members','Remedy the client asks for'),('Possible unfair treatment of a minority shareholder',None)] if wa else
+              [('Non-payment under the distribution agreement','14 invoices, June–November 2026'),('Recovery of about BDT 1.2 crore',None),
+               ('Legal notice before filing a suit','Action the client asks for'),('Time limit for the oldest invoices',None)])
+    laws = ([('Companies Act 1994, section 38','Transfer of shares'),('Companies Act 1994, section 43','Court’s power to rectify the register'),
+             ('Companies Act 1994, section 233','Relief against prejudicial conduct'),('Articles of Association, transfer clause','Firm to confirm the clause number')] if wa else
+            [('Contract Act 1872, section 73','Compensation for breach of contract'),('Sale of Goods Act 1930, section 55','Suit for the price'),
+             ('Limitation Act 1908, First Schedule','Time limit for recovering the price of goods')])
+    aisum = card(None, f'<div class="flex flex-wrap items-center gap-2 mb-3"><span class="text-ai">{ic("sparkles")}</span><h2 class="text-base font-bold text-ink mr-auto">AI suggestion</h2>{badge("AI suggested · lawyer to confirm","ai",False)}</div>'
+                 f'<p class="text-xs font-bold uppercase tracking-wider text-muted mb-2">Summary</p><p class="text-sm leading-6 text-ink">{summ}</p>'
+                 + ai_checklist('Issues', issues, sid, 'iss', 'Add issue') + ai_checklist('Laws that may apply', laws, sid, 'law', 'Add law') +
+                 f'<p class="mt-4 text-xs text-muted">Everything is ticked by default. Untick what does not apply; only ticked items go into the matter draft. This is not legal advice until a lawyer approves the assessment.</p>')
     lab = lambda f, lvl: f.replace('</label>', ' ' + conf(lvl) + '</label>', 1)
     v = (dict(client='Meghna Agro Industries Ltd. (CL-0412) · 92% match', title='Shareholder dispute — share transfer validity', types=['Litigation','Advisory','Compliance','Transaction'], prac=['Corporate','Banking','Employment','Property'],
-              urg=['High','Normal','Low'], forum='High Court Division, Company Bench', opp='Mr. Hasan (transferee)', date='Hearing notice expected', ndocs='2', miss='3') if wa else
+              urg=['High','Normal','Low'], forum='High Court Division, Company Bench', opp='Mr. Hasan (transferee)', date='Hearing notice expected') if wa else
          dict(client='Rahim Agro Ltd. (CL-0177) · 88% match', title='Recovery of unpaid invoices — Sonali Traders', types=['Advisory','Litigation','Compliance','Transaction'], prac=['Commercial','Banking','Corporate'],
-              urg=['Normal','High','Low'], forum='Not yet — pre-litigation notice', opp='Sonali Traders (distributor)', date='Notice to be sent', ndocs='2', miss='2'))
+              urg=['Normal','High','Low'], forum='Not yet — pre-litigation notice', opp='Sonali Traders (distributor)', date='Notice to be sent'))
     details = card('AI-extracted fields', (
         '<div class="flex flex-col gap-4">' + lab(field('Client','',kind='select',opts=[v['client'],'Create a new client'],ai=True,id_=f'{sid}-client'),'High') +
         field('Matter title', v['title'], id_=f'{sid}-title') +
-        '<div class="grid gap-4 sm:grid-cols-2">' + lab(field('Matter type','',kind='select',opts=v['types'],ai=True,id_=f'{sid}-type'),'High') +
+        '<div class="grid gap-4 sm:grid-cols-2">' + field('Matter type *','',kind='select',opts=v['types'],id_=f'{sid}-type',hint='Chosen in step 1. Change it here if needed.') +
         lab(field('Practice area','',kind='select',opts=v['prac'],ai=True,id_=f'{sid}-prac'),'High') +
         lab(field('Urgency','',kind='select',opts=v['urg'],ai=True,id_=f'{sid}-urg'),'Medium') +
         lab(field('Court or forum', v['forum'], id_=f'{sid}-forum', ai=True),'Medium') +
         lab(field('Opposing party', v['opp'], id_=f'{sid}-opp', ai=True),'Medium') +
-        lab(field('Key date', v['date'], id_=f'{sid}-date', ai=True),'Low') + '</div>' +
-        f'<div class="grid grid-cols-2 gap-3"><div class="p-3 rounded-md bg-ok-bg"><p class="text-xs font-bold text-ok">Documents received</p><p class="text-[28px] leading-8 font-bold text-ink tnum">{v["ndocs"]}</p></div><div class="p-3 rounded-md bg-bad-bg"><p class="text-xs font-bold text-bad">Likely missing</p><p class="text-[28px] leading-8 font-bold text-ink tnum">{v["miss"]}</p></div></div>'
-        f'<div class="flex flex-wrap justify-between gap-2">{btn("Back","secondary","md","chev-l","#intake-start")}<div class="flex flex-wrap gap-2">{btn("Save draft","secondary",toast="Intake saved as draft")}{btn("Reject intake","danger",dialog="dlg-reject-intake")}{btn("Continue to verify","primary","md","arrow-r","#intake-verify")}</div></div></div>'))
-    when = 'received 12 Oct 2026, 10:58 · captured 11:04 by Farid Hossain' if wa else 'email sent 30 Nov 2026, 16:42 · pasted 17:05 by Farid Hossain'
-    body = (page_head('Review AI extraction', f'{iid} · {when}. Check each suggested field; you can change any of them.', '') + st + dup +
-            f'<div class="grid gap-6 xl:grid-cols-2 items-start"><div class="flex flex-col gap-6">{source}{aisum}</div>{details}</div>')
+        lab(field('Key date', v['date'], id_=f'{sid}-date', ai=True),'Low') + '</div></div>'))
+    foot = (f'<div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-lg bg-surface border border-line">{btn("Back","secondary","md","chev-l","#intake-start")}'
+            f'<div class="flex flex-wrap gap-2">{btn("Save draft","secondary",toast="Intake saved as draft")}{btn("Reject intake","danger",dialog="dlg-reject-intake")}{btn("Assign team","primary","md","arrow-r","#intake-team")}</div></div>')
+    when = 'received 12 Oct 2026, 10:58 · captured 11:04 by Farid Hossain' if wa else 'email sent 30 Nov 2026, 16:42 · captured 17:05 by Farid Hossain'
+    body = (page_head('Review AI extraction', f'{iid} · {when}. Check each suggestion; you can change any of them.', '') + st + dup +
+            f'<div class="grid gap-6 xl:grid-cols-2"><div class="flex flex-col gap-6">{aisum}{past_cases(kind)}</div><div class="flex flex-col gap-6">{details}{req_docs(kind)}</div></div>' + foot)
     return shell(sid, 'Intake', f'<a href="#intake-queue" class="hover:text-ink hover:underline">Intake</a> &nbsp;/&nbsp; {iid}', body)
 
 def intake():
@@ -142,9 +203,49 @@ def intake():
 def intake_email():
     return intake_ai('email')
 
+TEAM_SUGGEST = [  # AI-suggested people for the matter (sample). initials, name, title, capacity %, why, default role
+    ('NJ','Nusrat Jahan','Senior Counsel · Corporate',112,'Led 2 similar share-transfer matters at the Company Bench','lead'),
+    ('MK','Mehnaz Karim','Associate · Corporate',71,'Has worked for this client since 2024','support'),
+    ('RH','Rafiq Hasan','Senior Associate · Corporate',104,'Rectification of register experience','none'),
+    ('TA','Tanvir Ahmed','Counsel · Commercial',86,'Board authority and Articles disputes','none'),
+]
+
+def role_pick(key, name, default):
+    """Segmented control: Not on team / Lead / Support (radio group)."""
+    opts = [('none','Not on team'),('lead','Lead'),('support','Support')]
+    return (f'<fieldset><legend class="sr-only">Role for {E(name)}</legend><div class="grid grid-cols-3 rounded-md border border-line bg-canvas p-0.5">' + ''.join(
+        f'<label class="inline-flex items-center justify-center min-h-[44px] md:min-h-[36px] px-1 sm:px-3 rounded text-xs font-bold text-muted text-center whitespace-nowrap cursor-pointer hover:text-ink has-[:checked]:bg-accent has-[:checked]:text-accent-on has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">'
+        f'<input type="radio" class="sr-only" name="it-role-{key}" value="{v}" {"checked" if v == default else ""}>{t}</label>' for v, t in opts) + '</div></fieldset>')
+
+def intake_team():
+    """Step 3 · Assign team: AI-suggested people, Lead / Support roles, add someone not suggested."""
+    ctx = card(None, f'<div class="flex flex-wrap items-center gap-4"><span class="w-12 h-12 rounded-md bg-accent-subtle text-accent inline-flex items-center justify-center">{ic("briefcase")}</span>'
+               '<div class="flex-1 min-w-[200px]"><p class="text-base font-bold text-ink">Shareholder dispute — share transfer validity</p><p class="text-xs text-muted">Meghna Agro Industries Ltd. · Litigation · Corporate · High Court Division, Company Bench</p></div>' +
+               badge('High urgency','bad') + '</div>')
+    rows = ''.join(
+        f'<li class="p-4 rounded-md bg-raised"><div class="flex flex-wrap items-center gap-x-4 gap-y-3"><span class="flex-1 min-w-[180px]">{person(a,n,t)}</span>'
+        f'<span class="w-28">{bar(min(c,100), "bg-bad" if c>100 else "bg-warn" if c>=80 else "bg-info")}<span class="block mt-1 text-xs text-muted tnum">Capacity {c}%</span></span>'
+        f'<span class="w-full sm:w-[280px]">{role_pick(a.lower(), n, d)}</span></div>'
+        f'<p class="mt-2 sm:pl-[42px] text-[13px] text-muted flex items-start gap-1.5"><span class="text-ai mt-0.5">{ic("sparkles","w-3.5 h-3.5")}</span>{E(w)}</p></li>' for a, n, t, c, w, d in TEAM_SUGGEST)
+    sug = card(None, f'<div class="flex flex-wrap items-center gap-2 mb-1"><span class="text-ai">{ic("sparkles")}</span><h2 class="text-base font-bold text-ink mr-auto">Suggested people</h2>{badge("AI suggested","ai",False)}</div>'
+               '<p class="text-sm text-muted">Ranked by expertise, similar past matters, client familiarity, urgency and current workload. Choose a role for each person you want on the team.</p>'
+               f'<ul class="mt-4 flex flex-col gap-3">{rows}</ul>'
+               f'<div class="mt-4 flex flex-wrap items-center justify-between gap-2"><p class="text-xs text-muted flex-1 min-w-[200px]">Not the right people? Add anyone in the firm.</p>{btn("Add someone else","secondary","md","plus",dialog="dlg-add-member")}</div>')
+    team = [('NJ','Nusrat Jahan','Capacity 112% → 118%','Lead','accent',False),('MK','Mehnaz Karim','Capacity 71% → 78%','Support','info',False),('LS','Labiba Sultana','Capacity 35% → 41%','Support','info',True)]
+    sel = card('Matter team', '<ul class="flex flex-col gap-3">' + ''.join(
+        f'<li class="flex flex-wrap items-center gap-3">{person(a,n,c)}<span class="ml-auto flex flex-wrap gap-2">{badge("Added by you","neutral",False) if added else ""}{badge(r,tn,False)}</span></li>' for a, n, c, r, tn, added in team) + '</ul>' +
+        '<dl class="mt-4 grid grid-cols-2 gap-3"><div class="p-3 rounded-md bg-accent-subtle"><dt class="text-xs font-bold text-accent-text">Lead</dt><dd class="text-[28px] leading-8 font-bold text-ink tnum">1</dd></div>'
+        '<div class="p-3 rounded-md bg-info-bg"><dt class="text-xs font-bold text-info">Support</dt><dd class="text-[28px] leading-8 font-bold text-ink tnum">2</dd></div></dl>' +
+        '<p class="mt-3 text-xs text-muted">The Lead is the accountable owner; exactly one Lead is required. Support is optional. AI never assigns on its own. Capacity is an operational indicator, not a performance rating.</p>')
+    foot = (f'<div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-lg bg-surface border border-line">{btn("Back","secondary","md","chev-l","#intake")}'
+            f'<div class="flex flex-wrap gap-2">{btn("Save draft","secondary",toast="Intake saved as draft")}{btn("Continue to verify","primary","md","arrow-r","#intake-verify",toast="Team saved · Nusrat Jahan is the Lead")}</div></div>')
+    body = (page_head('Assign team', 'Choose who works on this matter. The Lead is accountable; Support helps.') + intake_steps(2, 'Lead and support') + ctx +
+            f'<div class="grid gap-6 xl:grid-cols-3 items-start"><div class="xl:col-span-2">{sug}</div>{sel}</div>' + foot)
+    return shell('intake-team', 'Intake', IN_CRUMB, body)
+
 def intake_verify():
     chk = [('Client confirmed','Meghna Agro Industries Ltd.',True),('Matter type confirmed','Litigation',True),('Practice area confirmed','Corporate',True),
-           ('Accountable owner chosen','Required before creating',False),('Key details','Opposing party, forum, priority',True),('At least one document linked','2 documents received',True)]
+           ('Team assigned','Lead: Nusrat Jahan · 2 support',True),('Key details','Opposing party, forum, priority',True),('At least one document linked','2 documents received',True)]
     vlist = '<ul class="flex flex-col gap-3">' + ''.join(
         f'<li class="flex items-start gap-3"><span class="{"text-ok" if d else "text-bad"}">{ic("check" if d else "alert","w-5 h-5")}</span><span class="flex-1"><span class="block text-sm font-bold text-ink">{t}</span><span class="block text-xs text-muted">{s}</span></span>{badge("Done","ok",False) if d else badge("Required","bad",False)}</li>' for t, s, d in chk) + '</ul>'
     ver = card('Verification checklist', f'<p class="text-xs text-muted mb-3">5 of 6 complete · mandatory fields are set by the firm for litigation.</p>{vlist}')
@@ -160,17 +261,14 @@ def intake_verify():
                field('Internal notes','Client wants the transfer cancelled and the register rectified. Managing director was abroad on the board date.',kind='textarea',id_='iv-notes',hint='Internal only. Never shown to the client.') +
                '<div class="flex flex-col gap-1.5"><span class="text-xs font-bold text-muted">Issue tags</span><div class="flex flex-wrap gap-2">' + ''.join(badge(t,'neutral',False) for t in ['Share transfer','Board authority','Rectification']) +
                btn('Add tag','ghost','sm','plus',dialog='dlg-tag') + '</div></div></div>')
-    law = '<ul class="flex flex-col gap-3">' + ''.join(
-        f'<li class="flex flex-wrap items-center gap-3 p-3 rounded-md bg-raised">{person(a,n,r)}<span class="flex-1 min-w-[160px] text-xs text-muted">{w}</span>'
-        f'<label class="inline-flex items-center gap-2 text-sm font-bold text-ink min-h-[44px]"><input type="radio" name="iv-owner" {"checked" if i==0 else ""} class="accent-[var(--accent)]">Make owner</label></li>'
-        for i, (a, n, r, w) in enumerate([('NJ','Nusrat Jahan','Senior Counsel · Corporate','Company Bench experience · capacity 112%'),('MK','Mehnaz Karim','Associate · Corporate','Knows the client · capacity 71%'),('TA','Tanvir Ahmed','Counsel · Commercial','Capacity 86%')])) + '</ul>'
-    sug = card('Accountable owner', f'<div class="flex items-center gap-2 mb-3">{badge("AI suggested","ai",False)}<span class="text-xs text-muted">Management confirms. AI never assigns on its own.</span></div>{law}'
-               f'<div class="mt-3">{btn("Compare capacity","ghost","sm","arrow-r","#team")}</div>')
+    sug = card('Matter team', '<ul class="flex flex-col gap-3">' + ''.join(f'<li class="flex flex-wrap items-center gap-3">{person(a,n,r)}<span class="ml-auto">{badge(role,tn,False)}</span></li>' for a, n, r, role, tn in [
+               ('NJ','Nusrat Jahan','Senior Counsel · Corporate','Lead','accent'),('MK','Mehnaz Karim','Associate · Corporate','Support','info'),('LS','Labiba Sultana','Researcher','Support','info')]) + '</ul>'
+               f'<p class="mt-3 text-xs text-muted">The Lead is the accountable owner.</p><div class="mt-2">{btn("Change team","ghost","sm","edit","#intake-team")}</div>')
     snap = card('Source snapshot', dl([('Channel', badge('WhatsApp screenshot','ok',False)),('From','+880 17XX-XXXXXX (as shown)'),('Received','12 Oct 2026, 10:58'),('Captured by','Farid Hossain'),('Files','2 screenshots · 2 documents')]) +
                 f'<div class="mt-3">{btn("View original","secondary","sm","eye","#intake")}</div>')
-    foot = f'<div class="flex flex-wrap justify-between gap-2">{btn("Back","secondary","md","chev-l","#intake")}<div class="flex flex-wrap gap-2">{btn("Save draft","secondary",toast="Intake saved as draft")}{btn("Continue to readiness review","primary","md","arrow-r","#intake-review")}</div></div>'
-    body = (page_head('Complete details and verify', 'Fill in what the firm needs before a matter can exist. Fields marked * are mandatory for litigation.') + intake_steps(2, 'Mandatory fields') +
-            f'<div class="grid gap-6 xl:grid-cols-3 items-start"><div class="xl:col-span-2 flex flex-col gap-6">{det}{sug}</div><div class="flex flex-col gap-6">{ver}{snap}</div></div>' + foot)
+    foot = f'<div class="flex flex-wrap justify-between gap-2">{btn("Back","secondary","md","chev-l","#intake-team")}<div class="flex flex-wrap gap-2">{btn("Save draft","secondary",toast="Intake saved as draft")}{btn("Continue to readiness review","primary","md","arrow-r","#intake-review")}</div></div>'
+    body = (page_head('Complete details and verify', 'Fill in what the firm needs before a matter can exist. Fields marked * are mandatory for litigation.') + intake_steps(3, 'Mandatory fields') +
+            f'<div class="grid gap-6 xl:grid-cols-3 items-start"><div class="xl:col-span-2 flex flex-col gap-6">{det}</div><div class="flex flex-col gap-6">{ver}{sug}{snap}</div></div>' + foot)
     return shell('intake-verify', 'Intake', IN_CRUMB, body)
 
 def ring(p, label='Ready'):
@@ -193,12 +291,11 @@ def intake_review():
         ('Validity of the share transfer','Articles require board consent for non-members.','High','bad'),('Board authority and quorum','Only two directors signed.','Medium','warn'),('Limitation and urgency','Hearing notice expected soon.','Medium','warn')]) + '</ul>')
     acts = card('Actions', '<div class="flex flex-col gap-2">' + btn('Request missing documents','secondary','md','message',dialog='dlg-request',extra='w-full justify-start') +
                 btn('Run AI assessment after creating','secondary','md','sparkles',toast='AI assessment will start when the matter is created',extra='w-full justify-start') +
-                btn('Assign team later','secondary','md','user',toast='Owner stays Nusrat Jahan · team can be added later',extra='w-full justify-start') +
                 btn('Create matter','primary','md','check','#intake-created',toast='Matter MTR-2026-0142 created',extra='w-full') + '</div>'
                 '<p class="mt-3 text-xs text-muted">Creating the matter keeps the original intake, files and AI versions for audit.</p>')
-    summ = card('Summary', dl([('Client','Meghna Agro Industries Ltd.'),('Title','Shareholder dispute — share transfer validity'),('Type','Litigation · Corporate'),('Priority',badge('High','bad')),('Owner','Nusrat Jahan'),('Confidentiality',badge('Confidential','accent')),('Forum','High Court Division, Company Bench')], '120px') +
+    summ = card('Summary', dl([('Client','Meghna Agro Industries Ltd.'),('Title','Shareholder dispute — share transfer validity'),('Type','Litigation · Corporate'),('Priority',badge('High','bad')),('Lead (owner)','Nusrat Jahan'),('Support','Mehnaz Karim, Labiba Sultana'),('Confidentiality',badge('Confidential','accent')),('Forum','High Court Division, Company Bench')], '120px') +
                 f'<div class="mt-3">{btn("Edit details","ghost","sm","edit","#intake-verify")}</div>')
-    body = (page_head('Readiness review and create', 'Check completeness one last time. You can still go back to any step.') + intake_steps(3, 'Final check') +
+    body = (page_head('Readiness review and create', 'Check completeness one last time. You can still go back to any step.') + intake_steps(4, 'Final check') +
             f'<div class="grid gap-6 xl:grid-cols-3 items-start"><div class="xl:col-span-2 flex flex-col gap-6">{over}{ev_}{issues}</div><div class="flex flex-col gap-6">{acts}{summ}</div></div>' +
             f'<div class="flex flex-wrap justify-between gap-2">{btn("Back","secondary","md","chev-l","#intake-verify")}{btn("Reject intake","danger",dialog="dlg-reject-intake")}</div>')
     return shell('intake-review', 'Intake', IN_CRUMB, body)
@@ -208,7 +305,7 @@ def intake_created():
           '<div class="flex-1 min-w-[220px]"><p class="text-base font-bold text-ink">Matter MTR-2026-0142 created</p><p class="text-sm text-muted">Status set to Intake → Assessment. The intake, files and AI draft are linked as the source.</p></div>'
           f'{btn("Open matter workspace","primary","md","arrow-r","#matter")}</section>')
     ov = card('Matter overview', f'<div class="flex flex-wrap gap-6">' + ''.join(f'<div><p class="text-xs text-muted">{k}</p><p class="text-sm font-bold text-ink">{v}</p></div>' for k, v in [
-        ('Client','Meghna Agro Industries Ltd.'),('Matter ID','MTR-2026-0142'),('Practice area','Corporate'),('Priority','High'),('Owner','Nusrat Jahan'),('Created by','Farid Hossain · today')]) + '</div>')
+        ('Client','Meghna Agro Industries Ltd.'),('Matter ID','MTR-2026-0142'),('Practice area','Corporate'),('Priority','High'),('Lead (owner)','Nusrat Jahan'),('Support','Mehnaz Karim, Labiba Sultana'),('Created by','Farid Hossain · today')]) + '</div>')
     nxt = '<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">' + linkcard('users','Assign team','Confirm the recommended team and roles.','#team-assign') + \
           linkcard('briefcase','Open matter workspace','Tasks, documents, hearings and activity.','#matter') + linkcard('calendar','Schedule hearing or key date','Adds preparation tasks and reminders.',dialog='dlg-event') + \
           linkcard('upload','Upload more documents','Added to Documents & evidence as Internal.',dialog='dlg-upload') + linkcard('message','Send client acknowledgement','Drafted for lawyer approval before sending.','#matter-updates') + \

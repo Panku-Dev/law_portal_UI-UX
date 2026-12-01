@@ -35,6 +35,9 @@ IC = {
  'x':'M18 6L6 18 M6 6l12 12','menu':'M3 6h18 M3 12h18 M3 18h18','link':'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7 M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7',
  'phone':'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z',
  'building':'M4 21V3h12v18 M16 9h4v12 M8 7h4 M8 11h4 M8 15h4 M2 21h20','eye':'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+ 'bold':'M6 4h8a4 4 0 0 1 0 8H6z M6 12h9a4 4 0 0 1 0 8H6z','italic':'M19 4h-9 M14 20H5 M15 4L9 20','underline':'M6 4v6a6 6 0 0 0 12 0V4 M4 20h16',
+ 'list':'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01','list-ol':'M10 6h11 M10 12h11 M10 18h11 M4 6h1v4 M4 10h2 M6 18H4c0-1 2-2 2-3s-1-1.5-2-1',
+ 'unformat':'M4 7V4h16v3 M5 20h6 M13 4L8 20 M15 15l5 5 M20 15l-5 5','image':'M3 3h18v18H3z M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z M21 15l-5-5L5 21',
  'grid':'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z','key':'M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4',
 }
 
@@ -269,9 +272,24 @@ def checkrow(text, sub=None, done=False, right=''):
             f'<span class="flex-1"><span class="block text-sm text-ink">{E(text)}</span>{s_}</span>{right}</li>')
 
 def dropzone(label='Choose files or drag them here', hint='PDF, DOCX, XLSX, JPG, PNG, M4A · up to 50 MB each', id_='f-drop'):
-    return (f'<label for="{id_}" class="flex flex-col items-center justify-center gap-2 py-8 rounded-lg border-2 border-dashed border-line-strong bg-raised text-center cursor-pointer hover:border-accent">'
+    return (f'<label for="{id_}" class="flex flex-col items-center justify-center gap-2 py-8 px-4 rounded-lg border-2 border-dashed border-line-strong bg-raised text-center cursor-pointer hover:border-accent">'
             f'<span class="text-accent">{ic("upload","w-7 h-7")}</span><span class="text-sm font-bold text-ink">{E(label)}</span><span class="text-xs text-muted">{E(hint)}</span>'
             f'<input type="file" multiple class="sr-only" id="{id_}"></label>')
+
+def richtext(label, id_, html='', hint=None, ph=''):
+    """Rich-text box: toolbar (bold, italic, underline, lists, clear formatting) + contenteditable area. React: a Tiptap/Lexical editor."""
+    tools = [('bold','Bold','bold'),('italic','Italic','italic'),('underline','Underline','underline'),None,
+             ('insertUnorderedList','Bulleted list','list'),('insertOrderedList','Numbered list','list-ol'),None,('removeFormat','Clear formatting','unformat')]
+    tb = ''.join('<span class="hidden sm:block w-px h-6 bg-line mx-1" aria-hidden="true"></span>' if t is None else
+                 f'<button type="button" data-rt="{t[0]}" aria-label="{t[1]}" title="{t[1]}" class="w-11 h-11 md:w-9 md:h-9 inline-flex items-center justify-center rounded-md text-muted hover:bg-hover hover:text-ink">{ic(t[2],"w-4 h-4")}</button>'
+                 for t in tools)
+    h = f'<span id="{id_}-hint" class="text-xs text-muted">{E(hint)}</span>' if hint else ''
+    return (f'<div class="flex flex-col gap-1.5"><span id="{id_}-label" class="text-xs font-bold text-muted">{E(label)}</span>'
+            f'<div class="rounded-md bg-raised border border-line focus-within:border-accent">'
+            f'<div role="toolbar" aria-label="{E(label)} formatting" aria-controls="{id_}" class="flex flex-wrap items-center sm:gap-0.5 p-1 border-b border-line">{tb}</div>'
+            f'<div id="{id_}" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="{id_}-label"{f" aria-describedby={chr(34)}{id_}-hint{chr(34)}" if hint else ""} data-placeholder="{E(ph)}" '
+            f'class="min-h-[240px] max-h-[440px] overflow-y-auto px-3 py-2 text-sm leading-6 text-ink focus:outline-none empty:before:content-[attr(data-placeholder)] empty:before:text-muted '
+            f'[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p+p]:mt-2">{html}</div></div>{h}</div>')
 
 # ---- Screen states (DESIGN_GUIDE 5.2) ----
 def state_empty(title, text, action=''):

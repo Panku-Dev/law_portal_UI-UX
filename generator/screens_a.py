@@ -147,8 +147,8 @@ def ai():
     body = (head + tabs(MATTER_TABS, 4) + nt + f'<div class="grid gap-6 xl:grid-cols-3 items-start"><div class="xl:col-span-2 flex flex-col gap-6">{summary}{refs}{nxt}</div><div class="flex flex-col gap-6">{miss}{risk}{srcs}{sim}</div></div>')
     return shell('ai', 'AI Assistant', '<a href="#matters" class="hover:text-ink hover:underline">Matters</a> &nbsp;/&nbsp; <a href="#matter" class="hover:text-ink hover:underline">MTR-2026-0142</a> &nbsp;/&nbsp; AI assessment', body)
 
-INTAKE_STEPS = ['Source and documents','Review AI extraction','Complete details and verify','Readiness review and create']
-INTAKE_HREF = ['#intake-start','#intake','#intake-verify','#intake-review']
+INTAKE_STEPS = ['Source and documents','Review AI extraction','Assign team','Complete details and verify','Readiness review and create']
+INTAKE_HREF = ['#intake-start','#intake','#intake-team','#intake-verify','#intake-review']
 def intake_steps(now, note_=''):
     return stepper([(l, 'done' if i < now else 'now' if i == now else '', note_ if i == now else '', INTAKE_HREF[i]) for i, l in enumerate(INTAKE_STEPS)])
 
