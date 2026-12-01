@@ -19,7 +19,7 @@ def intake_queue():
         ('Unpaid invoices — distributor','INT-2026-0391','Pasted email','Rahim Agro · 88% match','AI review','ai','FH','F. Hossain','3 h','#intake-email'),
         ('Factory licence query','INT-2026-0390','Client portal','Padma Textiles · confirmed','Details to verify','warn','FA','F. Akter','6 h','#intake-verify'),
         ('Wrongful dismissal complaint','INT-2026-0386','Voice note','No match · new client?','Needs client','bad','FH','F. Hossain','2 days','#intake'),
-        ('JV term sheet review','INT-2026-0384','Manual','Karnaphuli Shipping · confirmed','Ready to create','ok','TA','T. Ahmed','3 days','#intake-review'),
+        ('JV term sheet review','INT-2026-0384','Manual','Karnaphuli Shipping · confirmed','Ready to create','ok','TA','T. Ahmed','3 days','#intake-verify'),
         ('Possible duplicate — share transfer','INT-2026-0381','WhatsApp screenshot','Meghna Agro · 92% match','Possible duplicate','warn','FH','F. Hossain','5 days','#intake')]]
     tbl = (f'<section class="bg-surface border border-line rounded-lg p-4"><div class="flex flex-wrap items-center gap-2 mb-4"><h2 class="text-base font-bold text-ink mr-auto">Incoming requests</h2>'
            f'{filt("Source",["All sources"] + list(SRC_TONE),"iq-src")}{filt("Captured by",["Anyone","Me","F. Hossain","F. Akter"],"iq-by")}</div>'
@@ -40,6 +40,11 @@ REQ_SAMPLE = ('<p>Client wrote on WhatsApp (12 Oct, 10:58):</p>'
               '<p>Our company shares were transferred to Mr. Hasan <b>without proper board approval</b>. Only two directors signed while the managing director was abroad.</p>'
               '<ul><li>They have the share transfer deed and the Articles</li><li>A hearing notice may come soon</li><li>They want urgent advice</li></ul>')
 
+def intake_foot(back, primary, extra=''):
+    """Bottom action bar shared by every intake step: left = Back/Cancel, right = Save draft, optional extra, primary."""
+    return (f'<div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-lg bg-surface border border-line">{back}'
+            f'<div class="flex flex-wrap gap-2">{btn("Save draft","secondary",toast="Intake saved as draft INT-2026-0388")}{extra}{primary}</div></div>')
+
 def intake_start():
     """Step 1 · Source and documents: client name, request (rich text), source type, matter type, attachments."""
     clients = '<datalist id="is-clients">' + ''.join(f'<option value="{c}">' for c in ['Meghna Agro Industries Ltd.','Rahim Agro Ltd.','Padma Textiles Ltd.','Karnaphuli Shipping Ltd.']) + '</datalist>'
@@ -51,10 +56,8 @@ def intake_start():
     files = [('image','Chat screenshot 1.png','640 KB · WhatsApp'),('image','Chat screenshot 2.png','588 KB · WhatsApp'),('file','Share transfer deed.pdf','1.2 MB · scanned'),('file','Memorandum & Articles.pdf','3.4 MB')]
     right = card(f'Attachments ({len(files)})',
                  dropzone('Add files', 'Screenshots, email attachments, letters, voice notes · PDF, DOCX, XLSX, JPG, PNG, M4A · up to 50 MB each', 'is-files') +
-                 '<ul class="mt-4 flex flex-col gap-2">' + ''.join(filerow(i, n, m, None, None) for i, n, m in files) + '</ul>' +
-                 f'<div class="mt-4">{note("Originals are kept unchanged. " + NO_LINK.split(";")[0] + ".", "info", "link")}</div>')
-    foot = (f'<div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-lg bg-surface border border-line"><p class="text-sm text-muted flex-1 min-w-[220px]">AI reads the request and the attachments to suggest the matter title, practice area, urgency and key dates. You check every suggestion next.</p>'
-            f'<div class="flex flex-wrap gap-2">{btn("Cancel","secondary","md",None,"#intake-queue")}{btn("Save draft","secondary",toast="Intake saved as draft INT-2026-0388")}{btn("Extract with AI and continue","primary","md","sparkles","#intake",toast="AI extraction finished · request and 4 files read")}</div></div>')
+                 '<ul class="mt-4 flex flex-col gap-2">' + ''.join(filerow(i, n, m, None, None) for i, n, m in files) + '</ul>')
+    foot = intake_foot(btn("Cancel","secondary","md","x","#intake-queue"), btn("Extract with AI and continue","primary","md","sparkles","#intake",toast="AI extraction finished · request and 4 files read"))
     body = page_head('New matter intake', 'Add the client, the request and its files. AI prepares a first draft of the matter for you to check.') + intake_steps(0, 'Add the request') + \
            f'<div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_440px] items-start">{left}{right}</div>' + foot
     return shell('intake-start', 'Intake', IN_CRUMB.replace('INT-2026-0388', 'New intake'), body)
@@ -190,8 +193,7 @@ def intake_ai(kind):
         lab(field('Court or forum', v['forum'], id_=f'{sid}-forum', ai=True),'Medium') +
         lab(field('Opposing party', v['opp'], id_=f'{sid}-opp', ai=True),'Medium') +
         lab(field('Key date', v['date'], id_=f'{sid}-date', ai=True),'Low') + '</div></div>'))
-    foot = (f'<div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-lg bg-surface border border-line">{btn("Back","secondary","md","chev-l","#intake-start")}'
-            f'<div class="flex flex-wrap gap-2">{btn("Save draft","secondary",toast="Intake saved as draft")}{btn("Reject intake","danger",dialog="dlg-reject-intake")}{btn("Assign team","primary","md","arrow-r","#intake-team")}</div></div>')
+    foot = intake_foot(btn("Back","secondary","md","chev-l","#intake-start"), btn("Assign team","primary","md","arrow-r","#intake-team"), btn("Reject intake","danger",dialog="dlg-reject-intake"))
     when = 'received 12 Oct 2026, 10:58 · captured 11:04 by Farid Hossain' if wa else 'email sent 30 Nov 2026, 16:42 · captured 17:05 by Farid Hossain'
     body = (page_head('Review AI extraction', f'{iid} · {when}. Check each suggestion; you can change any of them.', '') + st + dup +
             f'<div class="grid gap-6 xl:grid-cols-2"><div class="flex flex-col gap-6">{aisum}{past_cases(kind)}</div><div class="flex flex-col gap-6">{details}{req_docs(kind)}</div></div>' + foot)
@@ -237,8 +239,7 @@ def intake_team():
         '<dl class="mt-4 grid grid-cols-2 gap-3"><div class="p-3 rounded-md bg-accent-subtle"><dt class="text-xs font-bold text-accent-text">Lead</dt><dd class="text-[28px] leading-8 font-bold text-ink tnum">1</dd></div>'
         '<div class="p-3 rounded-md bg-info-bg"><dt class="text-xs font-bold text-info">Support</dt><dd class="text-[28px] leading-8 font-bold text-ink tnum">2</dd></div></dl>' +
         '<p class="mt-3 text-xs text-muted">The Lead is the accountable owner; exactly one Lead is required. Support is optional. AI never assigns on its own. Capacity is an operational indicator, not a performance rating.</p>')
-    foot = (f'<div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-lg bg-surface border border-line">{btn("Back","secondary","md","chev-l","#intake")}'
-            f'<div class="flex flex-wrap gap-2">{btn("Save draft","secondary",toast="Intake saved as draft")}{btn("Continue to verify","primary","md","arrow-r","#intake-verify",toast="Team saved · Nusrat Jahan is the Lead")}</div></div>')
+    foot = intake_foot(btn("Back","secondary","md","chev-l","#intake"), btn("Continue to verify","primary","md","arrow-r","#intake-verify",toast="Team saved · Nusrat Jahan is the Lead"))
     body = (page_head('Assign team', 'Choose who works on this matter. The Lead is accountable; Support helps.') + intake_steps(2, 'Lead and support') + ctx +
             f'<div class="grid gap-6 xl:grid-cols-3 items-start"><div class="xl:col-span-2">{sug}</div>{sel}</div>' + foot)
     return shell('intake-team', 'Intake', IN_CRUMB, body)
@@ -248,7 +249,7 @@ def intake_verify():
            ('Team assigned','Lead: Nusrat Jahan · 2 support',True),('Key details','Opposing party, forum, priority',True),('At least one document linked','2 documents received',True)]
     vlist = '<ul class="flex flex-col gap-3">' + ''.join(
         f'<li class="flex items-start gap-3"><span class="{"text-ok" if d else "text-bad"}">{ic("check" if d else "alert","w-5 h-5")}</span><span class="flex-1"><span class="block text-sm font-bold text-ink">{t}</span><span class="block text-xs text-muted">{s}</span></span>{badge("Done","ok",False) if d else badge("Required","bad",False)}</li>' for t, s, d in chk) + '</ul>'
-    ver = card('Verification checklist', f'<p class="text-xs text-muted mb-3">5 of 6 complete · mandatory fields are set by the firm for litigation.</p>{vlist}')
+    ver = card('Verification checklist', f'<p class="text-xs text-muted mb-3">6 of 6 complete · mandatory fields are set by the firm for litigation.</p>{vlist}<p class="mt-4 text-xs text-muted">Create matter is the last step. The original intake, files and AI versions are kept for audit; missing documents carry over as a request list.</p>')
     det = card('Matter details', '<div class="flex flex-col gap-4">' +
                field('Matter title *','Shareholder dispute — share transfer validity',id_='iv-title') +
                '<div class="grid gap-4 sm:grid-cols-2">' + field('Client *','',kind='select',opts=['Meghna Agro Industries Ltd. (CL-0412)'],id_='iv-client') +
@@ -264,41 +265,10 @@ def intake_verify():
     sug = card('Matter team', '<ul class="flex flex-col gap-3">' + ''.join(f'<li class="flex flex-wrap items-center gap-3">{person(a,n,r)}<span class="ml-auto">{badge(role,tn,False)}</span></li>' for a, n, r, role, tn in [
                ('NJ','Nusrat Jahan','Senior Counsel · Corporate','Lead','accent'),('MK','Mehnaz Karim','Associate · Corporate','Support','info'),('LS','Labiba Sultana','Researcher','Support','info')]) + '</ul>'
                f'<p class="mt-3 text-xs text-muted">The Lead is the accountable owner.</p><div class="mt-2">{btn("Change team","ghost","sm","edit","#intake-team")}</div>')
-    snap = card('Source snapshot', dl([('Channel', badge('WhatsApp screenshot','ok',False)),('From','+880 17XX-XXXXXX (as shown)'),('Received','12 Oct 2026, 10:58'),('Captured by','Farid Hossain'),('Files','2 screenshots · 2 documents')]) +
-                f'<div class="mt-3">{btn("View original","secondary","sm","eye","#intake")}</div>')
-    foot = f'<div class="flex flex-wrap justify-between gap-2">{btn("Back","secondary","md","chev-l","#intake-team")}<div class="flex flex-wrap gap-2">{btn("Save draft","secondary",toast="Intake saved as draft")}{btn("Continue to readiness review","primary","md","arrow-r","#intake-review")}</div></div>'
-    body = (page_head('Complete details and verify', 'Fill in what the firm needs before a matter can exist. Fields marked * are mandatory for litigation.') + intake_steps(3, 'Mandatory fields') +
-            f'<div class="grid gap-6 xl:grid-cols-3 items-start"><div class="xl:col-span-2 flex flex-col gap-6">{det}</div><div class="flex flex-col gap-6">{ver}{sug}{snap}</div></div>' + foot)
+    foot = intake_foot(btn("Back","secondary","md","chev-l","#intake-team"), btn("Create matter","primary","md","check","#intake-created",toast="Matter MTR-2026-0142 created"), btn("Reject intake","danger",dialog="dlg-reject-intake"))
+    body = (page_head('Complete details and verify', 'Fill in what the firm needs, then create the matter. Fields marked * are mandatory for litigation.') + intake_steps(3, 'Final step') +
+            f'<div class="grid gap-6 xl:grid-cols-3 items-start"><div class="xl:col-span-2 flex flex-col gap-6">{det}</div><div class="flex flex-col gap-6">{ver}{sug}</div></div>' + foot)
     return shell('intake-verify', 'Intake', IN_CRUMB, body)
-
-def ring(p, label='Ready'):
-    c = 'text-ok' if p >= 70 else 'text-warn' if p >= 50 else 'text-bad'
-    return (f'<div class="relative w-36 h-36 shrink-0" role="meter" aria-valuenow="{p}" aria-valuemin="0" aria-valuemax="100" aria-label="Readiness {p} percent">'
-            f'<svg viewBox="0 0 36 36" class="w-36 h-36 -rotate-90" aria-hidden="true"><circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--raised)" stroke-width="3"/>'
-            f'<circle cx="18" cy="18" r="15.9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="{p} 100" class="{c}"/></svg>'
-            f'<span class="absolute inset-0 flex flex-col items-center justify-center"><span class="font-serif text-[34px] leading-9 font-semibold text-ink tnum">{p}%</span><span class="text-xs text-muted">{label}</span></span></div>')
-
-def intake_review():
-    over = ('<section class="bg-surface border border-line rounded-lg p-6 flex flex-wrap items-center gap-6">' + ring(72) +
-            '<div class="flex-1 min-w-[220px]"><h2 class="text-base font-bold text-ink">Almost ready</h2><p class="mt-1 text-sm text-muted">Mandatory fields are complete. Three supporting documents are still missing; you can create the matter now and request them from the client.</p>'
-            '<div class="mt-4 grid grid-cols-3 gap-3 max-w-sm">' + ''.join(f'<div class="p-3 rounded-md {bg}"><p class="text-[28px] leading-8 font-bold text-ink tnum">{v}</p><p class="text-xs {fg} font-bold">{l}</p></div>' for v, l, bg, fg in [('8','Received','bg-ok-bg','text-ok'),('3','Missing','bg-warn-bg','text-warn'),('11','Required','bg-raised','text-muted')]) +
-            '</div><p class="mt-3 text-xs text-muted">Readiness is operational completeness, not a likelihood of success.</p></div></section>')
-    ev_ = card('Required evidence checklist', '<ul class="flex flex-col gap-3">' + ''.join(checkrow(t, s, d, badge('Received','neutral',False) if d else badge('Missing','bad',False)) for t, s, d in [
-        ('Certificate of incorporation','Received 12 Oct',True),('Memorandum & Articles','Received 12 Oct',True),('Share transfer deed','Received 12 Oct · execution date unclear',True),
-        ('Signed board resolution (March 2026)','Client to provide',False),('Register of members extract','Client to provide',False),('Trade licence 2025','Client to provide',False)]) + '</ul>')
-    issues = card('Possible legal issues', f'<div class="flex items-center gap-2 mb-3">{badge("AI suggested · draft","ai",False)}</div><ul class="flex flex-col gap-3">' + ''.join(
-        f'<li class="p-3 rounded-md bg-raised"><div class="flex items-center gap-2"><span class="text-sm font-bold text-ink flex-1">{t}</span>{badge(r,tn,False)}</div><p class="mt-1 text-xs text-muted">{d}</p></li>' for t, d, r, tn in [
-        ('Validity of the share transfer','Articles require board consent for non-members.','High','bad'),('Board authority and quorum','Only two directors signed.','Medium','warn'),('Limitation and urgency','Hearing notice expected soon.','Medium','warn')]) + '</ul>')
-    acts = card('Actions', '<div class="flex flex-col gap-2">' + btn('Request missing documents','secondary','md','message',dialog='dlg-request',extra='w-full justify-start') +
-                btn('Run AI assessment after creating','secondary','md','sparkles',toast='AI assessment will start when the matter is created',extra='w-full justify-start') +
-                btn('Create matter','primary','md','check','#intake-created',toast='Matter MTR-2026-0142 created',extra='w-full') + '</div>'
-                '<p class="mt-3 text-xs text-muted">Creating the matter keeps the original intake, files and AI versions for audit.</p>')
-    summ = card('Summary', dl([('Client','Meghna Agro Industries Ltd.'),('Title','Shareholder dispute — share transfer validity'),('Type','Litigation · Corporate'),('Priority',badge('High','bad')),('Lead (owner)','Nusrat Jahan'),('Support','Mehnaz Karim, Labiba Sultana'),('Confidentiality',badge('Confidential','accent')),('Forum','High Court Division, Company Bench')], '120px') +
-                f'<div class="mt-3">{btn("Edit details","ghost","sm","edit","#intake-verify")}</div>')
-    body = (page_head('Readiness review and create', 'Check completeness one last time. You can still go back to any step.') + intake_steps(4, 'Final check') +
-            f'<div class="grid gap-6 xl:grid-cols-3 items-start"><div class="xl:col-span-2 flex flex-col gap-6">{over}{ev_}{issues}</div><div class="flex flex-col gap-6">{acts}{summ}</div></div>' +
-            f'<div class="flex flex-wrap justify-between gap-2">{btn("Back","secondary","md","chev-l","#intake-verify")}{btn("Reject intake","danger",dialog="dlg-reject-intake")}</div>')
-    return shell('intake-review', 'Intake', IN_CRUMB, body)
 
 def intake_created():
     ok = (f'<section class="flex flex-wrap items-center gap-4 p-5 rounded-lg bg-ok-bg border border-ok" role="status"><span class="w-12 h-12 rounded-full bg-ok text-canvas inline-flex items-center justify-center">{ic("check","w-6 h-6")}</span>'

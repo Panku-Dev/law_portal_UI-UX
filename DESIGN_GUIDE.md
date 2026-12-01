@@ -226,7 +226,7 @@ Open the round button in the prototype for the grouped list. Every link, button 
 |---|---|---|
 | Sign in | `#signin` → `#mfa` → `#dashboard`; `#forgot` | SEC-AUTH-001/002 |
 | 01 Dashboard | `#dashboard` (role view select), `#notifications`, `#search`, `#tasks` | FR-085, FR-093, FR-103, FR-112–115 |
-| 02 New matter intake | `#intake-queue` → `#intake-start` (1 source & documents) → `#intake` (2 AI extraction, WhatsApp screenshot) or `#intake-email` (2 AI extraction, pasted email) → `#intake-team` (3 assign team) → `#intake-verify` (4 details & verify) → `#intake-review` (5 readiness & create) → `#intake-created` | FR-004–012, FR-116 |
+| 02 New matter intake | `#intake-queue` → `#intake-start` (1 source & documents) → `#intake` (2 AI extraction, WhatsApp screenshot) or `#intake-email` (2 AI extraction, pasted email) → `#intake-team` (3 assign team) → `#intake-verify` (4 details & verify, **Create matter**) → `#intake-created` | FR-004–012, FR-116 |
 | 03 All matters | `#matters` ↔ `#matters-board` | FR-025, FR-086 |
 | 04 Matter workspace | `#matter`, `#matter-tasks`, `#matter-docs`, `#matter-hearings`, `#ai`, `#matter-team`, `#matter-notes`, `#matter-updates`, `#matter-activity`, `#matter-close` | FR-013–024, FR-031 |
 | 05 AI legal assessment | `#ai-start` → `#ai` (approve / reject / regenerate) | FR-026–038, AI-001–012 |
@@ -282,7 +282,16 @@ The main button is **Assign team**.
 - *Matter team* panel: chosen people with capacity before → after and Lead / Support counts. No reason field and no
   over-capacity warning (removed by decision, Dec 2026).
 - AI never assigns on its own; capacity is operational, not a performance rating (rule 9).
-Steps 4 and 5 show the team read-only (“Change team” returns to step 3); the owner is no longer chosen in step 4.
+Step 4 shows the team read-only (“Change team” returns to step 3); the owner is no longer chosen in step 4.
+
+**Step 4 · Complete details and verify** is the final step (Dec 2026): its primary button is **Create matter** → `#intake-created`; **Reject intake** is also available.
+The source snapshot card was removed from this step.
+The separate “Readiness review and create” step was removed. The intake has four steps:
+Source and documents → Review AI extraction → Assign team → Complete details and verify.
+
+**Bottom action bar** (`intake_foot` in `screens_e.py`), identical on every step: a bordered surface bar; left = Back
+(Cancel on step 1); right = Save draft, any step-specific action (Reject intake on steps 2 and 4), then the primary button
+(Extract with AI and continue → Assign team → Continue to verify → Create matter).
 
 Consequences elsewhere: no “Import from email or WhatsApp” action; source badges read “WhatsApp screenshot” and
 “Pasted email”; client updates go by portal and email only (the platform does not send WhatsApp messages); the portal
