@@ -38,6 +38,7 @@ IC = {
  'bold':'M6 4h8a4 4 0 0 1 0 8H6z M6 12h9a4 4 0 0 1 0 8H6z','italic':'M19 4h-9 M14 20H5 M15 4L9 20','underline':'M6 4v6a6 6 0 0 0 12 0V4 M4 20h16',
  'list':'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01','list-ol':'M10 6h11 M10 12h11 M10 18h11 M4 6h1v4 M4 10h2 M6 18H4c0-1 2-2 2-3s-1-1.5-2-1',
  'unformat':'M4 7V4h16v3 M5 20h6 M13 4L8 20 M15 15l5 5 M20 15l-5 5','image':'M3 3h18v18H3z M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z M21 15l-5-5L5 21',
+ 'trash':'M3 6h18 M8 6V4h8v2 M19 6l-1 14H6L5 6 M10 11v6 M14 11v6',
  'external':'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6 M15 3h6v6 M10 14L21 3',
  'grid':'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z','key':'M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4',
 }
@@ -100,6 +101,12 @@ def person(init, name, sub=None, href=None, new_tab=False):
     else:
         nm = f'<span class="block text-sm font-medium text-ink">{E(name)}</span>'
     return f'<span class="inline-flex items-center gap-2.5">{avatar(init)}<span>{nm}{s}</span></span>'
+
+def row_actions(name, edit_dialog, delete_dialog):
+    """Edit + Delete icon buttons for a table row (labelled for screen readers, 40 px; table rows are desktop-first)."""
+    b = lambda icon, label, dlg, tone: (f'<button type="button" aria-label="{E(label)}: {E(name)}" title="{E(label)}" data-dialog="{dlg}" aria-haspopup="dialog" '
+                                        f'class="w-10 h-10 inline-flex items-center justify-center rounded-md text-muted {tone} hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">{ic(icon,"w-4 h-4")}</button>')
+    return '<span class="inline-flex items-center gap-1">' + b('edit', 'Edit task', edit_dialog, 'hover:text-ink') + b('trash', 'Delete task', delete_dialog, 'hover:text-bad') + '</span>'
 
 def card(title, body, action=None, href=None, extra='', pad='p-5', dialog=None, toast=None):
     if action and (dialog or (toast and not href)):

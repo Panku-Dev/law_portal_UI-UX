@@ -28,7 +28,7 @@ DOCS = {
  'search': dict(users='All staff', purpose='Global search results grouped by record type.',
    rules=['Only records the user may open are returned; restricted titles and snippets never appear, not even as a count.', 'Reached by submitting the top-bar search (⌘K / Ctrl K focuses it).'], reqs='FR-103, FR-104, FR-106'),
  'tasks': dict(users='Lawyer, Ops', purpose='My tasks and team tasks across every matter.',
-   rules=['Overdue tasks escalate to the matter lead.', 'Ticking a task records it in the matter activity.'], reqs='FR-015'),
+   rules=['Overdue tasks escalate to the matter lead.', 'Ticking a task records it in the matter activity.', 'Add task asks for the matter first (every task belongs to one matter); only matters the user works on are listed.', 'Each row has Edit and Delete. Edits notify the owner; deleting asks for confirmation and a reason, and both are recorded in the matter activity.'], reqs='FR-015'),
  # ---------------- Intake journey ----------------
  'intake-queue': dict(users='Ops, Lawyer', purpose='Queue of every incoming request until it becomes a matter or is rejected.',
    rules=['Sources: WhatsApp screenshot, Pasted email, Client portal, Voice note, Manual, Document upload.', 'There is no live WhatsApp or mailbox connection; staff capture requests by uploading screenshots or pasting the email.', 'Nothing is merged automatically; possible duplicates are flagged.'],
@@ -73,10 +73,10 @@ DOCS = {
    rules=['Moving a matter between stages asks for a reason and follows allowed transitions.'], reqs='FR-025, FR-014'),
  # ---------------- Matter workspace ----------------
  'matter': dict(users='Lawyer, Mgmt', purpose='Matter overview: header, stage stepper, readiness breakdown, tasks, documents, next hearing, client actions, team and recent activity.',
-   rules=['All workspace screens share the header, stepper and linked tabs.', 'Readiness shows its breakdown and says it is not a likelihood of success.', 'Change status needs a reason; closing goes to Close or archive.'],
+   rules=['All workspace screens share the header, stepper and linked tabs.', 'Readiness shows its breakdown and says it is not a likelihood of success.', 'Change status needs a reason; closing goes to Close or archive.', 'Tasks card rows have Edit and Delete, the same as the Tasks tab.'],
    reqs='FR-013, FR-014, FR-031'),
  'matter-tasks': dict(users='Lawyer, Ops', purpose='Matter tasks with priority, owner, due date, status, dependencies and client visibility; hearing preparation checklist.',
-   rules=['Blocked tasks name what they depend on.', 'Tasks shown to the client as actions need approval.'], reqs='FR-015'),
+   rules=['Blocked tasks name what they depend on.', 'Tasks shown to the client as actions need approval.', 'Add task here is already tied to this matter (no matter field).', 'Each row has Edit and Delete; changes and deletions are recorded in the matter activity.'], reqs='FR-015'),
  'matter-docs': dict(users='Lawyer, Ops', purpose='Documents and evidence with versions, status, visibility, client requests and AI-detected missing items.',
    rules=['Client uploads stay “Received” until verified.', 'Every document shows Internal / Client visible / Restricted.', 'Sharing and downloads are audited.'], reqs='FR-018, FR-071, FR-107–111'),
  'matter-hearings': dict(users='Lawyer, Ops', purpose='Upcoming hearings with preparation, past hearings with outcomes, court information.',

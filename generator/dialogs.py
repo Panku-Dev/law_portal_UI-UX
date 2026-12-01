@@ -26,9 +26,29 @@ def all_dialogs():
         field('Reason *','',ph='Why is the status changing?',kind='textarea',id_='cs-r') +
         f'<p class="text-sm text-muted">Finishing the matter? <a href="#matter-close" data-close class="font-bold text-accent-text hover:underline">Close or archive it</a> to record the outcome.</p>',
         ok('Change status','Status changed · reason recorded in Activity'))
-    add('dlg-task', 'Add task', field('Task *','',ph='What needs doing?',id_='tk-t') + g2(field('Owner *','',kind='select',opts=PEOPLE+['Client'],id_='tk-o'), field('Due date *','',ph='DD MMM YYYY',id_='tk-d'),
-        field('Priority','',kind='select',opts=['Medium','High','Low'],id_='tk-p'), field('Depends on','',kind='select',opts=['Nothing','Collect signed board resolution','Review share transfer deed'],id_='tk-dep')) +
-        f'<label class="inline-flex items-center gap-2 text-sm text-ink min-h-[44px]"><input type="checkbox" class="w-4 h-4 accent-[var(--accent)]">Show to client as an action (needs approval)</label>', ok('Add task','Task added and owner notified'))
+    MATTERS = ['Choose a matter','MTR-2026-0142 · Shareholder dispute · Meghna Agro','MTR-2026-0118 · Loan recovery suit · Padma Textiles',
+               'MTR-2026-0097 · Land title rectification · Jamuna Holdings','MTR-2026-0131 · Employment claim · Rupsha Foods','MTR-2026-0125 · JV agreement review · Karnaphuli Shipping']
+    def task_form(p, matter=None, task='', owner=None, due='', prio=None, status=False):
+        """Task fields. matter=None → Matter dropdown (firm-wide Tasks); a string → fixed matter (inside a matter)."""
+        m = (field('Matter *','',kind='select',opts=MATTERS,id_=f'{p}-m',hint='Only matters you work on are listed. The owner must be on the matter team.') if matter is None else
+             f'<div class="flex flex-col gap-1.5"><span class="text-xs font-bold text-muted">Matter</span><span class="text-sm text-ink">{E(matter)}</span></div>')
+        own = PEOPLE + ['Client']
+        if owner: own = [owner] + [x for x in own if x != owner]
+        pr = ['Medium','High','Low']
+        if prio: pr = [prio] + [x for x in pr if x != prio]
+        st = field('Status','',kind='select',opts=['In progress','Not started','Under review','Awaiting client','Blocked','Completed'],id_=f'{p}-s') if status else ''
+        return (m + field('Task *',task,ph='What needs doing?',id_=f'{p}-t') + g2(field('Owner *','',kind='select',opts=own,id_=f'{p}-o'), field('Due date *',due,ph='DD MMM YYYY',id_=f'{p}-d'),
+                field('Priority','',kind='select',opts=pr,id_=f'{p}-p'), field('Depends on','',kind='select',opts=['Nothing','Collect signed board resolution','Review share transfer deed'],id_=f'{p}-dep')) + st +
+                f'<label class="inline-flex items-center gap-2 text-sm text-ink min-h-[44px]"><input type="checkbox" class="w-4 h-4 accent-[var(--accent)]">Show to client as an action (needs approval)</label>')
+    add('dlg-task-new', 'Add task', task_form('tn'), ok('Add task','Task added to the matter and owner notified'), sub='Choose the matter this task belongs to.')
+    add('dlg-task', 'Add task', task_form('tk', matter='MTR-2026-0142 · Shareholder dispute · Meghna Agro'), ok('Add task','Task added and owner notified'))
+    add('dlg-task-edit', 'Edit task', task_form('te', matter='MTR-2026-0142 · Shareholder dispute · Meghna Agro', task='Review draft written statement', owner='Mehnaz Karim', due='02 Dec 2026', prio='High', status=True) +
+        '<p class="text-xs text-muted">To move a task to another matter, delete it and add it to the right matter. Changes are recorded in the matter activity and the owner is notified.</p>',
+        ok('Save changes','Task updated · owner notified'))
+    add('dlg-task-del', 'Delete task?', '<p class="text-sm text-ink">“Review draft written statement” will be removed from MTR-2026-0142 · Shareholder dispute.</p>' +
+        field('Reason','',ph='Why is this task no longer needed?',kind='textarea',id_='td-r') +
+        note('Tasks that depend on it will no longer be blocked by it. The deletion is recorded in the matter activity with your name and reason, and cannot be undone.', 'warn', 'alert'),
+        ok('Delete task','Task deleted · recorded in matter activity',icon='trash',v='danger'))
     add('dlg-upload', 'Upload documents', dropzone(id_='up-f') + g2(field('Matter','',kind='select',opts=['MTR-2026-0142 · Shareholder dispute'],id_='up-m'), field('Document type','',kind='select',opts=['Evidence','Court document','Opinion','Correspondence'],id_='up-t'),
         field('Visibility','',kind='select',opts=['Internal','Client visible','Restricted (ethical wall)'],id_='up-v',hint='Firm default for this type: Internal.'), field('Status','',kind='select',opts=['Received','Verified'],id_='up-s')),
         ok('Upload','Uploaded · scanned and added to Documents & evidence',icon='upload'))

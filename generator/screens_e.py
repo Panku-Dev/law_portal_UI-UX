@@ -308,7 +308,7 @@ def kpis4(items, href):
 
 def matter_tasks():
     pr = {'High':'bad','Medium':'warn','Low':'neutral'}
-    rows = [[f'<input type="checkbox" {"checked" if s=="Completed" else ""} class="w-4 h-4 accent-[var(--accent)]" aria-label="Complete: {t}" data-toast="Task status updated">', t2(t, d), badge(p, pr[p]), person(a, n), f'<span class="tnum whitespace-nowrap">{due}</span>', badge(s, st), E(dep), cs]
+    rows = [[f'<input type="checkbox" {"checked" if s=="Completed" else ""} class="w-4 h-4 accent-[var(--accent)]" aria-label="Complete: {t}" data-toast="Task status updated">', t2(t, d), badge(p, pr[p]), person(a, n), f'<span class="tnum whitespace-nowrap">{due}</span>', badge(s, st), E(dep), cs, row_actions(t, 'dlg-task-edit', 'dlg-task-del')]
             for t, d, p, a, n, due, s, st, dep, cs in [
         ('Draft written statement','Uses AI brief v3','High','MK','M. Karim','02 Dec','In progress','info','—','No'),
         ('Review share transfer deed','Check execution date','High','NJ','N. Jahan','30 Nov','Under review','ai','—','No'),
@@ -318,7 +318,7 @@ def matter_tasks():
         ('File vakalatnama','Company Bench','Low','FH','F. Hossain','20 Nov','Completed','ok','—','No')]]
     tbl = (f'<section class="bg-surface border border-line rounded-lg p-4"><div class="flex flex-wrap items-center gap-2 mb-4"><h2 class="text-base font-bold text-ink mr-auto">Task list</h2>'
            f'{filt("Owner",["All owners","Me","M. Karim","N. Jahan","F. Hossain"],"mt-owner")}{filt("Status",["All statuses","Open","Overdue","Awaiting client","Completed"],"mt-status")}{btn("Add task","primary","sm","plus",dialog="dlg-task")}</div>'
-           + table([('','w-10'),('Task',''),('Priority',''),('Owner',''),('Due',''),('Status',''),('Depends on',''),('Client sees','')], rows, '980px') + '</section>')
+           + table([('','w-10'),('Task',''),('Priority',''),('Owner',''),('Due',''),('Status',''),('Depends on',''),('Client sees',''),('Actions','w-24')], rows, '1060px') + '</section>')
     prep = card('Hearing preparation · 08 Dec', '<ul class="flex flex-col gap-3">' + ''.join(checkrow(t, s, d) for t, s, d in [
         ('Statement of claim filed','Done 20 Nov',True),('Written arguments draft','In progress',False),('Case law compilation','Done 25 Nov',True),('Witness statement (client)','Awaiting client',False),
         ('Document bundle and index','Blocked by board resolution',False),('Court fees and filing confirmation','Done 21 Nov',True),('Brief counsel','Done 26 Nov',True)]) + '</ul>', 'Open hearings', '#matter-hearings')
@@ -456,14 +456,14 @@ def ai_start():
 # ---------------- Firm-wide tasks ----------------
 def tasks():
     pr = {'High':'bad','Medium':'warn','Low':'neutral'}
-    rows = [[f'<input type="checkbox" class="w-4 h-4 accent-[var(--accent)]" aria-label="Complete: {t}" data-toast="Task status updated">', t1(t), f'<a href="#matter-tasks" class="hover:underline">{t2(m, c)}</a>', badge(p, pr[p]), f'<span class="tnum whitespace-nowrap">{d}</span>', badge(s, st)]
+    rows = [[f'<input type="checkbox" class="w-4 h-4 accent-[var(--accent)]" aria-label="Complete: {t}" data-toast="Task status updated">', t1(t), f'<a href="#matter-tasks" class="hover:underline">{t2(m, c)}</a>', badge(p, pr[p]), f'<span class="tnum whitespace-nowrap">{d}</span>', badge(s, st), row_actions(t, 'dlg-task-edit', 'dlg-task-del')]
             for t, m, c, p, d, s, st in [
         ('Review draft written statement','Shareholder dispute','Meghna Agro','High','Today','In progress','info'),('Call client about sanction letters','Loan recovery suit','Padma Textiles','High','Today','Overdue','bad'),
         ('Prepare hearing notes','Land title rectification','Jamuna Holdings','Medium','02 Dec','Not started','neutral'),('Verify board resolution upload','Shareholder dispute','Meghna Agro','Low','02 Dec','Under review','ai'),
         ('Collect payroll records','Employment claim','Rupsha Foods','Medium','01 Dec','Awaiting client','warn'),('Send JV term sheet comments','JV agreement review','Karnaphuli Shipping','Medium','04 Dec','In progress','info')]]
-    body = (page_head('Tasks', 'Your tasks across every matter you work on. Overdue tasks escalate to the matter lead.', btn('Add task','primary','md','plus',dialog='dlg-task')) +
+    body = (page_head('Tasks', 'Your tasks across every matter you work on. Overdue tasks escalate to the matter lead.', btn('Add task','primary','md','plus',dialog='dlg-task-new')) +
             f'<div class="flex flex-wrap items-center gap-2">{pills(["My tasks · 14","Due today · 4","Overdue · 2","Team · 61","Completed"])}<span class="sm:ml-auto flex gap-2">{filt("Matter",["All matters","Shareholder dispute","Loan recovery suit"],"tk-m")}{filt("Priority",["Any priority","High","Medium","Low"],"tsk-prio")}</span></div>' +
-            card(None, table([('','w-10'),('Task',''),('Matter',''),('Priority',''),('Due',''),('Status','')], rows, '900px'), pad='p-4'))
+            card(None, table([('','w-10'),('Task',''),('Matter',''),('Priority',''),('Due',''),('Status',''),('Actions','w-24')], rows, '980px'), pad='p-4'))
     return shell('tasks', 'Tasks', 'Tasks', body)
 
 def knowledge_record():

@@ -96,11 +96,11 @@ def matter():
     ready = (f'<section class="bg-surface border border-line rounded-lg p-6 grid gap-6 md:grid-cols-[200px_1fr]"><div><p class="text-xs font-bold uppercase tracking-wider text-muted">Readiness</p>'
              '<p class="font-serif text-[40px] leading-[48px] font-semibold text-ink tnum">68%</p><p class="text-xs text-muted">Operational completeness, not a likelihood of success. The firm sets the weights.</p></div>'
              f'<div class="flex flex-col gap-3">{rb}</div></section>')
-    tasks = card('Tasks', table([('Task',''),('Owner',''),('Due',''),('Status',''),('Client sees','')], [
-        [t1('Draft written statement'), person('MK','M. Karim'), '02 Dec', badge('In progress','info'), 'No'],
-        [t1('Review share transfer deed'), person('NJ','N. Jahan'), '30 Nov', badge('Under review','ai'), 'No'],
-        [t1('Obtain register of members extract'), person('FH','F. Hossain'), '28 Nov', badge('Overdue','bad'), 'No'],
-        [t1('Collect signed board resolution'), 'Client', '03 Dec', badge('Awaiting client','warn'), 'Yes']], '640px') +
+    tasks = card('Tasks', table([('Task',''),('Owner',''),('Due',''),('Status',''),('Client sees',''),('Actions','w-24')], [
+        [t1('Draft written statement'), person('MK','M. Karim'), '02 Dec', badge('In progress','info'), 'No', row_actions('Draft written statement', 'dlg-task-edit', 'dlg-task-del')],
+        [t1('Review share transfer deed'), person('NJ','N. Jahan'), '30 Nov', badge('Under review','ai'), 'No', row_actions('Review share transfer deed', 'dlg-task-edit', 'dlg-task-del')],
+        [t1('Obtain register of members extract'), person('FH','F. Hossain'), '28 Nov', badge('Overdue','bad'), 'No', row_actions('Obtain register of members extract', 'dlg-task-edit', 'dlg-task-del')],
+        [t1('Collect signed board resolution'), 'Client', '03 Dec', badge('Awaiting client','warn'), 'Yes', row_actions('Collect signed board resolution', 'dlg-task-edit', 'dlg-task-del')]], '740px') +
         f'<div class="mt-3 flex justify-between gap-2">{btn("Add task","secondary","sm","plus",dialog="dlg-task")}{btn("All 12 tasks","ghost","sm","arrow-r","#matter-tasks")}</div>')
     doc = lambda i, n: f'<span class="inline-flex items-center gap-2 text-ink font-medium">{ic(i,"w-4 h-4")}{n}</span>'
     docs = card('Documents and evidence', table([('Document',''),('Version',''),('Source',''),('Status',''),('Visibility','')], [
