@@ -1,0 +1,44 @@
+# CLAUDE.md — Legal Ops Platform UI
+
+You are helping build the UI of a white-label legal operations platform for law firms
+(first customer: SN&A). Read `docs/DESIGN_GUIDE.md` before changing anything.
+
+## Project facts
+- Product: one platform, 8 modules (CRM & intake, matters, AI intelligence, knowledge, capacity,
+  client portal, compliance, reporting) + shared RBAC, documents, notifications, audit.
+- Apps: firm workspace (desktop-first web), client portal (mobile-first web), platform console (Phase 3, multi-firm).
+- Target stack: React + TypeScript + Tailwind CSS 3.4 + shadcn/ui + lucide-react.
+- Current design source: Python generator in `generator/` writes static Tailwind HTML.
+
+## Commands
+- Rebuild HTML: `python3 generator/build.py` (writes to `dist/`)
+- Rebuild CSS: `npx tailwindcss -c tailwind.config.js -i src/input.css -o dist/styles.css --minify`
+- Preview: open `dist/index.html` with VS Code Live Preview. Screens are hash routes (`#dashboard`, `#matter`, …).
+
+## Design rules (must follow)
+1. Use token classes only: `bg-canvas|surface|raised|hover`, `border-line|line-strong`, `text-ink|muted`,
+   `bg-accent`, `text-accent-on|accent-text`, `bg-accent-subtle`, status `ok|warn|bad|info|ai` (+ `-bg`).
+   Never add raw hex colours to markup. New colour → add a CSS variable in `src/input.css` and a Tailwind key.
+2. Reuse helpers in `generator/kit.py` (btn, badge, card, kpi, table, field, tabs, pills, stepper, page_head, shell).
+   Repeated pattern → new helper, not copy-paste.
+3. Fonts: EB Garamond (serif) for page/section titles and big numbers only; Lato for everything else. Min 12 px.
+4. Status is always a `badge()` with words. Follow the status → tone table in DESIGN_GUIDE §5.1.
+5. AI content is always labelled as AI-suggested/draft and needs lawyer approval before reaching a client.
+6. Client-facing items show visibility: Internal / Client visible / Restricted.
+7. White-label: never hard-code a firm name, logo or colour. Use `data-firm-name`, `data-firm-tagline`, `--accent`.
+8. Accessibility: visible labels, `aria-label` on icon-only buttons, 44 px touch targets on mobile, focus visible,
+   contrast ≥ 4.5:1 in dark and light, tables in `.scroll` wrappers, no sideways page scroll at 360 px.
+9. Capacity/workload screens are operational, never performance ratings — keep that note on them.
+10. The prototype-only helpers (round “All screens” button, “Prototype views” bar, phone frames) are not product UI.
+
+## When adding a screen
+Write a function in a `screens_*.py` file → register it in `build.py` `SCREENS` → add nav in `kit.NAV` if needed →
+rebuild → check at 1440, 1024 and 390 px → design loading, empty, error and no-permission states.
+
+## When converting to React
+Follow DESIGN_GUIDE §8: components in `src/components/ui`, layout in `src/components/layout`, features per module,
+status maps in `src/lib/status.ts`, branding in `src/lib/branding.ts`. Keep class names identical to the HTML.
+
+## Requirement references
+BRD v1.0, SRS v1.0 (FR-xxx, SEC-xxx, AI-xxx, NFR-xxx), FAQ v1.0. When unsure about behaviour, ask; do not invent rules.
+All data in the prototype is sample data.
