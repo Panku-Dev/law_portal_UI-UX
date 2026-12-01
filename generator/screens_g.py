@@ -109,21 +109,57 @@ def team_assign():
            f'<div class="grid gap-6 xl:grid-cols-3 items-start"><div class="xl:col-span-2">{recs}</div>{sel}</div>'
     return shell('team-assign', 'Team & Capacity', '<a href="#team" class="hover:text-ink hover:underline">Team and capacity</a> &nbsp;/&nbsp; Assign team', body)
 
-def team_member():
-    head = (f'<div class="flex flex-wrap items-center gap-4">{avatar("NJ","w-16 h-16 text-xl")}<div class="flex-1 min-w-[200px]"><h1 class="font-serif text-[30px] leading-9 font-semibold text-ink">Nusrat Jahan</h1>'
-            f'<p class="text-[13px] text-muted">Senior Counsel · Corporate · nusrat@yourfirm.example</p><div class="mt-2 flex flex-wrap gap-2">{badge("Over capacity","bad")}{badge("Available for supervision only","warn",False)}</div></div>'
+# Lawyer profiles (sample). Key = lower-case initials; Nusrat Jahan keeps the original #team-member id.
+PEOPLE = {
+ 'nj': dict(name='Nusrat Jahan', init='NJ', title='Senior Counsel · Corporate', email='nusrat@yourfirm.example', ext='Ext. 214', joined='2017', langs='Bangla, English',
+            cap=112, status=[('Over capacity','bad',True),('Available for supervision only','warn',False)], load=[('Active matters','8'),('Open tasks','14'),('Hearings · 7 days','3'),('Leave','None planned')],
+            matters=[('Shareholder dispute','Meghna Agro','Lead','08 Dec','Preparation','info'),('Land title rectification','Jamuna Holdings','Lead','03 Dec','Hearing scheduled','accent'),('Supply agreement renewal','Meghna Agro','Lead','18 Dec','Client review','warn')],
+            week=['Client meeting','—','—','Hearing','Drafting'], skills=['Corporate litigation','Company Bench','Shareholder disputes','Banking recovery','Contract drafting'],
+            exp=[('Share transfer set aside — board quorum not met','2024 · Lead · Closed, won'),('Rectification of register after disputed transfer','2023 · Lead · Closed, settled')]),
+ 'mk': dict(name='Mehnaz Karim', init='MK', title='Associate · Corporate', email='mehnaz@yourfirm.example', ext='Ext. 231', joined='2021', langs='Bangla, English',
+            cap=71, status=[('Available','ok',True)], load=[('Active matters','5'),('Open tasks','9'),('Hearings · 7 days','1'),('Leave','None planned')],
+            matters=[('Supply agreement renewal','Meghna Agro','Support','18 Dec','Client review','warn'),('Annual return filing','Meghna Agro','Lead','12 Dec','Preparation','info'),('Board resolution review','Padma Textiles','Support','10 Dec','Active','ok')],
+            week=['Drafting','Drafting','Client meeting','—','—'], skills=['Corporate advisory','Company secretarial','Contract drafting','Client relationship · Meghna Agro'],
+            exp=[('Minority shareholder relief against board conduct','2022 · Support · Closed, settled')]),
+ 'rh': dict(name='Rafiq Hasan', init='RH', title='Senior Associate · Corporate', email='rafiq@yourfirm.example', ext='Ext. 226', joined='2019', langs='Bangla, English',
+            cap=104, status=[('Over capacity','bad',True)], load=[('Active matters','7'),('Open tasks','12'),('Hearings · 7 days','2'),('Leave','None planned')],
+            matters=[('Register rectification','Surma Holdings','Lead','05 Dec','Hearing scheduled','accent'),('Debt recovery suit','Karnaphuli Bank','Support','11 Dec','Preparation','info'),('Share pledge enforcement','Rupsha Foods','Lead','16 Dec','Awaiting client','warn')],
+            week=['Drafting','Hearing','Hearing','—','Research'], skills=['Rectification of register','Company Bench','Banking recovery','Legal research'],
+            exp=[('Rectification of register after disputed transfer','2023 · Support · Closed, settled')]),
+ 'ta': dict(name='Tanvir Ahmed', init='TA', title='Counsel · Commercial', email='tanvir@yourfirm.example', ext='Ext. 219', joined='2018', langs='Bangla, English, Hindi',
+            cap=86, status=[('Near capacity','warn',True)], load=[('Active matters','6'),('Open tasks','10'),('Hearings · 7 days','1'),('Leave','Fri 4 Dec')],
+            matters=[('Distribution agreement dispute','Rahim Agro','Lead','09 Dec','Preparation','info'),('Articles amendment advice','Padma Textiles','Lead','14 Dec','Client review','warn')],
+            week=['Client meeting','Drafting','—','—','Leave'], skills=['Board authority','Articles of association','Commercial contracts','Arbitration'],
+            exp=[('Transfer to a non-member under the pre-emption clause','2021 · Lead · Closed, won')]),
+}
+
+def profile_id(key):
+    """Screen id of a lawyer profile."""
+    return 'team-member' if key == 'nj' else f'team-member-{key}'
+
+def team_member_for(key):
+    p = PEOPLE[key]
+    tone = 'text-bad' if p['cap'] > 100 else 'text-warn' if p['cap'] >= 80 else 'text-ink'
+    head = (f'<div class="flex flex-wrap items-center gap-4">{avatar(p["init"],"w-16 h-16 text-xl")}<div class="flex-1 min-w-[200px]"><h1 class="font-serif text-[30px] leading-9 font-semibold text-ink">{E(p["name"])}</h1>'
+            f'<p class="text-[13px] text-muted">{E(p["title"])} · {E(p["email"])}</p><div class="mt-2 flex flex-wrap gap-2">' + ''.join(badge(t, tn, d) for t, tn, d in p['status']) + '</div></div>'
             f'<div class="flex flex-wrap gap-2">{btn("Back","secondary","md","chev-l","#team")}{btn("Rebalance work","primary","md","refresh",dialog="dlg-rebalance")}</div></div>')
-    load = card('Current workload', f'<div class="flex flex-wrap items-center gap-6"><div><p class="font-serif text-[40px] leading-[48px] font-semibold text-bad tnum">112%</p><p class="text-xs text-muted">of configured capacity</p></div>'
-                + dl([('Active matters','8'),('Open tasks','14'),('Hearings · 7 days','3'),('Leave','None planned')], '130px') + '</div><p class="mt-3 text-xs text-muted">Calculated from matters, tasks and hearings using the firm’s weights. Operational indicator only — never a performance score.</p>')
+    about = card('Profile', dl([('Role', E(p['title'])), ('Email', E(p['email'])), ('Phone', E(p['ext'])), ('At the firm since', p['joined']), ('Languages', E(p['langs']))], '130px'))
+    load = card('Current workload', f'<div class="flex flex-wrap items-center gap-6"><div><p class="font-serif text-[40px] leading-[48px] font-semibold {tone} tnum">{p["cap"]}%</p><p class="text-xs text-muted">of configured capacity</p></div>'
+                + dl(p['load'], '130px') + '</div><p class="mt-3 text-xs text-muted">Calculated from matters, tasks and hearings using the firm’s weights. Operational indicator only — never a performance score.</p>')
     mats = card('Active matters', table([('Matter',''),('Role',''),('Next date',''),('Stage','')], [
-        [f'<a href="#matter" class="hover:underline">{t2("Shareholder dispute","Meghna Agro")}</a>','Lead','08 Dec',badge('Preparation','info')],
-        [f'<a href="#matter" class="hover:underline">{t2("Land title rectification","Jamuna Holdings")}</a>','Lead','03 Dec',badge('Hearing scheduled','accent')],
-        [f'<a href="#matter" class="hover:underline">{t2("Supply agreement renewal","Meghna Agro")}</a>','Lead','18 Dec',badge('Client review','warn')]], '560px'), 'All 8', '#matters')
-    wk = card('This week', '<div class="grid grid-cols-5 gap-2 text-center">' + ''.join(f'<div class="p-2 rounded-md {bg}"><p class="text-xs font-bold text-ink">{d}</p><p class="text-xs text-muted">{t}</p></div>' for d, t, bg in [
-        ('Mon','Client meeting','bg-info-bg'),('Tue','—','bg-raised'),('Wed','—','bg-raised'),('Thu','Hearing','bg-accent-subtle'),('Fri','Drafting','bg-raised')]) + '</div>', 'Team calendar', '#team-calendar')
-    sk = card('Skills and expertise', '<div class="flex flex-wrap gap-2">' + ''.join(badge(x,'neutral',False) for x in ['Corporate litigation','Company Bench','Shareholder disputes','Banking recovery','Contract drafting']) + '</div><p class="mt-3 text-xs text-muted">Maintained by the lawyer and practice head. Used for recommendations.</p>', 'Edit', dialog='dlg-skills')
-    body = head + f'<div class="grid gap-6 xl:grid-cols-3 items-start"><div class="xl:col-span-2 flex flex-col gap-6">{load}{mats}</div><div class="flex flex-col gap-6">{wk}{sk}</div></div>'
-    return shell('team-member', 'Team & Capacity', '<a href="#team" class="hover:text-ink hover:underline">Team and capacity</a> &nbsp;/&nbsp; Nusrat Jahan', body)
+        [f'<a href="#matter" class="hover:underline">{t2(m, c)}</a>', r, d, badge(st, tn)] for m, c, r, d, st, tn in p['matters']], '560px'), f'All {p["load"][0][1]}', '#matters')
+    exp = card('Relevant past matters', '<ul class="flex flex-col gap-3">' + ''.join(
+        f'<li class="p-3 rounded-md bg-raised"><a href="#knowledge-record" class="text-sm font-bold text-ink hover:underline">{E(t)}</a><span class="block text-xs text-muted">{E(s)}</span></li>' for t, s in p['exp']) + '</ul>'
+        '<p class="mt-3 text-xs text-muted">Closed matters you may see. Experience only, not a quality score.</p>', 'Knowledge', '#knowledge')
+    bgs = {'Hearing':'bg-accent-subtle','Client meeting':'bg-info-bg','Leave':'bg-warn-bg'}
+    wk = card('This week', '<div class="grid grid-cols-5 gap-2 text-center">' + ''.join(f'<div class="p-2 rounded-md {bgs.get(t,"bg-raised")}"><p class="text-xs font-bold text-ink">{d}</p><p class="text-xs text-muted">{t}</p></div>' for d, t in zip(
+        ['Mon','Tue','Wed','Thu','Fri'], p['week'])) + '</div>', 'Team calendar', '#team-calendar')
+    sk = card('Skills and expertise', '<div class="flex flex-wrap gap-2">' + ''.join(badge(x,'neutral',False) for x in p['skills']) + '</div><p class="mt-3 text-xs text-muted">Maintained by the lawyer and practice head. Used for recommendations.</p>', 'Edit', dialog='dlg-skills')
+    body = head + f'<div class="grid gap-6 xl:grid-cols-3 items-start"><div class="xl:col-span-2 flex flex-col gap-6">{load}{mats}{exp}</div><div class="flex flex-col gap-6">{about}{wk}{sk}</div></div>'
+    return shell(profile_id(key), 'Team & Capacity', f'<a href="#team" class="hover:text-ink hover:underline">Team and capacity</a> &nbsp;/&nbsp; {E(p["name"])}', body)
+
+def team_member():
+    return team_member_for('nj')
 
 def team_calendar():
     days = ['Mon 30','Tue 1','Wed 2','Thu 3','Fri 4']

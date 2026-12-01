@@ -11,8 +11,8 @@ You are helping build the UI of a white-label legal operations platform for law 
 - Current design source: Python generator in `generator/` writes static Tailwind HTML.
 
 ## Commands
-- Rebuild HTML: `python3 generator/build.py` (writes to `dist/`)
-- Rebuild CSS: `npx tailwindcss -c tailwind.config.js -i src/input.css -o dist/styles.css --minify`
+- Rebuild everything: `python3 generator/build.py` (writes `dist/`, rebuilds `dist/styles.css` with Tailwind 3.4.17, then writes the
+  self-contained `Legal_Ops_UI_Prototype.html` with the CSS inlined). Never edit `Legal_Ops_UI_Prototype.html` by hand.
 - Preview: open `dist/index.html` with VS Code Live Preview. Screens are hash routes (`#dashboard`, `#matter`, …).
 
 ## Design rules (must follow)

@@ -11,7 +11,7 @@ from screens_e import (intake, intake_email, intake_queue, intake_start, intake_
                        matter_hearings, matter_team, matter_notes, matter_updates, matter_activity, matter_close, ai_start, tasks, knowledge_record)
 from screens_f import (portal, portal_signin, portal_forgot, portal_home, portal_matters, portal_matter, portal_action, portal_upload, portal_sent,
                        portal_docs, portal_messages, portal_updates, portal_profile, portal_users, portal_help)
-from screens_g import (signin, mfa, forgot, clients, notifications, search, help_, team_assign, team_member, team_calendar,
+from screens_g import (signin, mfa, forgot, clients, notifications, search, help_, team_assign, team_member, team_member_for, team_calendar,
                        settings_matters, settings_templates, settings_alerts, settings_audit, states, denied)
 from dialogs import all_dialogs
 from screens_h import (platform, vendor_signin, vendor_firms, vendor_firm, vendor_onboard, vendor_plans, vendor_billing, vendor_support, vendor_chat,
@@ -58,6 +58,9 @@ SCREENS = [  # id, title, group, description, builder
  ('team','Team and capacity','Team allocation','Workload, recommendation, rebalancing',team),
  ('team-assign','Assign team to matter','Team allocation','Recommendations, reason, confirm',team_assign),
  ('team-member','Lawyer capacity detail','Team allocation','Workload, matters, skills',team_member),
+ ('team-member-mk','Lawyer profile · Mehnaz Karim','Team allocation','Workload, matters, experience, skills',lambda k='mk': team_member_for(k)),
+ ('team-member-rh','Lawyer profile · Rafiq Hasan','Team allocation','Workload, matters, experience, skills',lambda k='rh': team_member_for(k)),
+ ('team-member-ta','Lawyer profile · Tanvir Ahmed','Team allocation','Workload, matters, experience, skills',lambda k='ta': team_member_for(k)),
  ('team-calendar','Team calendar','Team allocation','Availability before allocating',team_calendar),
  ('branding','Firm branding','Firm settings','White-label: name, logo, accent colour (live)',branding),
  ('users','Users and roles','Firm settings','Staff, scopes, MFA, permission matrix',users),
@@ -329,3 +332,28 @@ for d, h in dlg_html.items():
 bodies = bodies_all
 (HERE.parent / 'docs' / 'SCREENS.md').write_text('\n'.join(md) + '\n')
 print('Documented', len(SCREENS), 'screens and', len(dlg_html), 'dialogs in docs/SCREENS.md')
+
+# ---------------- CSS + self-contained prototype (../Legal_Ops_UI_Prototype.html) ----------------
+# Rebuild dist/styles.css so it covers any new classes, then inline it into dist/index.html to make the single-file prototype.
+import subprocess
+ROOT = HERE.parent
+TW = ['-c', 'tailwind.config.js', '-i', 'src/input.css', '-o', 'dist/styles.css', '--minify']
+local_tw = ROOT / 'node_modules' / '.bin' / 'tailwindcss'
+cmd = [str(local_tw)] + TW if local_tw.exists() else ['npx', '-y', 'tailwindcss@3.4.17'] + TW
+try:
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=300)
+    css_ok = r.returncode == 0
+    if not css_ok: print('WARNING: Tailwind failed, using the existing dist/styles.css.\n' + (r.stderr or r.stdout).strip()[-800:])
+except (OSError, subprocess.TimeoutExpired) as e:
+    css_ok = False
+    print(f'WARNING: could not run Tailwind ({e}); using the existing dist/styles.css.')
+if css_ok: print('Rebuilt dist/styles.css')
+css_file = OUT / 'styles.css'
+if css_file.exists():
+    page = (OUT / 'index.html').read_text()
+    link = '<link rel="stylesheet" href="styles.css">'
+    assert page.count(link) == 1, 'index.html must link styles.css exactly once'
+    (ROOT / 'Legal_Ops_UI_Prototype.html').write_text(page.replace(link, '<style>' + css_file.read_text().strip() + '</style>'))
+    print('Wrote Legal_Ops_UI_Prototype.html (self-contained)')
+else:
+    print('WARNING: dist/styles.css missing; Legal_Ops_UI_Prototype.html not updated.')

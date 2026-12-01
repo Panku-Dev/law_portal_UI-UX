@@ -38,6 +38,7 @@ IC = {
  'bold':'M6 4h8a4 4 0 0 1 0 8H6z M6 12h9a4 4 0 0 1 0 8H6z','italic':'M19 4h-9 M14 20H5 M15 4L9 20','underline':'M6 4v6a6 6 0 0 0 12 0V4 M4 20h16',
  'list':'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01','list-ol':'M10 6h11 M10 12h11 M10 18h11 M4 6h1v4 M4 10h2 M6 18H4c0-1 2-2 2-3s-1-1.5-2-1',
  'unformat':'M4 7V4h16v3 M5 20h6 M13 4L8 20 M15 15l5 5 M20 15l-5 5','image':'M3 3h18v18H3z M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z M21 15l-5-5L5 21',
+ 'external':'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6 M15 3h6v6 M10 14L21 3',
  'grid':'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z','key':'M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4',
 }
 
@@ -88,9 +89,17 @@ def iconbtn(icon, label, dot=False, href=None, dialog=None, toast=None, size='w-
 def avatar(init, size='w-8 h-8 text-xs'):
     return f'<span class="inline-flex items-center justify-center rounded-full bg-accent-subtle text-accent-text font-bold shrink-0 {size}" aria-hidden="true">{E(init)}</span>'
 
-def person(init, name, sub=None):
+def person(init, name, sub=None, href=None, new_tab=False):
+    """Avatar + name (+ subline). With href the name becomes a link; new_tab opens it in another tab (icon + screen-reader note)."""
     s = f'<span class="block text-xs text-muted">{E(sub)}</span>' if sub else ''
-    return f'<span class="inline-flex items-center gap-2.5">{avatar(init)}<span><span class="block text-sm font-medium text-ink">{E(name)}</span>{s}</span></span>'
+    if href:
+        tab = ' target="_blank" rel="noopener"' if new_tab else ''
+        extra = (ic('external', 'w-3.5 h-3.5 text-muted') + '<span class="sr-only"> (opens profile in a new tab)</span>') if new_tab else ''
+        nm = (f'<a href="{href}"{tab} class="inline-flex items-center gap-1 min-h-[24px] text-sm font-bold text-ink underline-offset-2 hover:underline hover:text-accent-text '
+              f'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm">{E(name)}{extra}</a>')
+    else:
+        nm = f'<span class="block text-sm font-medium text-ink">{E(name)}</span>'
+    return f'<span class="inline-flex items-center gap-2.5">{avatar(init)}<span>{nm}{s}</span></span>'
 
 def card(title, body, action=None, href=None, extra='', pad='p-5', dialog=None, toast=None):
     if action and (dialog or (toast and not href)):

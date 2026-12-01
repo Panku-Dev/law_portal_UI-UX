@@ -1,6 +1,7 @@
 """Flow completion: intake journey, matters board, matter workspace tabs, close/archive, AI start, tasks, knowledge record."""
 from kit import *
 from screens_a import matter_shell, intake_steps, conf
+from screens_g import profile_id
 
 IN_CRUMB = '<a href="#intake-queue" class="hover:text-ink hover:underline">Intake</a> &nbsp;/&nbsp; INT-2026-0388'
 
@@ -225,12 +226,12 @@ def intake_team():
                '<div class="flex-1 min-w-[200px]"><p class="text-base font-bold text-ink">Shareholder dispute — share transfer validity</p><p class="text-xs text-muted">Meghna Agro Industries Ltd. · Litigation · Corporate · High Court Division, Company Bench</p></div>' +
                badge('High urgency','bad') + '</div>')
     rows = ''.join(
-        f'<li class="p-4 rounded-md bg-raised"><div class="flex flex-wrap items-center gap-x-4 gap-y-3"><span class="flex-1 min-w-[180px]">{person(a,n,t)}</span>'
+        f'<li class="p-4 rounded-md bg-raised"><div class="flex flex-wrap items-center gap-x-4 gap-y-3"><span class="flex-1 min-w-[180px]">{person(a,n,t,href="#"+profile_id(a.lower()),new_tab=True)}</span>'
         f'<span class="w-28">{bar(min(c,100), "bg-bad" if c>100 else "bg-warn" if c>=80 else "bg-info")}<span class="block mt-1 text-xs text-muted tnum">Capacity {c}%</span></span>'
         f'<span class="w-full sm:w-[280px]">{role_pick(a.lower(), n, d)}</span></div>'
         f'<p class="mt-2 sm:pl-[42px] text-[13px] text-muted flex items-start gap-1.5"><span class="text-ai mt-0.5">{ic("sparkles","w-3.5 h-3.5")}</span>{E(w)}</p></li>' for a, n, t, c, w, d in TEAM_SUGGEST)
     sug = card(None, f'<div class="flex flex-wrap items-center gap-2 mb-1"><span class="text-ai">{ic("sparkles")}</span><h2 class="text-base font-bold text-ink mr-auto">Suggested people</h2>{badge("AI suggested","ai",False)}</div>'
-               '<p class="text-sm text-muted">Ranked by expertise, similar past matters, client familiarity, urgency and current workload. Choose a role for each person you want on the team.</p>'
+               '<p class="text-sm text-muted">Ranked by expertise, similar past matters, client familiarity, urgency and current workload. Choose a role for each person you want on the team. Select a name to open their profile in a new tab.</p>'
                f'<ul class="mt-4 flex flex-col gap-3">{rows}</ul>'
                f'<div class="mt-4 flex flex-wrap items-center justify-between gap-2"><p class="text-xs text-muted flex-1 min-w-[200px]">Not the right people? Add anyone in the firm.</p>{btn("Add someone else","secondary","md","plus",dialog="dlg-add-member")}</div>')
     team = [('NJ','Nusrat Jahan','Capacity 112% → 118%','Lead','accent',False),('MK','Mehnaz Karim','Capacity 71% → 78%','Support','info',False),('LS','Labiba Sultana','Capacity 35% → 41%','Support','info',True)]

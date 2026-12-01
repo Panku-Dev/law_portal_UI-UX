@@ -30,7 +30,7 @@ Legal_Ops_UI/
 │   ├── screens_g.py              ← sign-in/MFA, clients, notifications, search, help, team allocation, settings, states
 │   ├── dialogs.py                ← every dialog (one copy per page), each with a real outcome
 │   ├── screen_docs.py            ← hand-written notes per screen (users, purpose, rules, requirements)
-│   └── build.py                  ← screen list + router + interactions + white-label script; writes ../dist/
+│   └── build.py                  ← screen list + router + interactions + white-label script; writes ../dist/, CSS and the single-file prototype
 ├── docs/
 │   ├── DESIGN_GUIDE.md           ← this file
 │   ├── SCREENS.md                ← generated catalogue: every screen and dialog, its flows and rules
@@ -55,8 +55,9 @@ Legal_Ops_UI/
 4. Rebuild after any change (from the project root):
    ```bash
    python3 generator/build.py
-   npx tailwindcss -c tailwind.config.js -i src/input.css -o dist/styles.css --minify
    ```
+   This writes `dist/`, rebuilds `dist/styles.css` (local Tailwind, or `npx tailwindcss@3.4.17` if not installed) and then
+   refreshes `Legal_Ops_UI_Prototype.html` with the CSS inlined. If Tailwind cannot run, it warns and inlines the existing CSS.
    Tip: ask Claude to add `npm run build` / `npm run watch` scripts for this (see PROMPTS.md #1).
 5. Open `dist/index.html` with Live Preview. Use the round grid button
    (bottom right) to jump between screens. That button and the top “Prototype views” bar exist
@@ -277,6 +278,8 @@ The main button is **Assign team**.
 - Two matter roles: **Lead** (the accountable owner, exactly one) and **Support** (optional, any number).
 - *Suggested people* (AI suggested): ranked by expertise, similar past matters, client familiarity, urgency and workload;
   each row shows why, capacity, and a segmented control *Not on team / Lead / Support* (`role_pick` in `screens_e.py`).
+  The name is a link (`person(..., href=, new_tab=True)`) that opens that lawyer's profile in a new tab
+  (`#team-member`, `#team-member-mk|rh|ta`; data in `PEOPLE` in `screens_g.py`), so the intake stays open.
 - *Add someone else* (`dlg-add-member`): any person in the firm, role Support or Lead (a new Lead moves the old one to Support);
   shown as “Added by you”.
 - *Matter team* panel: chosen people with capacity before → after and Lead / Support counts. No reason field and no
