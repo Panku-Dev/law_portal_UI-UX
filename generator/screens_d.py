@@ -3,9 +3,11 @@ from kit import *
 EV = {'hearing':('bg-accent-subtle border-accent','text-accent-text','Hearing'),'deadline':('bg-bad-bg border-bad','text-bad','Filing deadline'),
       'meeting':('bg-info-bg border-info','text-info','Client meeting'),'compliance':('bg-ok-bg border-ok','text-ok','Compliance'),'leave':('bg-raised border-line-strong','text-muted','Leave')}
 
+EVH = {'hearing':'#matter-hearings','deadline':'#tasks','meeting':'#client','compliance':'#compliance','leave':'#team-calendar'}
+
 def ev(kind, time, title, sub):
     bg, fg, lab = EV[kind]
-    return (f'<a href="#calendar" class="block rounded-md border-l-[3px] {bg} px-2.5 py-2 hover:brightness-110"><span class="block text-[11px] font-bold {fg}">{time} · {lab}</span>'
+    return (f'<a href="{EVH[kind]}" class="block rounded-md border-l-[3px] {bg} px-2.5 py-2 hover:brightness-110"><span class="block text-xs font-bold {fg}">{time} · {lab}</span>'
             f'<span class="block text-[13px] font-bold text-ink leading-tight">{title}</span><span class="block text-xs text-muted leading-tight">{sub}</span></a>')
 
 def calendar():
@@ -19,28 +21,28 @@ def calendar():
                    + (''.join(evs) if evs else '<p class="text-xs text-muted py-2">Nothing scheduled</p>') + '</div>' for w, d, evs in days)
     legend = ''.join(f'<span class="inline-flex items-center gap-1.5 text-xs text-muted"><span class="w-2.5 h-2.5 rounded-sm border-l-[3px] {EV[k][0]}"></span>{EV[k][2]}</span>' for k in EV)
     week = (f'<section class="bg-surface border border-line rounded-lg p-4"><div class="flex flex-wrap items-center gap-2 mb-4">'
-            f'<button type="button" aria-label="Previous week" class="w-9 h-9 rounded-md border border-line inline-flex items-center justify-center text-muted">{ic("chev-l","w-4 h-4")}</button>'
-            f'<button type="button" aria-label="Next week" class="w-9 h-9 rounded-md border border-line inline-flex items-center justify-center text-muted">{ic("chev-r","w-4 h-4")}</button>'
+            f'<button type="button" aria-label="Previous week" data-toast="Showing 23 – 29 Nov 2026" class="w-10 h-10 rounded-md border border-line inline-flex items-center justify-center text-muted">{ic("chev-l","w-4 h-4")}</button>'
+            f'<button type="button" aria-label="Next week" data-toast="Showing 7 – 13 Dec 2026" class="w-10 h-10 rounded-md border border-line inline-flex items-center justify-center text-muted">{ic("chev-r","w-4 h-4")}</button>'
             f'<h2 class="font-serif text-xl font-semibold text-ink mr-auto">30 Nov – 6 Dec 2026</h2>{pills(["Day","Week","Month","Agenda"],1)}</div>'
             f'<div class="scroll"><div class="grid grid-cols-7 gap-3" style="min-width:1080px">{cols}</div></div><div class="mt-4 flex flex-wrap gap-4">{legend}</div></section>')
     cells = ''
     for i in range(35):
         day = i - 6
         if day < 1 or day > 31: cells += '<span></span>'; continue
-        cls = 'bg-accent text-accent-on font-bold' if day == 1 else 'text-ink hover:bg-raised'
+        cls = 'text-ink hover:bg-raised aria-pressed:bg-accent aria-pressed:text-accent-on aria-pressed:font-bold'
         dot = '<span class="block mx-auto mt-0.5 w-1 h-1 rounded-full bg-accent"></span>' if day in (1,2,3,8,15) else '<span class="block h-1.5"></span>'
-        cells += f'<button type="button" class="h-9 rounded-md text-[13px] tnum {cls}" aria-label="{day} December">{day}{dot}</button>'
-    mini = card('December 2026', '<div class="grid grid-cols-7 gap-1 text-center">' + ''.join(f'<span class="text-[11px] font-bold text-muted">{d}</span>' for d in 'MTWTFSS') + cells + '</div>')
+        cells += f'<button type="button" class="h-9 rounded-md text-[13px] tnum {cls}" aria-pressed="{"true" if day == 1 else "false"}" aria-label="{day} December{", has events" if day in (1,2,3,8,15) else ""}">{day}{dot}</button>'
+    mini = card('December 2026', '<div class="grid grid-cols-7 gap-1 text-center">' + ''.join(f'<span class="text-xs font-bold text-muted" aria-hidden="true">{d}</span>' for d in 'MTWTFSS') + cells + '</div>')
     sel = ('<section class="bg-accent-subtle border border-accent rounded-lg p-5 flex flex-col gap-3"><p class="text-xs font-bold uppercase tracking-wider text-accent-text">Selected</p>'
            '<h2 class="font-serif text-xl font-semibold text-ink">Interim application — Rupsha Foods</h2><p class="text-[13px] text-muted">Tue 1 Dec · 10:30 · Labour Court, Dhaka · Court 3</p>'
            f'<div class="flex flex-wrap gap-2">{badge("Prep 2 of 6","bad")}{badge("Client notified","ok",False)}</div>'
            '<ul class="flex flex-col gap-2 text-sm">' + ''.join(f'<li class="flex items-center gap-2"><span class="{c}">{ic(i,"w-4 h-4")}</span><span class="text-ink">{t}</span></li>' for t, i, c in
            [('Brief counsel','check','text-ok'),('File vakalatnama','check','text-ok'),('Prepare witness list','clock','text-warn'),('Collect payroll records from client','clock','text-warn')]) + '</ul>'
-           f'<div class="flex flex-wrap gap-2">{btn("Open matter","secondary","sm","arrow-r","#matter")}{btn("Record outcome","primary","sm","edit")}</div></section>')
-    filt = ''.join(btn(l,'secondary','sm','chev-d') for l in ['Everyone','All courts','All event types'])
+           f'<div class="flex flex-wrap gap-2">{btn("Open matter","secondary","sm","arrow-r","#matter-hearings")}{btn("Reschedule","secondary","sm","calendar",dialog="dlg-reschedule")}{btn("Record outcome","primary","sm","edit",dialog="dlg-outcome")}</div></section>')
+    fl = filt('People',['Everyone','Me','Corporate team','Banking team']) + filt('Court',['All courts','High Court Division','District Court','Labour Court'],'cal-court') + filt('Event type',['All event types','Hearings','Deadlines','Meetings','Compliance','Leave'])
     body = (page_head('Calendar','Hearings, deadlines, client meetings, compliance dates and leave in one place. Rescheduling a hearing moves its preparation tasks and notifies the team.',
-                      btn('Sync with Outlook / Google','secondary','md','refresh') + btn('Add event','primary','md','plus')) +
-            f'<div class="flex flex-wrap gap-2">{pills(["My calendar","Team","Court hearings","Deadlines"],1)}{filt}</div>' +
+                      btn('Sync with Outlook / Google','secondary','md','refresh',dialog='dlg-sync') + btn('Add event','primary','md','plus',dialog='dlg-event')) +
+            f'<div class="flex flex-wrap gap-2">{pills(["My calendar","Team","Court hearings","Deadlines"],1)}{fl}</div>' +
             f'<div class="grid gap-6 2xl:grid-cols-[1fr_320px] items-start">{week}<div class="flex flex-col gap-6">{sel}{mini}</div></div>')
     return shell('calendar', 'Calendar', 'Calendar', body)
 
@@ -48,11 +50,11 @@ def documents():
     k = '<div class="grid gap-4 grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">' + ''.join(kpi(*x, href='#documents') for x in [
         ('gold','Awaiting verification','9','Client uploads, oldest 3 days','upload'),('blue','Requested from clients','14','5 past due','clock'),
         ('green','Verified this week','37','By 6 reviewers','check'),('red','Restricted documents','22','Ethical-wall access only','lock')]) + '</div>'
-    folders = ''.join(f'<a href="#documents" class="flex items-center gap-3 h-9 px-3 rounded-md text-sm {"bg-accent-subtle text-accent-text font-bold" if a else "text-muted hover:text-ink"}">{ic(i,"w-4 h-4")}<span class="flex-1">{l}</span><span class="text-xs tnum">{n}</span></a>'
+    folders = ''.join(f'<button type="button" aria-pressed="{"true" if a else "false"}" class="flex items-center gap-3 h-9 px-3 rounded-md text-sm {"bg-accent-subtle text-accent-text font-bold" if a else "text-muted hover:text-ink"}">{ic(i,"w-4 h-4")}<span class="flex-1">{l}</span><span class="text-xs tnum">{n}</span></button>'
                       for i, l, n, a in [('upload','Awaiting verification','9',True),('file','All documents','2,418',False),('clock','Requested','14',False),('eye','Recently viewed','20',False),('book','Templates','64',False),('lock','Restricted','22',False)])
     side = f'<nav aria-label="Document views" class="bg-surface border border-line rounded-lg p-2 flex flex-col gap-0.5">{folders}</nav>'
     f = lambda i, n: f'<span class="inline-flex items-center gap-2 font-medium text-ink">{ic(i,"w-4 h-4")}{n}</span>'
-    rows = [[f(i,n), t2(m,c), E(ty), E(v), badge(s,st), badge(vi,vt), person(a,u), f'<span class="whitespace-nowrap">{d}</span>'] for i,n,m,c,ty,v,s,st,vi,vt,a,u,d in [
+    rows = [[f'<button type="button" class="hover:underline text-left" data-toast="{n} selected">{f(i,n)}</button>', f'<a href="#matter-docs" class="hover:underline">{t2(m,c)}</a>', E(ty), E(v), badge(s,st), badge(vi,vt), person(a,u), f'<span class="whitespace-nowrap">{d}</span>'] for i,n,m,c,ty,v,s,st,vi,vt,a,u,d in [
         ('file','Board_resolution_signed.pdf','Shareholder dispute','Meghna Agro','Board resolution','v1','Received','neutral','Client visible','info','MK','M. Kabir (client)','Today'),
         ('file','Sanction_letters_2024.pdf','Loan recovery suit','Padma Textiles','Evidence','v1','Received','neutral','Internal','neutral','SH','S. Hossain (client)','Yesterday'),
         ('file','Rental_agreement.pdf','Trade licence renewal','Meghna Agro','Supporting document','v2','Revision required','warn','Client visible','info','MK','M. Kabir (client)','28 Nov'),
@@ -69,10 +71,10 @@ def documents():
            '<p class="text-[13px] text-muted">Client note: “All four directors have signed. The original is with our company secretary.”</p>'
            f'<div><p class="mb-2 text-xs font-bold uppercase tracking-wider text-muted">Version history</p><ol class="flex flex-col gap-2.5">{vers}</ol></div>'
            + field('Visibility','',kind='select',opts=['Client visible','Internal only','Restricted (ethical wall)'],id_='d-vis') +
-           f'<div class="flex flex-wrap gap-2">{btn("Request revision","secondary","sm","refresh")}{btn("Verify","primary","sm","check")}</div>'
+           f'<div class="flex flex-wrap gap-2">{btn("Open preview","secondary","sm","eye",dialog="dlg-preview")}{btn("Request revision","secondary","sm","refresh",dialog="dlg-revision")}{btn("Verify","primary","sm","check",toast="Verified · client sees “Verified” in the portal")}</div>'
            '<p class="text-xs text-muted">Verifying, sharing and downloading are recorded in the audit trail. Files are scanned before anyone can open them.</p></section>')
     body = (page_head('Documents','Every document across matters, with versions, verification and visibility. Client uploads stay “Received” until someone at the firm verifies them.',
-                      btn('Request from client','secondary','md','message') + btn('Upload','primary','md','upload')) + k +
+                      btn('Request from client','secondary','md','message',dialog='dlg-request') + btn('Upload','primary','md','upload',dialog='dlg-upload')) + k +
             f'<div class="grid gap-6 xl:grid-cols-[220px_1fr] 2xl:grid-cols-[220px_1fr_340px] items-start">{side}{tbl}<div class="xl:col-span-2 2xl:col-span-1">{det}</div></div>')
     return shell('documents', 'Documents', 'Documents', body)
 
@@ -80,14 +82,14 @@ def knowledge():
     search = ('<section class="bg-surface border border-line rounded-xl p-6 flex flex-col gap-4">'
               '<h2 class="font-serif text-[26px] leading-8 font-semibold text-ink">Find past work before you start from zero</h2>'
               f'<label class="relative block"><span class="sr-only">Search firm knowledge</span><span class="absolute left-4 top-1/2 -translate-y-1/2 text-muted">{ic("search")}</span>'
-              '<input value="share transfer without board consent, private company" class="h-14 w-full rounded-lg bg-raised border border-line-strong pl-12 pr-4 text-base text-ink"></label>'
-              '<div class="flex flex-wrap gap-2">' + ''.join(btn(l,'secondary','sm','chev-d') for l in ['Practice: Corporate','Court: Any','Outcome: Any','Year: 2019–2026','Type: All']) + '</div>'
+              '<input type="search" value="share transfer without board consent, private company" class="h-14 w-full rounded-lg bg-raised border border-line-strong pl-12 pr-4 text-base text-ink"></label>'
+              '<div class="flex flex-wrap gap-2">' + filt('Practice',['Practice: Corporate','Practice: Any','Banking','Employment']) + filt('Court',['Court: Any','High Court Division','District Court'],'kn-court') + filt('Outcome',['Outcome: Any','Won','Settled','Lost','Withdrawn']) + filt('Year',['Year: 2019–2026','Last 2 years','Any year']) + filt('Type',['Type: All','Matters','Opinions','Hearing notes','Templates']) + '</div>'
               f'<p class="text-xs text-muted inline-flex items-center gap-1.5">{ic("lock","w-3.5 h-3.5")}Results only include work you are allowed to see. Restricted matters never appear, not even their titles.</p></section>')
     res = [('MTR-2024-0087 · Share transfer dispute','Matter · Corporate · High Court Division · Settled · 2024',['Same issue: transfer without consent','Same court','Articles restriction'],'Strong match','ok','N. Jahan'),
            ('Opinion: transfers to non-members without board consent','Legal opinion · Corporate · 2025',['Same legal question','Cites the transfer provisions'],'Strong match','ok','S. Rahman'),
            ('Hearing note: rectification of register','Hearing note · High Court Division · 2023',['Same remedy sought'],'Partial match','info','R. Hasan'),
            ('Template: notice to company re invalid transfer','Template · v3 · approved',['Reusable drafting'],'Template','accent','Knowledge team')]
-    items = ''.join(f'<li class="p-4 rounded-lg bg-surface border {"border-accent" if i==0 else "border-line"} flex flex-col gap-2"><div class="flex flex-wrap items-start gap-2"><a href="#knowledge" class="flex-1 min-w-[220px] text-[15px] font-bold text-ink hover:underline">{t}</a>{badge(m,tn)}</div>'
+    items = ''.join(f'<li class="p-4 rounded-lg bg-surface border {"border-accent" if i==0 else "border-line"} flex flex-col gap-2"><div class="flex flex-wrap items-start gap-2"><button type="button" data-toast="Preview updated" class="flex-1 min-w-[220px] min-h-[24px] text-left text-[15px] font-bold text-ink hover:underline">{t}</button>{badge(m,tn)}</div>'
                     f'<p class="text-xs text-muted">{meta} · {owner}</p><div class="flex flex-wrap gap-1.5">' + ''.join(badge(w,'neutral',False) for w in why) + '</div></li>'
                     for i, (t, meta, why, m, tn, owner) in enumerate(res))
     results = f'<section class="flex flex-col gap-3"><div class="flex items-center justify-between"><h2 class="text-base font-bold text-ink">12 results</h2>{pills(["All","Matters","Opinions","Hearing notes","Templates"])}</div><ul class="flex flex-col gap-3">{items}</ul></section>'
@@ -96,9 +98,9 @@ def knowledge():
             '<dl class="grid grid-cols-[100px_1fr] gap-y-1.5 text-[13px]"><dt class="text-muted">Outcome</dt><dd class="text-ink">Settled; register rectified</dd><dt class="text-muted">Lead</dt><dd class="text-ink">Nusrat Jahan</dd><dt class="text-muted">Closed</dt><dd class="text-ink">14 Aug 2024</dd></dl>'
             '<div><p class="mb-1 text-xs font-bold uppercase tracking-wider text-muted">Why it matches</p><p class="text-sm text-ink leading-6">Both disputes concern shares moved to a non-member after a board meeting without a valid resolution, and both rely on the transfer restriction in the Articles.</p></div>'
             '<div><p class="mb-1 text-xs font-bold uppercase tracking-wider text-muted">Permitted excerpt</p><p class="text-sm text-muted leading-6 border-l-2 border-line-strong pl-3">“The board’s consent is a precondition to registering a transfer to a non-member; a transfer recorded without it is liable to be rectified…”</p></div>'
-            f'<div class="flex flex-wrap gap-2">{btn("Link to current matter","primary","sm","link")}{btn("Open full record","secondary","sm","arrow-r")}</div>'
+            f'<div class="flex flex-wrap gap-2">{btn("Link to current matter","primary","sm","link",dialog="dlg-link")}{btn("Open full record","secondary","sm","arrow-r","#knowledge-record")}</div>'
             '<p class="text-xs text-muted">Match strength is a search signal, not a legal outcome. Opening and linking are recorded for knowledge reports.</p></section>')
-    body = (page_head('Knowledge','Approved past matters, opinions, research, hearing notes and templates, searchable by everyone who is allowed to see them.', btn('Template library','secondary','md','book') + btn('Submit to knowledge','primary','md','plus')) +
+    body = (page_head('Knowledge','Approved past matters, opinions, research, hearing notes and templates, searchable by everyone who is allowed to see them.', btn('Template library','secondary','md','book','#settings-templates') + btn('Submit to knowledge','primary','md','plus',dialog='dlg-knowledge')) +
             search + f'<div class="grid gap-6 xl:grid-cols-[1fr_380px] items-start">{results}{prev}</div>')
     return shell('knowledge', 'Knowledge', 'Knowledge', body)
 
@@ -107,7 +109,7 @@ def hbar(label, val, maxv, tone='bg-accent', suffix=''):
             f'<span class="h-6 rounded bg-raised overflow-hidden"><span class="block h-full rounded {tone}" style="width:{round(val/maxv*100)}%"></span></span><span class="text-sm font-bold text-ink text-right tnum">{val}{suffix}</span></li>')
 
 def reports():
-    cat = ''.join(f'<a href="#reports" class="flex items-start gap-3 p-3 rounded-md {"bg-accent-subtle" if a else "hover:bg-raised"}"><span class="{"text-accent" if a else "text-muted"} mt-0.5">{ic(i,"w-4 h-4")}</span><span><span class="block text-sm font-bold {"text-accent-text" if a else "text-ink"}">{t}</span><span class="block text-xs text-muted">{d}</span></span></a>'
+    cat = ''.join(f'<button type="button" aria-pressed="{"true" if a else "false"}" data-toast="{t} report · sample shows Matter portfolio" class="flex items-start gap-3 p-3 rounded-md text-left {"bg-accent-subtle" if a else "hover:bg-raised"}"><span class="{"text-accent" if a else "text-muted"} mt-0.5">{ic(i,"w-4 h-4")}</span><span><span class="block text-sm font-bold {"text-accent-text" if a else "text-ink"}">{t}</span><span class="block text-xs text-muted">{d}</span></span></button>'
                   for i, t, d, a in [('briefcase','Matter portfolio','Status, practice, ageing',True),('users','Client and CRM','Activity, service mix',False),('user','Resource capacity','Workload, unassigned work',False),
                                      ('shield','Compliance','Due, overdue, completed',False),('alert','Risk and deadlines','Hearings, overdue tasks',False),('book','Knowledge usage','Searches, reuse',False),
                                      ('phone','Client portal adoption','Logins, uploads',False),('clock','Operational SLA','Intake to matter time',False),('key','Audit and security','Access changes',False)])
@@ -121,12 +123,12 @@ def reports():
     cols = ''.join(f'<div class="flex flex-col items-center gap-1.5 flex-1"><span class="text-xs font-bold text-ink tnum">{v}</span><span class="w-full max-w-[44px] rounded-t {"bg-accent" if m=="Nov" else "bg-info"}" style="height:{round(v/2.5*140)}px"></span><span class="text-xs text-muted">{m}</span></div>' for m, v in months)
     sla = card('Days from request to matter', f'<div class="flex items-end gap-3 h-[190px]" role="img" aria-label="Median days from request to matter by month, falling from 2.4 in July to 1.6 in November">{cols}</div><p class="mt-3 text-xs text-muted">Median per month. Formula and date basis are in the KPI catalogue.</p>')
     ageing = card('Ageing — oldest active matters', table([('Matter',''),('Client',''),('Stage',''),('Age','')], [
-        [t1('Land acquisition advisory'),'Rahim Agro Ltd.',badge('On hold'),'<span class="tnum">412 days</span>'],
+        [f'<a href="#matter" class="hover:underline">{t1("Land acquisition advisory")}</a>','Rahim Agro Ltd.',badge('On hold'),'<span class="tnum">412 days</span>'],
         [t1('Tax appeal — VAT assessment'),'BRB Cables Ltd.',badge('Active','ok'),'<span class="tnum">301 days</span>'],
-        [t1('Recovery of dues'),'Delta Technologies',badge('Awaiting client','warn'),'<span class="tnum">244 days</span>']], '480px'), 'All 11')
+        [t1('Recovery of dues'),'Delta Technologies',badge('Awaiting client','warn'),'<span class="tnum">244 days</span>']], '480px'), 'All 11', '#matters')
     body = (page_head('Reports','Standard reports with filters, saved views and exports. Every number opens the records behind it, and exports follow the same permissions as the screens.',
-                      btn('Save view','secondary','md','plus') + btn('Export XLSX','secondary','md','download') + btn('Export PDF','primary','md','download')) +
+                      btn('Save view','secondary','md','plus',dialog='dlg-saveview') + btn('KPI definitions','secondary','md','help',dialog='dlg-kpi') + btn('Export','primary','md','download',dialog='dlg-export')) +
             f'<div class="grid gap-6 xl:grid-cols-[260px_1fr] items-start">{catalog}<div class="flex flex-col gap-6">'
-            f'<div class="flex flex-wrap items-center gap-2"><h2 class="font-serif text-[22px] font-semibold text-ink mr-auto">Matter portfolio · November 2026</h2>' + ''.join(btn(l,'secondary','sm','chev-d') for l in ['This month','All practice areas','All leads']) + '</div>'
+            f'<div class="flex flex-wrap items-center gap-2"><h2 class="font-serif text-[22px] font-semibold text-ink mr-auto">Matter portfolio · November 2026</h2>' + filt('Period',['This month','Last month','This quarter','Year to date']) + filt('Practice area',['All practice areas','Corporate','Banking'],'r-prac') + filt('Lead',['All leads','N. Jahan','R. Hasan'],'r-lead') + '</div>'
             f'{k}<div class="grid gap-6 2xl:grid-cols-2">{stage}{prac}{sla}{ageing}</div><p class="text-xs text-muted">Workload and timing figures are operational measures, not lawyer quality scores.</p></div></div>')
     return shell('reports', 'Reports', 'Reports &nbsp;/&nbsp; Matter portfolio', body)

@@ -23,11 +23,17 @@ Legal_Ops_UI/
 │   ├── kit.py                    ← shared components: icons, Button, Badge, Card, KPI, Table, Field, AppShell
 │   ├── screens_a.py              ← dashboard, matters, matter workspace, AI assessment, intake
 │   ├── screens_b.py              ← compliance, client 360°, team & capacity, branding, users & roles
-│   ├── screens_c.py              ← client portal (mobile), platform console
+│   ├── screens_c.py              ← platform console, prototype bar
 │   ├── screens_d.py              ← calendar, documents, knowledge, reports
-│   └── build.py                  ← screen list + router + white-label script; writes ../dist/
+│   ├── screens_e.py              ← intake journey, matters board, matter workspace tabs, close, AI start, tasks
+│   ├── screens_f.py              ← client portal journey (13 mobile screens)
+│   ├── screens_g.py              ← sign-in/MFA, clients, notifications, search, help, team allocation, settings, states
+│   ├── dialogs.py                ← every dialog (one copy per page), each with a real outcome
+│   ├── screen_docs.py            ← hand-written notes per screen (users, purpose, rules, requirements)
+│   └── build.py                  ← screen list + router + interactions + white-label script; writes ../dist/
 ├── docs/
 │   ├── DESIGN_GUIDE.md           ← this file
+│   ├── SCREENS.md                ← generated catalogue: every screen and dialog, its flows and rules
 │   └── PROMPTS.md                ← ready-to-paste prompts for the Claude extension
 └── CLAUDE.md                     ← rules the Claude extension reads automatically
 ```
@@ -133,7 +139,7 @@ Never go below 12 px. Use `tnum` (tabular numbers) for figures in tables and KPI
 - Page padding: `px-4 md:px-8`, vertical `pt-6 pb-24`. Card padding `p-5` (dense tables `p-4`).
 - Gaps between cards: `gap-6`; inside cards `gap-3`/`gap-4`.
 - Radius: `rounded-sm` 6 (pills) · `rounded-md` 8 (buttons, inputs) · `rounded-lg` 12 (cards) · `rounded-xl` 16 (hero) · `rounded-full` (badges, avatars).
-- Elevation: borders, not shadows. Shadows only on floating things (menus, phone frames, portal action card).
+- Elevation: borders, not shadows. Shadows only on floating things (menus, dialogs, toasts).
 
 ### 4.4 Layout and breakpoints
 
@@ -141,7 +147,11 @@ Never go below 12 px. Use `tnum` (tabular numbers) for figures in tables and KPI
 - Below 1024 px: sidebar becomes a dark header with a horizontally scrolling nav.
 - Grids: `xl:grid-cols-3` with a `xl:col-span-2` main column; side panels drop below on smaller screens.
 - Tables never squeeze: each table sits in `.scroll` with a `min-width`.
-- Client portal is mobile-first: 360–390 px wide, bottom tab bar (max 5 items), 44–48 px touch targets.
+- Client portal is responsive and mobile-first, in its own shell (`pscreen()` in `screens_f.py`):
+  - **< 768 px (phones):** brand header, single column, fixed bottom tab bar (5 items, safe-area padding), 48 px controls, full-width CTAs.
+  - **768–1023 px (tablets):** sticky top bar with brand, the 5 links, notifications and profile; content in one or two columns.
+  - **≥ 1024 px (desktop):** same top bar; content up to 1152 px in 2–3 columns (main + side panel). Messages use a conversation list + thread layout.
+  - No phone frames: what you see at each width is the real layout.
 
 ## 5. Components
 
@@ -163,7 +173,16 @@ Every component lives in `generator/kit.py` and maps to one React component late
 | `stepper(steps)` | `<Stepper>` | done · now · upcoming | Matter stages, intake steps. |
 | `page_head(title, sub, actions)` | `<PageHeader>` | — | Serif title + muted subtitle + actions right. |
 | `shell(...)`, `sidebar`, `topbar`, `mobilenav` | `<AppShell>` | active nav, breadcrumb, user | Firm workspace layout. |
-| `phone(...)` (screens_c) | — | — | Presentation frame only; not a product component. |
+| `act(dialog, toast, go, close)` / `btn(..., dialog=, toast=, go=)` | `onClick` handlers | — | Prototype behaviour. In React: open a Dialog, show a Toast, navigate. |
+| `modal(id, title, body, actions)` (dialogs.py) | `<Dialog>` (shadcn) | — | Native `<dialog>`: Escape closes, focus returns to the opener. |
+| `filt(label, opts)` | `<Select>` filter chip | — | Labelled select; replaces inert “dropdown” buttons. |
+| `tabpanels(name, items)` | `<Tabs>` (shadcn) | — | In-page tabs with `role=tablist` and arrow keys. `tabs()` = linked tabs (separate routes). |
+| `stepper(steps)` | `<Stepper>` | done · now · upcoming; done steps link back | Moved into kit.py. |
+| `state_empty/error/loading/denied/working` | `<EmptyState>` etc. | — | Section 5.2 patterns; see `#states`. |
+| `settings_page(...)`, `settings_nav(active)` | `<SettingsLayout>` | — | Shared settings shell. |
+| `linkcard`, `note`, `dl`, `timeline`, `checkrow`, `dropzone`, `overline` | small layout parts | — | Reuse before writing new markup. |
+| `pscreen(sid, inner, tab, chrome)` (screens_f) | `<PortalLayout>` | signed-in / signed-out | Responsive portal shell: bottom tabs below 768 px, top bar from 768 px. |
+| `ptop`, `pcard`, `pbtn`, `mrow`, `lawyer_card` (screens_f) | portal parts | — | Page header, card, 48 px CTA, matter card, lawyer contact. |
 
 ### 5.1 Status → badge tone mapping
 
@@ -200,37 +219,92 @@ Design these when you add or convert a screen (the prototype mostly shows the fi
 
 ## 6. Screen inventory
 
-| # | Screen (hash) | Module | What it shows | Key requirements |
-|---|---|---|---|---|
-| 1 | Dashboard `#dashboard` | M8 | Greeting, 6 KPIs, AI assistant, hearings, high-attention matters, tasks, capacity, compliance | FR-085, FR-093 |
-| 2 | Intake review `#intake` | M1 | Source message, attachments, voice transcript, AI-suggested fields, duplicate warning, mandatory checklist, convert | FR-004–011 |
-| 3 | Matters `#matters` | M2/M8 | Quick views, filters, saved view, table with readiness | FR-012, FR-025, FR-086 |
-| 4 | Matter workspace `#matter` | M2 | Header, stage stepper, tabs, readiness breakdown, tasks, documents, next hearing, client actions, team, activity | FR-013–024, FR-031 |
-| 5 | Calendar `#calendar` | M2/M5 | Week view: hearings, deadlines, meetings, compliance, leave; selected event prep | FR-017, FR-055, INT-003 |
-| 6 | Documents `#documents` | SC6 | Verification queue, versions, visibility, audit note | FR-018, FR-107–111, FR-071 |
-| 7 | AI assessment `#ai` | M3 | Draft label, summary with sources, issues, references, next-step draft, missing items, risks, similar matters | FR-026–038, AI-001–012 |
-| 8 | Client 360° `#client` | M1/CRM | Profile, KPIs, matters, interactions (with visibility), contacts, related entities, obligations, opportunity | FR-001–003, FR-097–099 |
-| 9 | Knowledge `#knowledge` | M4 | Search, filters, results with match reasons, permitted preview, link to matter | FR-039–049 |
-| 10 | Compliance `#compliance` | M7 | KPIs, register, selected obligation checklist, reminder/escalation history | FR-073–084 |
-| 11 | Team & capacity `#team` | M5 | AI team recommendation (needs confirmation), lawyer workload cards, rebalancing | FR-050–060 |
-| 12 | Reports `#reports` | M8 | Report catalogue, portfolio report, charts, exports | FR-086–096, REP-01–10 |
-| 13 | Firm branding `#branding` | SC9 | White-label settings with live preview (changes the whole prototype) | FR-120–122 |
-| 14 | Users & roles `#users` | SC2 | Staff list, MFA status, role permission matrix | FR-100–102, SEC-AUTH |
-| 15 | Client portal `#portal` | M6 | Mobile home, matter view, upload | FR-061–072 |
-| 16 | Platform console `#platform` | Phase 3 | Firms, onboarding, modules per firm, audited support access | FAQ Q9, Q170 |
+64 screens, checked against the SN&A concept walkthrough (10 modules, 54 concept screens) and the SRS.
+Open the round button in the prototype for the grouped list. Every link, button and dialog leads somewhere.
 
-### 6.1 Not designed yet (suggested next)
+| Journey (walkthrough module) | Screens (hash) | Key requirements |
+|---|---|---|
+| Sign in | `#signin` → `#mfa` → `#dashboard`; `#forgot` | SEC-AUTH-001/002 |
+| 01 Dashboard | `#dashboard` (role view select), `#notifications`, `#search`, `#tasks` | FR-085, FR-093, FR-103, FR-112–115 |
+| 02 New matter intake | `#intake-queue` → `#intake-start` (1 source & documents) → `#intake` (2 AI extraction, WhatsApp screenshot) or `#intake-email` (2 AI extraction, pasted email) → `#intake-verify` (3 details & verify) → `#intake-review` (4 readiness & create) → `#intake-created` | FR-004–012, FR-116 |
+| 03 All matters | `#matters` ↔ `#matters-board` | FR-025, FR-086 |
+| 04 Matter workspace | `#matter`, `#matter-tasks`, `#matter-docs`, `#matter-hearings`, `#ai`, `#matter-team`, `#matter-notes`, `#matter-updates`, `#matter-activity`, `#matter-close` | FR-013–024, FR-031 |
+| 05 AI legal assessment | `#ai-start` → `#ai` (approve / reject / regenerate) | FR-026–038, AI-001–012 |
+| 06 Team allocation | `#team` → `#team-assign` (3 steps) / `#team-member` / `#team-calendar`; rebalance dialog | FR-050–060 |
+| 07 Compliance | `#compliance` (+ add obligation, request documents, evidence & complete dialogs), `#settings-alerts` | FR-073–084 |
+| 08 Client 360° | `#clients` → `#client` (tabs: overview, matters, documents, interactions, obligations, notes) | FR-001–003, FR-097–099 |
+| 09/10 Client mobile | `#portal` (journey index) → `#portal-signin`, `-home`, `-matters`, `-matter`, `-action`, `-upload`, `-sent`, `-docs`, `-messages`, `-updates`, `-profile`, `-users`, `-help`, `-forgot` | FR-061–072 |
+| Also | `#calendar`, `#documents`, `#knowledge` → `#knowledge-record`, `#reports`, `#help` | FR-017, FR-039–049, FR-086–096 |
+| Settings | `#branding`, `#users`, `#settings-matters`, `#settings-templates`, `#settings-alerts`, `#settings-audit` | FR-100–102, FR-117–122 |
+| States | `#states`, `#denied` | §5.2, SEC-AUTH-010, ERR-004/005 |
+| Miaki console (vendor) | `#vendor-signin`, `#platform` (overview), `#vendor-firms` → `#vendor-firm`, `#vendor-onboard`, `#vendor-plans`, `#vendor-billing`, `#vendor-support`, `#vendor-chat`, `#vendor-status`, `#vendor-team`, `#vendor-audit`; firm side `#support`, `#settings-subscription` | FAQ Q9, Q170; §6.3 |
 
-1. Sign-in, MFA, forgot password (firm and client portal).
-2. Intake steps 1, 3, 4 (Start, Supporting data, Review & create) and the intake queue list.
-3. Matter workspace tabs: Tasks, Documents, Hearings, Team, Internal notes, Client updates, Activity.
-4. Clients list (CRM index) and Add client.
-5. Notifications centre (in-app list, acknowledge critical alerts).
-6. Settings: practice areas, matter types and statuses, checklists/templates, alert rules, audit log viewer.
-7. Client portal: Matters list, Documents, Messages, Profile & notification preferences, client-admin user management.
-8. External specialist and auditor limited views (BRD R11, R12).
-9. Light-mode review of every screen.
-10. Empty, loading, error and no-permission states (section 5.2).
+Every screen and dialog is described in **`docs/SCREENS.md`** (users, purpose, sections, rules, requirements,
+where it is reached from, where it leads, dialogs and their outcomes). It is generated on each build, and the
+build fails if a screen has no entry in `generator/screen_docs.py`.
+
+### 6.0 Intake capture: no direct WhatsApp or email connection
+The platform does not connect to WhatsApp or to any mailbox. Staff capture a request in Intake step 1 by:
+- **WhatsApp screenshot:** upload every screenshot of the chat in order (PNG/JPG). AI reads the sender, date/time and
+  message text; the text is editable and the screenshots are never changed. Files the client sent in the chat are saved
+  from the phone and uploaded as attachments.
+- **Pasted email:** paste the full email including the From, Sent and Subject lines. AI reads the headers; the pasted
+  text is stored exactly as pasted and corrections are saved separately. Attachments are downloaded from the email and uploaded.
+- Other channels stay: document upload, voice note, client portal request (arrives by itself), manual entry.
+
+Consequences elsewhere: no “Import from email or WhatsApp” action; source badges read “WhatsApp screenshot” and
+“Pasted email”; client updates go by portal and email only (the platform does not send WhatsApp messages); the portal
+has no WhatsApp notification switch. A WhatsApp provider remains OPEN in SRS FR-116; adding one later would be a new channel.
+
+### 6.3 Miaki console (platform vendor)
+Miaki provides the platform. The console is a separate app for Miaki staff (`#vendor-signin`, `#platform`, `#vendor-*`).
+The documents only say multi-firm productization is Phase 3 (FAQ Q9, Q170); these rules are the vendor decisions of Dec 2026.
+
+**Separation (the most important rule)**
+- Each firm gets its own portal: own address (`<firm>.legalops.example`, optional custom domain), database schema, storage, encryption key and data region.
+- Miaki staff never see firm content: no matters, clients, documents, messages or notes, and no counts or titles of them.
+  The console shows only the firm account, plan, billing, usage totals (seats, storage, AI credits) and support conversations.
+- There is no “sign in as firm” and no support-access option. Miaki has no user account inside any firm portal.
+- Support uses what the firm chooses to share: error reference IDs and screenshots with client information removed.
+- The firm’s clients never contact Miaki. The client portal stays fully white-label; Miaki appears in the firm workspace
+  only under Help and support (`#help`, `#support`) and Settings → Subscription.
+
+**Firm lifecycle:** Onboarding → Trial → Live → Past due → Suspended → Offboarding → Closed.
+Past due: reminders on the due date, day 3 and day 7, suspension review on day 15 (Owner approval, never automatic).
+Suspended: everyone can sign in and read, nothing new is created, data kept. Offboarding: the firm admin exports from inside
+the portal for 30 days. Closed: data and backups deleted within 30 days, deletion certificate issued.
+
+**Onboarding** (`#vendor-onboard`): firm details → portal address and region → plan and modules → first firm admin → starter pack (templates only).
+The first firm admin, not Miaki, sets up branding, users and roles.
+
+**Support** (`#vendor-support`, `#vendor-chat`, firm side `#support`): ticket, live chat (Sun–Thu 09:00–18:00 BST), phone (P1 24/7).
+| Priority | Meaning | First response |
+|---|---|---|
+| P1 · Critical | Platform down or data at risk | 1 hour, 24/7 by phone |
+| P2 · High | A module unusable for many users | 4 business hours |
+| P3 · Normal | Something wrong for some users | 1 business day |
+| P4 · Low | Question or request | 3 business days |
+Ticket flow: New → Open → Waiting on firm / Escalated → Resolved → Closed (5 days after resolve). Chats can become tickets.
+Firm admins see every firm ticket; other firm staff see their own.
+
+**Console roles** (`#vendor-team`): Owner, Support lead, Support agent, Onboarding manager, Billing, Engineering. MFA required.
+“Firm content” is not available to any role, with no override. Everything staff do is in the console audit log (`#vendor-audit`).
+
+**Visual identity:** Miaki logo (`src/assets/miaki-logo.png`, white wordmark, dark surfaces only) and Miaki red accent via the
+`.vendor` scope in `src/input.css` (`--vendor-accent`). The console never follows a firm’s white-label colour.
+In the console, red is used for the accent and for problems only, so KPI cards use neutral tones, not the accent tone.
+
+### 6.1 Deliberate differences from the concept walkthrough
+- The walkthrough's lawyer profile shows “Performance (last 6 months)” and client-satisfaction scores. We do not:
+  SRS FR-057 forbids default legal-quality ranking and CLAUDE.md rule 9 says capacity is never a performance rating.
+- Walkthrough “Matter created” marks the matter Active immediately; we follow the SRS status workflow (Intake → Assessment).
+- The portal bottom bar uses Messages instead of Notifications (FR-067 secure messages); notifications live behind the bell.
+- AI suggestions to assign lawyers never auto-assign (FR-058); management confirms with a recorded reason.
+
+### 6.2 Still open
+1. External specialist and auditor limited views (BRD R11, R12).
+2. Per-screen loading/empty/error variants beyond the `#states` gallery (apply the helpers when converting to React).
+3. Bangla language and RTL are out of scope for the MVP.
 
 ## 7. Extending the design (HTML)
 
@@ -254,7 +328,8 @@ Design these when you add or convert a screen (the prototype mostly shows the fi
               + card('Today', f'<ul class="flex flex-col gap-2.5">{items}</ul>')
        return shell('notifications', 'Dashboard', 'Notifications', body)
    ```
-3. Register it in `build.py` → `SCREENS` (id, title, group, description, function).
+3. Register it in `build.py` → `SCREENS` (id, title, group, description, function), and add its entry
+   (users, purpose, rules, reqs) to `generator/screen_docs.py`. The build stops if you forget.
 4. If it needs a sidebar link, add it to `NAV` in `kit.py` with its id as the target.
 5. Rebuild (section 2, step 4) and check it in Live Preview at 1440 px, 1024 px and 390 px wide.
 

@@ -49,7 +49,7 @@ TONE = {
 
 def badge(label, tone='neutral', dot=True):
     d = '<span class="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true"></span>' if dot else ''
-    return f'<span class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-bold whitespace-nowrap {TONE[tone]}">{d}{E(label)}</span>'
+    return f'<span class="inline-flex items-center gap-1.5 h-fit rounded-full px-2 py-0.5 text-xs font-bold whitespace-nowrap {TONE[tone]}">{d}{E(label)}</span>'
 
 BTN = {
  'primary':'bg-accent text-accent-on hover:bg-accent-hover',
@@ -57,7 +57,17 @@ BTN = {
  'ghost':'text-accent-text hover:bg-accent-subtle',
  'danger':'bg-bad-bg text-bad hover:opacity-90'}
 
-def btn(label, v='primary', size='md', icon=None, href=None, extra='', attrs=''):
+def act(dialog=None, toast=None, go=None, close=False):
+    """Prototype behaviour attributes: open a <dialog>, show a status toast, go to a screen, close the open dialog."""
+    a = ''
+    if dialog: a += f' data-dialog="{dialog}" aria-haspopup="dialog"'
+    if toast: a += f' data-toast="{E(toast)}"'
+    if go: a += f' data-go="{go}"'
+    if close: a += ' data-close'
+    return a
+
+def btn(label, v='primary', size='md', icon=None, href=None, extra='', attrs='', dialog=None, toast=None, go=None, close=False):
+    attrs = attrs + act(dialog, toast, go, close)
     sz = 'h-10 px-4 text-sm' if size == 'md' else 'h-8 px-3 text-[13px]'
     i = ic(icon, 'w-4 h-4') if icon else ''
     cls = f'inline-flex items-center justify-center gap-2 rounded-md font-bold whitespace-nowrap transition-colors {sz} {BTN[v]} {extra}'
@@ -65,10 +75,12 @@ def btn(label, v='primary', size='md', icon=None, href=None, extra='', attrs='')
         return f'<a href="{href}" class="{cls}" {attrs}>{i}{E(label)}</a>'
     return f'<button type="button" class="{cls}" {attrs}>{i}{E(label)}</button>'
 
-def iconbtn(icon, label, dot=False):
+def iconbtn(icon, label, dot=False, href=None, dialog=None, toast=None, size='w-10 h-10'):
     d = '<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-bad" aria-hidden="true"></span>' if dot else ''
-    return (f'<button type="button" aria-label="{E(label)}" class="relative inline-flex items-center justify-center w-10 h-10 rounded-md '
-            f'bg-raised border border-line text-muted hover:text-ink">{ic(icon)}{d}</button>')
+    cls = f'relative inline-flex items-center justify-center {size} rounded-md bg-raised border border-line text-muted hover:text-ink shrink-0'
+    if href:
+        return f'<a href="{href}" aria-label="{E(label)}" class="{cls}">{ic(icon)}{d}</a>'
+    return f'<button type="button" aria-label="{E(label)}" class="{cls}"{act(dialog, toast)}>{ic(icon)}{d}</button>'
 
 def avatar(init, size='w-8 h-8 text-xs'):
     return f'<span class="inline-flex items-center justify-center rounded-full bg-accent-subtle text-accent-text font-bold shrink-0 {size}" aria-hidden="true">{E(init)}</span>'
@@ -77,8 +89,14 @@ def person(init, name, sub=None):
     s = f'<span class="block text-xs text-muted">{E(sub)}</span>' if sub else ''
     return f'<span class="inline-flex items-center gap-2.5">{avatar(init)}<span><span class="block text-sm font-medium text-ink">{E(name)}</span>{s}</span></span>'
 
-def card(title, body, action=None, href='#', extra='', pad='p-5'):
-    a = f'<a href="{href}" class="text-xs font-bold text-accent-text hover:underline whitespace-nowrap">{E(action)}</a>' if action else ''
+def card(title, body, action=None, href=None, extra='', pad='p-5', dialog=None, toast=None):
+    if action and (dialog or (toast and not href)):
+        a = f'<button type="button" class="inline-flex items-center min-h-[32px] text-xs font-bold text-accent-text hover:underline whitespace-nowrap"{act(dialog, toast)}>{E(action)}</button>'
+    elif action:
+        assert href, f'card action "{action}" needs a target'
+        a = f'<a href="{href}" class="inline-flex items-center min-h-[32px] text-xs font-bold text-accent-text hover:underline whitespace-nowrap"{act(toast=toast)}>{E(action)}</a>'
+    else:
+        a = ''
     h = f'<div class="flex items-center justify-between gap-3 mb-4"><h2 class="text-base font-bold text-ink">{E(title)}</h2>{a}</div>' if title else ''
     return f'<section class="bg-surface border border-line rounded-lg {pad} {extra}">{h}{body}</section>'
 
@@ -91,7 +109,7 @@ def kpi(tone, label, value, delta, icon, href='#'):
             f'<span class="flex items-center gap-3"><span class="inline-flex items-center justify-center w-9 h-9 rounded-md {bg} {fg}">{ic(icon)}</span>'
             f'<span class="text-[13px] text-muted leading-tight">{E(label)}</span></span>'
             f'<span class="block mt-2 text-[28px] leading-8 font-bold text-ink tnum">{E(value)}</span>'
-            f'<span class="block mt-1 text-xs {fg}">{E(delta)}</span></a>')
+            f'<span class="block mt-1 text-xs {"text-accent-text" if tone == "gold" else fg}">{E(delta)}</span></a>')
 
 def table(cols, rows, minw='720px'):
     """cols: list of (label, class). rows: list of lists of html strings (escaped by caller)."""
@@ -118,14 +136,17 @@ def bar(p, tone='bg-info'):
 def page_head(title, sub, actions=''):
     s = f'<p class="mt-1 text-sm text-muted max-w-3xl">{E(sub)}</p>' if sub else ''
     return (f'<div class="flex flex-wrap items-end justify-between gap-4"><div><h1 class="font-serif text-[30px] leading-9 font-semibold text-ink">{E(title)}</h1>{s}</div>'
-            f'<div class="flex flex-wrap gap-2">{actions}</div></div>')
+            f'<div class="flex flex-wrap items-center gap-2">{actions}</div></div>')
 
 def tabs(items, active=0):
-    out = ''.join(f'<a href="#" class="pb-3 -mb-px border-b-2 text-sm whitespace-nowrap {"border-accent text-accent-text font-bold" if i==active else "border-transparent text-muted hover:text-ink font-medium"}" {"aria-current=page" if i==active else ""}>{E(t)}</a>' for i, t in enumerate(items))
+    """items: list of (label, href). Linked tabs = separate screens (deep links)."""
+    out = ''.join(f'<a href="{h}" class="pb-3 -mb-px border-b-2 text-sm whitespace-nowrap {"border-accent text-accent-text font-bold" if i==active else "border-transparent text-muted hover:text-ink font-medium"}" {"aria-current=page" if i==active else ""}>{E(t)}</a>' for i, (t, h) in enumerate(items))
     return f'<nav aria-label="Sections" class="scroll"><div class="flex gap-7 border-b border-line">{out}</div></nav>'
 
-def pills(items, active=0):
-    out = ''.join(f'<button type="button" class="h-8 px-3 rounded-sm text-sm whitespace-nowrap {"bg-accent-subtle text-accent-text font-bold" if i==active else "text-muted hover:text-ink font-medium"}" aria-pressed="{"true" if i==active else "false"}">{E(t)}</button>' for i, t in enumerate(items))
+def pills(items, active=0, touch=False):
+    """touch=True: 44 px tall on phones (client portal), 32 px from md up."""
+    h = 'h-11 md:h-8' if touch else 'h-8'
+    out = ''.join(f'<button type="button" class="{h} px-3 rounded-sm text-sm whitespace-nowrap {"bg-accent-subtle text-accent-text font-bold" if i==active else "text-muted hover:text-ink font-medium"}" aria-pressed="{"true" if i==active else "false"}">{E(t)}</button>' for i, t in enumerate(items))
     return f'<div class="scroll"><div class="inline-flex gap-1 p-1 rounded-md bg-surface border border-line">{out}</div></div>'
 
 def field(label, value='', ph='', icon=None, kind='input', hint=None, id_=None, opts=None, ai=False):
@@ -139,19 +160,17 @@ def field(label, value='', ph='', icon=None, kind='input', hint=None, id_=None, 
     else:
         pre = f'<span class="absolute left-3 top-1/2 -translate-y-1/2 text-muted">{ic(icon,"w-4 h-4")}</span>' if icon else ''
         ctl = f'<span class="relative block">{pre}<input id="{fid}" value="{E(value)}" placeholder="{E(ph)}" class="h-10 w-full rounded-md bg-raised border border-line {"pl-9" if icon else "pl-3"} pr-3 text-sm text-ink placeholder:text-muted"></span>'
-    return f'<div class="flex flex-col gap-1.5"><label for="{fid}" class="text-xs font-bold text-muted flex items-center gap-2">{E(label)}{aib}</label>{ctl}{h}</div>'
+    return f'<div class="flex flex-col gap-1.5"><label for="{fid}" class="text-xs font-bold text-muted flex flex-wrap items-center gap-x-2 gap-y-1">{E(label)}{aib}</label>{ctl}{h}</div>'
 
-NAV = [('Workspace',[('home','Dashboard','dashboard'),('inbox','Intake','intake'),('briefcase','Matters','matters'),('users','Clients','client'),('calendar','Calendar','calendar'),('file','Documents','documents')]),
-       ('Intelligence',[('sparkles','AI Assistant','ai'),('book','Knowledge','knowledge')]),
+NAV = [('Workspace',[('home','Dashboard','dashboard'),('inbox','Intake','intake-queue'),('briefcase','Matters','matters'),('check','Tasks','tasks'),('users','Clients','clients'),('calendar','Calendar','calendar'),('file','Documents','documents')]),
+       ('Intelligence',[('sparkles','AI Assistant','ai-start'),('book','Knowledge','knowledge')]),
        ('Operations',[('shield','Compliance','compliance'),('user','Team & Capacity','team'),('chart','Reports','reports')])]
-BOTTOM = [('settings','Settings','branding'),('help','Help & Support',None)]
+BOTTOM = [('settings','Settings','branding'),('help','Help & Support','help')]
 
 def _navlink(icon, label, target, active):
     on = label == active
     cls = 'bg-side-active text-side-active-ink font-bold' if on else 'text-side-ink hover:bg-white/5 font-medium'
-    href = f'#{target}' if target else '#'
-    soon = ''
-    return f'<a href="{href}" class="flex items-center gap-3 h-10 px-3 rounded-md text-sm {cls}" {"aria-current=page" if on else ""}>{ic(icon)}<span>{E(label)}</span>{soon}</a>'
+    return f'<a href="#{target}" class="flex items-center gap-3 h-10 px-3 rounded-md text-sm {cls}" {"aria-current=page" if on else ""}>{ic(icon)}<span>{E(label)}</span></a>'
 
 def brand_block():
     return ('<div class="flex items-center gap-3 px-1"><span class="inline-flex items-center justify-center w-10 h-10 rounded-md border border-accent text-accent bg-side-active" data-firm-logo>'
@@ -167,21 +186,150 @@ def sidebar(active):
 
 def mobilenav(active):
     links = ''.join(f'<a href="#{t}" class="px-3 h-9 inline-flex items-center rounded-md text-sm whitespace-nowrap {"bg-side-active text-side-active-ink font-bold" if l==active else "text-side-ink"}">{E(l)}</a>'
-                    for g, items in NAV for i, l, t in items if t) + f'<a href="#branding" class="px-3 h-9 inline-flex items-center rounded-md text-sm text-side-ink whitespace-nowrap">Settings</a>'
+                    for g, items in NAV for i, l, t in items if t) + ''.join(f'<a href="#{t}" class="px-3 h-9 inline-flex items-center rounded-md text-sm whitespace-nowrap {"bg-side-active text-side-active-ink font-bold" if l==active else "text-side-ink"}">{E(l)}</a>' for i, l, t in BOTTOM)
     return (f'<div class="lg:hidden bg-side border-b border-side-line"><div class="flex items-center gap-3 px-4 py-3">{brand_block()}</div>'
             f'<nav aria-label="Main" class="scroll px-3 pb-3"><div class="flex gap-1">{links}</div></nav></div>')
 
 def topbar(crumb, user=('RK','Rahman Kabir','Managing Partner')):
     return ('<header class="flex flex-wrap items-center gap-3 md:gap-4 px-4 md:px-8 py-4 border-b border-line bg-canvas">'
             f'<p class="text-sm text-muted flex-1 min-w-[140px]">{crumb}</p>'
-            '<label class="relative w-full sm:w-80 order-last sm:order-none"><span class="sr-only">Search</span>'
+            '<form role="search" data-search class="relative w-full sm:w-80 order-last sm:order-none"><label><span class="sr-only">Search clients, matters, documents</span>'
             f'<span class="absolute left-3 top-1/2 -translate-y-1/2 text-muted">{ic("search","w-4 h-4")}</span>'
-            '<input type="search" placeholder="Search clients, matters, documents…" class="h-10 w-full rounded-md bg-surface border border-line pl-9 pr-12 text-sm text-ink placeholder:text-muted">'
-            '<kbd class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted border border-line rounded px-1.5">⌘K</kbd></label>'
-            + iconbtn('bell','Notifications, 3 unread',True) + btn('New intake','primary','md','plus','#intake') +
-            f'<span class="hidden md:inline-flex">{person(user[0],user[1],user[2])}</span></header>')
+            '<input type="search" name="q" placeholder="Search clients, matters, documents…" class="h-10 w-full rounded-md bg-surface border border-line pl-9 pr-12 text-sm text-ink placeholder:text-muted"></label>'
+            '<kbd class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted border border-line rounded px-1.5" aria-hidden="true">⌘K</kbd></form>'
+            + iconbtn('bell','Notifications, 3 unread',True,href='#notifications') + btn('New intake','primary','md','plus','#intake-start') +
+            f'<button type="button" class="hidden md:inline-flex rounded-md px-1 hover:bg-surface" aria-label="Account menu: {E(user[1])}"{act("dlg-account")}>{person(user[0],user[1],user[2])}</button></header>')
 
 def shell(sid, active, crumb, content, user=None):
     tb = topbar(crumb, user) if user else topbar(crumb)
     return (f'<section class="screen" id="screen-{sid}" data-screen="{sid}" hidden><div class="lg:flex min-h-screen">{sidebar(active)}'
             f'<div class="flex-1 min-w-0 flex flex-col">{mobilenav(active)}{tb}<main class="flex-1 px-4 md:px-8 pt-6 pb-24 flex flex-col gap-6 max-w-[1320px] w-full">{content}</main></div></div></section>')
+
+# ---------- Added: flow-completion helpers ----------
+def stepper(steps):
+    """steps: list of (label, state, note, href). state: done | now | ''. Done steps link back."""
+    out = []
+    for i, st in enumerate(steps):
+        label, state, note = st[:3]; href = st[3] if len(st) > 3 else None
+        if state == 'done':
+            dot = f'<span class="w-7 h-7 rounded-full bg-accent text-accent-on inline-flex items-center justify-center shrink-0">{ic("check","w-4 h-4")}</span>'
+        elif state == 'now':
+            dot = f'<span class="w-7 h-7 rounded-full bg-accent-subtle border border-accent text-accent-text text-xs font-bold inline-flex items-center justify-center shrink-0">{i+1}</span>'
+        else:
+            dot = f'<span class="w-7 h-7 rounded-full bg-raised border border-line-strong text-muted text-xs font-bold inline-flex items-center justify-center shrink-0">{i+1}</span>'
+        n = f'<span class="block text-xs text-accent-text">{note}</span>' if note else ''
+        lab = f'<span class="block text-sm {"font-bold text-ink" if state else "text-muted"}">{label}</span>'
+        if href and state == 'done':
+            lab = f'<a href="{href}" class="flex items-center min-h-[24px] text-sm font-bold text-ink hover:underline">{label}<span class="sr-only"> (completed, go back)</span></a>'
+        line = f'<span class="hidden md:block flex-1 h-0.5 {"bg-accent" if state=="done" else "bg-line-strong"}" aria-hidden="true"></span>' if i < len(steps)-1 else ''
+        out.append(f'<li class="flex items-center gap-2.5 flex-1 min-w-[140px]" {"aria-current=step" if state=="now" else ""}>{dot}<span>{lab}{n}</span>{line}</li>')
+    return f'<ol class="bg-surface border border-line rounded-lg px-5 py-4 flex flex-wrap gap-3">{"".join(out)}</ol>'
+
+def filt(label, opts, id_=None):
+    """Filter chip = a real, labelled <select> (no inert dropdown buttons)."""
+    fid = id_ or 'flt-' + ''.join(ch for ch in label.lower() if ch.isalnum())
+    o = ''.join(f'<option>{E(x)}</option>' for x in opts)
+    return (f'<label class="relative inline-flex items-center"><span class="sr-only">{E(label)}</span>'
+            f'<select id="{fid}" class="h-8 pl-3 pr-8 rounded-md bg-raised border border-line-strong text-[13px] font-bold text-ink appearance-none cursor-pointer hover:bg-hover">{o}</select>'
+            f'<span class="pointer-events-none absolute right-2 text-muted">{ic("chev-d","w-4 h-4")}</span></label>')
+
+def tabpanels(name, items, active=0):
+    """In-page tabs (role=tablist). items: list of (label, html)."""
+    tl = ''.join(f'<button type="button" role="tab" id="tab-{name}-{i}" aria-controls="tp-{name}-{i}" aria-selected="{"true" if i==active else "false"}" tabindex="{0 if i==active else -1}" data-tab '
+                 f'class="pb-3 -mb-px border-b-2 text-sm whitespace-nowrap aria-selected:border-accent aria-selected:text-accent-text aria-selected:font-bold border-transparent text-muted hover:text-ink font-medium">{E(t)}</button>' for i, (t, _) in enumerate(items))
+    ps = ''.join(f'<div role="tabpanel" id="tp-{name}-{i}" aria-labelledby="tab-{name}-{i}" {"" if i==active else "hidden"} class="flex flex-col gap-6">{h}</div>' for i, (_, h) in enumerate(items))
+    return f'<div class="flex flex-col gap-6"><div class="scroll"><div role="tablist" aria-label="Sections" class="flex gap-7 border-b border-line">{tl}</div></div>{ps}</div>'
+
+def modal(id_, title, body, actions='', sub=None, wide=False):
+    """Native <dialog>: Escape closes, focus returns to the opener (handled in build.py script)."""
+    s_ = f'<p class="mt-1 text-[13px] text-muted">{E(sub)}</p>' if sub else ''
+    w = 'w-[min(760px,calc(100vw-32px))]' if wide else 'w-[min(560px,calc(100vw-32px))]'
+    return (f'<dialog id="{id_}" aria-labelledby="{id_}-t" class="{w} max-h-[calc(100dvh-32px)] p-0 rounded-lg bg-surface text-ink border border-line-strong shadow-2xl backdrop:bg-black/60">'
+            f'<div class="flex items-start gap-3 px-5 pt-5"><div class="flex-1"><h2 id="{id_}-t" class="font-serif text-[22px] leading-7 font-semibold text-ink">{E(title)}</h2>{s_}</div>'
+            f'<button type="button" data-close aria-label="Close" class="w-10 h-10 -mr-2 -mt-1 inline-flex items-center justify-center rounded-md text-muted hover:bg-raised">{ic("x","w-4 h-4")}</button></div>'
+            f'<div class="px-5 py-4 flex flex-col gap-4">{body}</div>'
+            f'<div class="flex flex-wrap justify-end gap-2 px-5 pb-5">{btn("Cancel","secondary",close=True)}{actions}</div></dialog>')
+
+def note(text, tone='warn', icon='alert'):
+    return f'<div role="note" class="flex gap-3 items-start p-4 rounded-md bg-{tone}-bg text-{tone} text-sm">{ic(icon)}<span>{text}</span></div>'
+
+def overline(t):
+    return f'<p class="text-xs font-bold uppercase tracking-wider text-muted">{E(t)}</p>'
+
+def dl(pairs, w='110px'):
+    return f'<dl class="grid grid-cols-[{w}_1fr] gap-y-1.5 text-[13px]">' + ''.join(f'<dt class="text-muted">{E(k)}</dt><dd class="text-ink">{v}</dd>' for k, v in pairs) + '</dl>'
+
+def timeline(items):
+    """items: (text, when, dot-class)"""
+    return '<ol class="flex flex-col gap-3">' + ''.join(f'<li class="flex gap-3"><span class="mt-1.5 w-2 h-2 rounded-full {c} shrink-0" aria-hidden="true"></span><span><span class="block text-[13px] text-ink">{t}</span><span class="block text-xs text-muted">{w}</span></span></li>' for t, w, c in items) + '</ol>'
+
+def checkrow(text, sub=None, done=False, right=''):
+    s_ = f'<span class="block text-xs text-muted">{E(sub)}</span>' if sub else ''
+    return (f'<li class="flex items-start gap-3"><input type="checkbox" {"checked" if done else ""} class="mt-0.5 w-4 h-4 accent-[var(--accent)]" aria-label="{E(text)}">'
+            f'<span class="flex-1"><span class="block text-sm text-ink">{E(text)}</span>{s_}</span>{right}</li>')
+
+def dropzone(label='Choose files or drag them here', hint='PDF, DOCX, XLSX, JPG, PNG, M4A · up to 50 MB each', id_='f-drop'):
+    return (f'<label for="{id_}" class="flex flex-col items-center justify-center gap-2 py-8 rounded-lg border-2 border-dashed border-line-strong bg-raised text-center cursor-pointer hover:border-accent">'
+            f'<span class="text-accent">{ic("upload","w-7 h-7")}</span><span class="text-sm font-bold text-ink">{E(label)}</span><span class="text-xs text-muted">{E(hint)}</span>'
+            f'<input type="file" multiple class="sr-only" id="{id_}"></label>')
+
+# ---- Screen states (DESIGN_GUIDE 5.2) ----
+def state_empty(title, text, action=''):
+    return (f'<div class="flex flex-col items-center text-center gap-3 py-12 px-6 rounded-lg border border-dashed border-line-strong">'
+            f'<span class="w-12 h-12 rounded-full bg-raised inline-flex items-center justify-center text-muted">{ic("inbox")}</span>'
+            f'<p class="text-base font-bold text-ink">{E(title)}</p><p class="text-sm text-muted max-w-sm">{E(text)}</p>{action}</div>')
+
+def state_error(title, text, actions=''):
+    return (f'<div role="alert" class="flex flex-col sm:flex-row gap-4 items-start p-5 rounded-lg bg-bad-bg border border-bad">'
+            f'<span class="text-bad">{ic("alert")}</span><div class="flex-1"><p class="text-sm font-bold text-ink">{E(title)}</p><p class="mt-1 text-sm text-muted">{E(text)}</p>'
+            f'<div class="mt-3 flex flex-wrap gap-2">{actions}</div></div></div>')
+
+def state_loading(rows=4):
+    r = ''.join('<div class="flex items-center gap-4"><span class="w-8 h-8 rounded-full bg-raised"></span><span class="flex-1 h-3 rounded bg-raised"></span><span class="w-20 h-3 rounded bg-raised"></span><span class="w-16 h-5 rounded-full bg-raised"></span></div>' for _ in range(rows))
+    return f'<div class="flex flex-col gap-4 motion-safe:animate-pulse" aria-busy="true" aria-label="Loading"><span class="sr-only">Loading…</span>{r}</div>'
+
+def state_denied(back='#dashboard'):
+    return (f'<div class="flex flex-col items-center text-center gap-3 py-12 px-6">'
+            f'<span class="w-12 h-12 rounded-full bg-raised inline-flex items-center justify-center text-muted">{ic("lock")}</span>'
+            '<p class="text-base font-bold text-ink">You don’t have access to this record</p>'
+            '<p class="text-sm text-muted max-w-sm">It may be restricted or outside your assigned matters. Ask the matter lead or a firm administrator if you need access.</p>'
+            f'<div class="flex flex-wrap justify-center gap-2">{btn("Go back","secondary","md","chev-l",back)}{btn("Request access","primary","md","key",dialog="dlg-access")}</div></div>')
+
+def state_working(title, text, href=None):
+    v = btn('View result','secondary','sm','arrow-r',href) if href else ''
+    return (f'<div role="status" class="flex flex-wrap items-center gap-4 p-4 rounded-lg bg-ai-bg border border-ai">'
+            f'<span class="w-9 h-9 rounded-full border-2 border-ai border-t-transparent motion-safe:animate-spin shrink-0" aria-hidden="true"></span>'
+            f'<span class="flex-1 min-w-[200px]"><span class="block text-sm font-bold text-ink">{E(title)}</span><span class="block text-xs text-muted">{E(text)}</span></span>{v}</div>')
+
+# ---- Settings side nav (shared by all settings screens) ----
+SETTINGS = [('Firm branding','branding'),('Users and roles','users'),('Matter setup','settings-matters'),('Checklists and templates','settings-templates'),('Alert rules','settings-alerts'),('Audit log','settings-audit'),('Subscription','settings-subscription')]
+def settings_nav(active):
+    return '<nav aria-label="Settings" class="flex lg:flex-col gap-1 scroll">' + ''.join(
+        f'<a href="#{t}" class="h-9 px-3 inline-flex items-center rounded-md text-sm whitespace-nowrap {"bg-accent-subtle text-accent-text font-bold" if t==active else "text-muted hover:text-ink"}" {"aria-current=page" if t==active else ""}>{E(l)}</a>' for l, t in SETTINGS) + '</nav>'
+
+def settings_page(sid, title, sub, content, crumb, actions=''):
+    body = page_head('Settings', 'Only firm administrators can change these settings, and every change is audited.') + \
+           f'<div class="grid gap-6 lg:grid-cols-[200px_1fr] items-start">{settings_nav(sid)}<div class="flex flex-col gap-6 min-w-0">' + \
+           f'<div class="flex flex-wrap items-end justify-between gap-3"><div><h2 class="font-serif text-[22px] leading-7 font-semibold text-ink">{E(title)}</h2><p class="mt-1 text-sm text-muted">{E(sub)}</p></div><div class="flex flex-wrap gap-2">{actions}</div></div>{content}</div></div>'
+    return shell(sid, 'Settings', f'Settings &nbsp;/&nbsp; {crumb}', body)
+
+def linkcard(icon, title, text, href=None, dialog=None, tone='text-accent'):
+    inner = (f'<span class="{tone}">{ic(icon)}</span><span class="flex-1"><span class="block text-sm font-bold text-ink">{E(title)}</span><span class="block text-xs text-muted">{E(text)}</span></span>'
+             f'<span class="text-muted">{ic("arrow-r","w-4 h-4")}</span>')
+    cls = 'flex items-start gap-3 p-4 rounded-lg bg-surface border border-line hover:border-line-strong text-left w-full'
+    if dialog:
+        return f'<button type="button" class="{cls}"{act(dialog)}>{inner}</button>'
+    return f'<a href="{href}" class="{cls}">{inner}</a>'
+
+# ---------- Vendor (platform operator) ----------
+VENDOR = 'Miaki'                       # the platform vendor; appears only in the vendor console and in firm-side support/subscription
+VENDOR_PHONE = '+880 96XX-XXXXXX'      # sample support hotline
+SLA = [('P1 · Critical','Platform down or data at risk','1 hour · 24/7 by phone','bad'),('P2 · High','A module is unusable for many users','4 business hours','warn'),
+       ('P3 · Normal','Something is wrong for some users','1 business day','info'),('P4 · Low','Question or request','3 business days','neutral')]
+
+def miaki_logo(cls='w-[116px] h-9'):
+    """Miaki wordmark (white text + red mark). Only on dark surfaces. Image is inlined once per page by build.py."""
+    return f'<span role="img" aria-label="{VENDOR}" class="miaki-logo inline-block shrink-0 {cls}"></span>'
+
+def no_firm_data(text=None):
+    return note(text or f'{VENDOR} cannot see this firm’s matters, clients, documents or messages. Only account, billing, usage totals and support conversations are shown.', 'info', 'lock')

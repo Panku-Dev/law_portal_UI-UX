@@ -20,8 +20,8 @@ Claude reads `CLAUDE.md` automatically; mention `@docs/DESIGN_GUIDE.md` when a p
    > generic error messages, 44 px controls. Register them in build.py and rebuild.
 
 4. **Intake flow**
-   > Add the missing intake steps: `#intake-start` (choose channel: manual, portal, upload, voice, email import,
-   > WhatsApp import), `#intake-supporting` (attachments with Received status, add notes), `#intake-review`
+   > Add the missing intake steps: `#intake-start` (choose channel: WhatsApp screenshot upload, pasted email,
+   > document upload, voice note, portal, manual — no direct WhatsApp or mailbox connection), `#intake-supporting` (attachments with Received status, add notes), `#intake-review`
    > (summary of all fields, mandatory checklist, Convert to matter). Reuse `stepper()` with the right step active.
    > Also add `#intake-queue`: list of incoming intakes with source, client match, status and age.
 
@@ -73,6 +73,11 @@ Claude reads `CLAUDE.md` automatically; mention `@docs/DESIGN_GUIDE.md` when a p
    > Implement white-label branding in React: a `BrandingProvider` that loads `{ name, tagline, logoUrl, accent }`,
    > sets `--accent`, firm name and logo across the shell and portal, and a settings form with live preview like
    > `screens/branding.html`.
+
+## Documentation
+16. **Document a screen**
+   > Add or update the entry for `#<id>` in `generator/screen_docs.py` (users, purpose, rules, reqs), rebuild, and check
+   > its section in `docs/SCREENS.md`.
 
 ## Review
 15. **Audit**
