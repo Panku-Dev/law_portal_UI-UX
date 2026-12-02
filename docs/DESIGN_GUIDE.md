@@ -145,7 +145,9 @@ Never go below 12 px. Use `tnum` (tabular numbers) for figures in tables and KPI
 ### 4.4 Layout and breakpoints
 
 - Desktop shell: sidebar 248 px + content (max 1320 px). Sidebar shows at `lg` (≥1024 px).
-- Below 1024 px: sidebar becomes a dark header with a horizontally scrolling nav.
+- Below 1024 px: sidebar becomes a dark sticky header with a hamburger (44 px, `aria-label="Open menu"`) that opens the full
+  grouped nav as a left drawer (`kit.nav_drawer()`, native `<dialog>`): focus moves to Close, Escape / backdrop / any link closes it,
+  focus returns to the hamburger. The vendor console uses the same drawer. Never use a horizontally scrolling nav row.
 - Grids: `xl:grid-cols-3` with a `xl:col-span-2` main column; side panels drop below on smaller screens.
 - Tables never squeeze: each table sits in `.scroll` with a `min-width`.
 - Client portal is responsive and mobile-first, in its own shell (`pscreen()` in `screens_f.py`):

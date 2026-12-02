@@ -208,8 +208,9 @@ def team_calendar():
 # ---------------- Settings ----------------
 def settings_matters():
     areas = card('Practice areas and matter types', table([('Practice area',''),('Matter types',''),('Mandatory fields',''),('','w-12')], [
-        [t1(a), E(t), E(m), f'<button type="button" aria-label="Edit {a}" data-dialog="dlg-config" aria-haspopup="dialog" class="w-10 h-10 inline-flex items-center justify-center rounded-md text-muted hover:bg-raised">{ic("edit","w-4 h-4")}</button>'] for a, t, m in [
-        ('Corporate','Litigation, Advisory, Transaction','Forum, owner, confidentiality'),('Banking','Recovery suit, Advisory','Forum, owner, claim amount'),('Employment','Litigation, Advisory','Forum, owner'),('Regulatory','Compliance, Licensing','Authority, due date')]], '720px'), 'Add practice area', dialog='dlg-config')
+        [t1(a), E(', '.join(t)), E(', '.join(m)), f'<button type="button" aria-label="Edit {a}" data-dialog="dlg-pa-{s}" aria-haspopup="dialog" class="w-10 h-10 inline-flex items-center justify-center rounded-md text-muted hover:bg-raised">{ic("edit","w-4 h-4")}</button>']
+        for s, a, t, m in PRACTICE_AREAS], '720px') +
+        '<p class="mt-3 text-xs text-muted">Matter types offered in New intake come from this list. Mandatory fields must be filled before an intake becomes a matter.</p>', 'Add practice area', dialog='dlg-pa-new')
     sts = [('Intake','neutral','Assessment, Cancelled'),('Assessment','neutral','Preparation, On hold, Cancelled'),('Preparation','info','Active, Awaiting client, Hearing scheduled, On hold'),('Awaiting client','warn','Preparation, Active, On hold'),
            ('Hearing scheduled','accent','Active, Preparation'),('Active','ok','Completed, On hold'),('On hold','neutral','Previous status (with reason)'),('Completed','ok','Closed'),('Closed','neutral','Reopen (management only)')]
     stat = card('Matter statuses and allowed next steps', table([('Status',''),('Can move to',''),('Reason required','')], [[badge(s, t), E(n), 'Yes'] for s, t, n in sts], '720px') +

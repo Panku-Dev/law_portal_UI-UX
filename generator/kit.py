@@ -128,6 +128,16 @@ def view_bar(name, items, default, extra=''):
         f'<label class="{lab}"><input type="radio" name="{name}" value="{k}" data-panel class="sr-only" {"checked" if k == default else ""}>{ic(i,"w-4 h-4")}<span>{E(l)}</span>'
         f'<span class="min-w-[24px] px-1.5 py-0.5 rounded-sm bg-raised text-xs font-bold text-center tnum">{n}</span></label>' for k, i, l, n in items) + extra + '</div></div></fieldset>')
 
+def layout_toggle(items, active, label='Layout'):
+    """Segmented List | Board switch between two screens that show the same records. items: (label, icon, href).
+    Links, not radios: each layout is its own route, so the current one carries aria-current."""
+    a = ('inline-flex items-center gap-2 min-h-[36px] max-md:min-h-[44px] px-3 rounded text-sm whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ')
+    return (f'<nav aria-label="{E(label)}" class="inline-flex w-max gap-1 p-1 rounded-md bg-raised border border-line">' + ''.join(
+        f'<a href="{h}" class="{a}{"bg-accent text-accent-on font-bold" if l == active else "text-muted hover:text-ink font-medium"}" {"aria-current=page" if l == active else ""}>{ic(i,"w-4 h-4")}{E(l)}</a>'
+        for l, i, h in items) + '</nav>')
+
+MATTER_LAYOUTS = [('List', 'list', '#matters'), ('Board', 'grid', '#matters-board')]
+
 def view_panel(name, key, default, html):
     return f'<div data-panel-of="{name}" data-panel-key="{key}" {"" if key == default else "hidden"}>{html}</div>'
 
@@ -218,6 +228,40 @@ def field(label, value='', ph='', icon=None, kind='input', hint=None, id_=None, 
         ctl = f'<span class="relative block">{pre}<input id="{fid}" value="{E(value)}" placeholder="{E(ph)}" class="h-10 w-full rounded-md bg-raised border border-line {"pl-9" if icon else "pl-3"} pr-3 text-sm text-ink placeholder:text-muted"></span>'
     return f'<div class="flex flex-col gap-1.5"><label for="{fid}" class="text-xs font-bold text-muted flex flex-wrap items-center gap-x-2 gap-y-1">{E(label)}{aib}</label>{ctl}{h}</div>'
 
+def checks(legend, opts, checked=(), name=None, locked=(), hint=None, cols=2):
+    """Labelled checkbox group (fieldset + legend). locked: always-on options, shown checked and disabled."""
+    nm = name or 'ck-' + ''.join(ch for ch in legend.lower() if ch.isalnum())
+    h = f'<p class="text-xs text-muted">{E(hint)}</p>' if hint else ''
+    box = lambda o: (f'<label class="inline-flex items-center gap-2 min-h-[44px] sm:min-h-[36px] text-sm {"text-muted" if o in locked else "text-ink"}">'
+                     f'<input type="checkbox" name="{nm}" value="{E(o)}" class="w-4 h-4 accent-[var(--accent)]" {"checked" if o in checked or o in locked else ""} {"disabled" if o in locked else ""}>'
+                     f'{E(o)}{" <span class=\"text-xs\">(always)</span>" if o in locked else ""}</label>')
+    return (f'<fieldset class="flex flex-col gap-1.5 min-w-0"><legend class="text-xs font-bold text-muted mb-1.5">{E(legend)}</legend>'
+            f'<div class="grid gap-x-4 {"sm:grid-cols-2" if cols == 2 else "sm:grid-cols-3"}">' + ''.join(box(o) for o in opts) + f'</div>{h}</fieldset>')
+
+# Matter setup master data (sample). Shared by Settings → Matter setup and its practice-area dialogs.
+MATTER_TYPE_LIB = ['Litigation', 'Advisory', 'Transaction', 'Recovery suit', 'Compliance', 'Licensing']
+MANDATORY_FIELDS = ['Owner', 'Forum / court', 'Confidentiality', 'Claim amount', 'Authority', 'Due date', 'Jurisdiction', 'Opposing party']
+ALWAYS_MANDATORY = ('Owner',)   # BRD: every active matter needs an accountable owner
+PRACTICE_AREAS = [  # slug, name, matter types, mandatory fields
+    ('corporate', 'Corporate', ['Litigation', 'Advisory', 'Transaction'], ['Owner', 'Forum / court', 'Confidentiality']),
+    ('banking', 'Banking', ['Recovery suit', 'Advisory'], ['Owner', 'Forum / court', 'Claim amount']),
+    ('employment', 'Employment', ['Litigation', 'Advisory'], ['Owner', 'Forum / court']),
+    ('commercial', 'Commercial', ['Advisory', 'Transaction', 'Litigation'], ['Owner', 'Confidentiality']),
+    ('property', 'Property', ['Litigation', 'Transaction'], ['Owner', 'Forum / court', 'Jurisdiction']),
+    ('regulatory', 'Regulatory', ['Compliance', 'Licensing'], ['Owner', 'Authority', 'Due date']),
+    ('tax', 'Tax', ['Litigation', 'Advisory'], ['Owner', 'Authority', 'Due date'])]
+PRACTICE_NAMES = [a for _, a, _, _ in PRACTICE_AREAS]
+MATTER_TYPES = [t for t in MATTER_TYPE_LIB if any(t in ts for _, _, ts, _ in PRACTICE_AREAS)]   # what New intake offers
+
+def areas_for(mtype, first=None):
+    """Practice areas that offer this matter type (Settings → Matter setup); `first` is put at the top (the selected one)."""
+    xs = [a for _, a, ts, _ in PRACTICE_AREAS if mtype in ts]
+    return ([first] if first in xs else []) + [a for a in xs if a != first]
+
+def put_first(x, xs):
+    """xs with x moved to the top, so it is the selected option of a <select>."""
+    return [x] + [y for y in xs if y != x]
+
 NAV = [('Workspace',[('home','Dashboard','dashboard'),('inbox','Intake','intake-queue'),('briefcase','Matters','matters'),('check','Tasks','tasks'),('users','Clients','clients'),('calendar','Calendar','calendar'),('file','Documents','documents')]),
        ('Intelligence',[('sparkles','AI Assistant','ai-start'),('book','Knowledge','knowledge')]),
        ('Operations',[('shield','Compliance','compliance'),('user','Team & Capacity','team'),('chart','Reports','reports')])]
@@ -240,11 +284,27 @@ def sidebar(active):
     return (f'<aside class="hidden lg:flex flex-col gap-6 w-[248px] shrink-0 bg-side border-r border-side-line px-4 py-5 sticky top-0 h-screen overflow-y-auto">'
             f'{brand_block()}<nav aria-label="Main" class="flex flex-col gap-5">{groups}</nav><div class="mt-auto flex flex-col gap-0.5">{bottom}</div></aside>')
 
-def mobilenav(active):
-    links = ''.join(f'<a href="#{t}" class="px-3 h-9 inline-flex items-center rounded-md text-sm whitespace-nowrap {"bg-side-active text-side-active-ink font-bold" if l==active else "text-side-ink"}">{E(l)}</a>'
-                    for g, items in NAV for i, l, t in items if t) + ''.join(f'<a href="#{t}" class="px-3 h-9 inline-flex items-center rounded-md text-sm whitespace-nowrap {"bg-side-active text-side-active-ink font-bold" if l==active else "text-side-ink"}">{E(l)}</a>' for i, l, t in BOTTOM)
-    return (f'<div class="lg:hidden bg-side border-b border-side-line"><div class="flex items-center gap-3 px-4 py-3">{brand_block()}</div>'
-            f'<nav aria-label="Main" class="scroll px-3 pb-3"><div class="flex gap-1">{links}</div></nav></div>')
+def nav_drawer(id_, brand, nav, footer='', label='Main'):
+    """Below 1024 px: a top bar with a hamburger that opens the navigation as a left drawer (native <dialog>:
+    focus is trapped, Escape and the backdrop close it, focus returns to the hamburger). nav/footer: link html."""
+    return (f'<div class="lg:hidden sticky top-0 z-30 flex items-center gap-3 px-4 h-16 bg-side border-b border-side-line">'
+            f'<button type="button" class="inline-flex items-center justify-center w-11 h-11 -ml-1.5 rounded-md text-side-ink hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" '
+            f'aria-label="Open menu" aria-controls="{id_}" data-dialog="{id_}" aria-haspopup="dialog">{ic("menu","w-6 h-6")}</button>{brand}</div>'
+            f'<dialog id="{id_}" data-drawer aria-label="{E(label)} menu" class="drawer lg:hidden m-0 p-0 h-dvh max-h-none w-[min(320px,85vw)] max-w-none bg-side text-side-ink border-r border-side-line shadow-2xl backdrop:bg-black/60">'
+            f'<div class="flex flex-col gap-6 h-full px-4 py-4 overflow-y-auto"><div class="flex items-center gap-2">{brand}'
+            f'<button type="button" data-close autofocus aria-label="Close menu" class="ml-auto inline-flex items-center justify-center w-11 h-11 shrink-0 rounded-md text-side-ink hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">{ic("x")}</button></div>'
+            f'<nav aria-label="{E(label)}" class="flex flex-col gap-5">{nav}</nav>'
+            + (f'<div class="mt-auto flex flex-col gap-0.5 pt-4 border-t border-side-line">{footer}</div>' if footer else '') + '</div></dialog>')
+
+def drawer_links(html):
+    """Drawer links: 44 px tall, and they close the drawer (also when the link is the current page)."""
+    return html.replace('flex items-center gap-3 h-10 px-3', 'flex items-center gap-3 h-11 px-3').replace('<a href=', '<a data-close href=')
+
+def mobilenav(sid, active):
+    groups = ''.join(f'<div><p class="px-3 mb-1 text-xs font-bold uppercase tracking-wider text-side-muted">{g}</p><div class="flex flex-col gap-0.5">' +
+                     ''.join(_navlink(i, l, t, active) for i, l, t in items) + '</div></div>' for g, items in NAV)
+    bottom = ''.join(_navlink(i, l, t, active) for i, l, t in BOTTOM)
+    return nav_drawer(f'nav-{sid}', brand_block(), drawer_links(groups), drawer_links(bottom))
 
 def topbar(crumb, user=('RK','Rahman Kabir','Managing Partner')):
     return ('<header class="flex flex-wrap items-center gap-3 md:gap-4 px-4 md:px-8 py-4 border-b border-line bg-canvas">'
@@ -259,7 +319,7 @@ def topbar(crumb, user=('RK','Rahman Kabir','Managing Partner')):
 def shell(sid, active, crumb, content, user=None):
     tb = topbar(crumb, user) if user else topbar(crumb)
     return (f'<section class="screen" id="screen-{sid}" data-screen="{sid}" hidden><div class="lg:flex min-h-screen">{sidebar(active)}'
-            f'<div class="flex-1 min-w-0 flex flex-col">{mobilenav(active)}{tb}<main class="flex-1 px-4 md:px-8 pt-6 pb-24 flex flex-col gap-6 max-w-[1320px] w-full">{content}</main></div></div></section>')
+            f'<div class="flex-1 min-w-0 flex flex-col">{mobilenav(sid, active)}{tb}<main class="flex-1 px-4 md:px-8 pt-6 pb-24 flex flex-col gap-6 max-w-[1320px] w-full">{content}</main></div></div></section>')
 
 # ---------- Added: flow-completion helpers ----------
 def stepper(steps):

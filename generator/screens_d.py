@@ -226,7 +226,7 @@ def knowledge():
               '<h2 class="font-display text-[26px] leading-8 font-semibold text-ink">Find past work before you start from zero</h2>'
               f'<label class="relative block"><span class="sr-only">Search firm knowledge</span><span class="absolute left-4 top-1/2 -translate-y-1/2 text-muted">{ic("search")}</span>'
               '<input type="search" value="share transfer without board consent, private company" class="h-14 w-full rounded-lg bg-raised border border-line-strong pl-12 pr-4 text-base text-ink"></label>'
-              '<div class="flex flex-wrap gap-2">' + filt('Practice',['Practice: Corporate','Practice: Any','Banking','Employment']) + filt('Court',['Court: Any','High Court Division','District Court'],'kn-court') + filt('Outcome',['Outcome: Any','Won','Settled','Lost','Withdrawn']) + filt('Year',['Year: 2019–2026','Last 2 years','Any year']) + filt('Type',['Type: All','Matters','Opinions','Hearing notes','Templates']) + filt('Issue',['Issue: Any','Share transfer','Board authority','Loan default','Wrongful termination'],'kn-iss') + filt('Industry',['Industry: Any','Agro-processing','Textiles','Banking','Shipping'],'kn-ind') + filt('Confidentiality',['Confidentiality: Any I may see','Firm-wide','Practice group','Restricted (my access only)'],'kn-conf') + '</div>'
+              '<div class="flex flex-wrap gap-2">' + filt('Practice',['Practice: Corporate','Practice: Any']+[a for a in PRACTICE_NAMES if a != 'Corporate']) + filt('Court',['Court: Any','High Court Division','District Court'],'kn-court') + filt('Outcome',['Outcome: Any','Won','Settled','Lost','Withdrawn']) + filt('Year',['Year: 2019–2026','Last 2 years','Any year']) + filt('Type',['Type: All','Matters','Opinions','Hearing notes','Templates']) + filt('Issue',['Issue: Any','Share transfer','Board authority','Loan default','Wrongful termination'],'kn-iss') + filt('Industry',['Industry: Any','Agro-processing','Textiles','Banking','Shipping'],'kn-ind') + filt('Confidentiality',['Confidentiality: Any I may see','Firm-wide','Practice group','Restricted (my access only)'],'kn-conf') + '</div>'
               f'<p class="text-xs text-muted inline-flex items-center gap-1.5">{ic("lock","w-3.5 h-3.5")}Results only include work you are allowed to see. Restricted matters never appear, not even their titles.</p></section>')
     res = [('MTR-2024-0087 · Share transfer dispute','Matter · Corporate · High Court Division · Settled · 2024',['Same issue: transfer without consent','Same court','Articles restriction'],'Strong match','ok','N. Jahan'),
            ('Opinion: transfers to non-members without board consent','Legal opinion · Corporate · 2025',['Same legal question','Cites the transfer provisions'],'Strong match','ok','S. Rahman'),
@@ -303,7 +303,7 @@ def reports():
         [f'<a href="#matter" class="hover:underline">{t1(m)}</a>', E(c), badge(*st), f'<span class="tnum">{d}</span>'] for m, c, st, d in [
         ('Land acquisition advisory','Rahim Agro Ltd.',('On hold',),'412 days'),('Tax appeal — VAT assessment','BRB Cables Ltd.',('Active','ok'),'301 days'),('Recovery of dues','Delta Technologies',('Awaiting client','warn'),'244 days')]], '480px'), 'All 11', '#matters')
     return report_page('reports', 'Matter portfolio · November 2026', 'REP-02 · status, practice, priority, owner, ageing',
-        PERIOD('rp-per') + filt('Practice area',['All practice areas','Corporate','Banking'],'r-prac') + filt('Lead',['All leads','N. Jahan','R. Hasan'],'r-lead'),
+        PERIOD('rp-per') + filt('Practice area',['All practice areas']+PRACTICE_NAMES,'r-prac') + filt('Lead',['All leads','N. Jahan','R. Hasan'],'r-lead'),
         [('gold','Active matters','128','+6 vs October','briefcase','#matters'),('blue','Opened this month','22','Intake to matter: 1.6 days','inbox','#matters'),
          ('green','Closed this month','15','All with outcome recorded','check','#matters'),('red','Older than 180 days','11','Review recommended','clock','#matters')],
         [stage, prac, sla, ageing], 'Workload and timing figures are operational measures, not lawyer quality scores.')
@@ -343,7 +343,7 @@ def report_risk():
     miss = card('Missing documents', hbars([('Requested, not due',9,'bg-warn'),('Past due from client',5,'bg-bad'),('Revision required',3,'bg-warn')], 10, '#documents'), 'Documents', '#documents')
     comp = card('Compliance at risk', hbars([('Overdue',4,'bg-bad'),('High risk due ≤ 14 days',5,'bg-warn')], 6, '#compliance'), 'Register', '#compliance')
     return report_page('report-risk', 'Risk and deadlines', 'FR-089 · hearings, overdue tasks, missing documents and compliance',
-        filt('Window',['Next 14 days','Next 7 days','Next 30 days'],'rr-win') + filt('Practice area',['All practice areas','Corporate','Banking','Employment'],'rr-prac'),
+        filt('Window',['Next 14 days','Next 7 days','Next 30 days'],'rr-win') + filt('Practice area',['All practice areas']+PRACTICE_NAMES,'rr-prac'),
         [('red','Hearings under-prepared','2','Less than half ready','briefcase','#calendar'),('red','Overdue tasks','15','Escalated to leads','clock','#tasks'),
          ('gold','Documents past due','5','From clients','file','#documents'),('red','Compliance overdue','4','Escalated','shield','#compliance')],
         [hear, over, miss, comp], 'Signals for planning. Each number opens the items behind it.')
@@ -384,7 +384,7 @@ def report_capacity():
     tim = card('Timeliness by practice · last 30 days', table([('Practice',''),('Tasks done on time',''),('Hearings fully prepared',''),('Reassignments','')], [
         [t1(p), f'<span class="tnum">{a}</span>', f'<span class="tnum">{b}</span>', f'<span class="tnum">{c}</span>'] for p, a, b, c in [('Banking','88%','6 of 6','1'),('Corporate','81%','9 of 10','3'),('Employment','92%','3 of 3','1'),('Regulatory','95%','—','0')]], '620px'))
     return report_page('report-capacity', 'Resource capacity', 'REP-04 · workload, unassigned work, reassignments, timeliness',
-        filt('Period',['This week','This month','This quarter'],'rcap-per') + filt('Practice area',['All practice areas','Corporate','Banking'],'rcap-prac'),
+        filt('Period',['This week','This month','This quarter'],'rcap-per') + filt('Practice area',['All practice areas']+PRACTICE_NAMES,'rcap-prac'),
         [('blue','Average workload','78%','Across 18 lawyers','users','#team'),('red','Over capacity','2 people','Above 100% this week','alert','#team'),
          ('gold','Unassigned matters','2','Oldest 2 days','briefcase','#team-assign'),('green','Reassignments','5','This month, all with reasons','refresh','#team')],
         [util, trend, un, tim], 'Operational planning only, never a performance rating (SRS FR-057).')
@@ -395,7 +395,7 @@ def report_sla():
     age = card('Open requests by age', hbars([('Under 3 days',22,'bg-ok'),('3–7 days',11,'bg-info'),('8–14 days',5,'bg-warn'),('Over 14 days',3,'bg-bad')], 25, '#matter-updates'), 'Client updates', '#matter-updates')
     tasks = card('Overdue tasks by team', hbars([('Corporate',7,'bg-bad'),('Banking',4,'bg-bad'),('Employment',3,'bg-bad'),('Operations',2,'bg-bad')], 8, '#tasks'), 'Tasks', '#tasks')
     return report_page('report-sla', 'Operational SLA', 'REP-08 · intake-to-matter time, missing-info turnaround, overdue tasks, response ageing',
-        PERIOD('rs-per') + filt('Practice area',['All practice areas','Corporate','Banking'],'rs-prac'),
+        PERIOD('rs-per') + filt('Practice area',['All practice areas']+PRACTICE_NAMES,'rs-prac'),
         [('green','Intake to matter','1.6 days','Median, November','inbox','#intake-queue'),('blue','Missing-info turnaround','4.9 days','Median, client side','clock','#documents'),
          ('red','Overdue tasks','16','Across teams','alert','#tasks'),('gold','Requests over 14 days','3','Waiting for client','message','#matter-updates')],
         [i2m, miss, age, tasks], 'Team-level operational measures, not individual performance scores (SRS FR-057).')

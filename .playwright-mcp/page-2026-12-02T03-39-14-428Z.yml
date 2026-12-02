@@ -1,0 +1,182 @@
+- generic [ref=f2e1]:
+  - generic [ref=f2e376]:
+    - complementary [ref=f2e377]:
+      - generic [ref=f2e382]:
+        - generic [ref=f2e383]: Your Firm
+        - generic [ref=f2e384]: Legal Operations Platform
+      - navigation "Main" [ref=f2e385]:
+        - generic [ref=f2e386]:
+          - paragraph [ref=f2e387]: Workspace
+          - generic [ref=f2e388]:
+            - link "Dashboard" [ref=f2e389] [cursor=pointer]:
+              - /url: "#dashboard"
+            - link "Intake" [ref=f2e393] [cursor=pointer]:
+              - /url: "#intake-queue"
+            - link "Matters" [ref=f2e397] [cursor=pointer]:
+              - /url: "#matters"
+            - link "Tasks" [ref=f2e401] [cursor=pointer]:
+              - /url: "#tasks"
+            - link "Clients" [ref=f2e405] [cursor=pointer]:
+              - /url: "#clients"
+            - link "Calendar" [ref=f2e409] [cursor=pointer]:
+              - /url: "#calendar"
+            - link "Documents" [ref=f2e413] [cursor=pointer]:
+              - /url: "#documents"
+        - generic [ref=f2e417]:
+          - paragraph [ref=f2e418]: Intelligence
+          - generic [ref=f2e419]:
+            - link "AI Assistant" [ref=f2e420] [cursor=pointer]:
+              - /url: "#ai-start"
+            - link "Knowledge" [ref=f2e424] [cursor=pointer]:
+              - /url: "#knowledge"
+        - generic [ref=f2e428]:
+          - paragraph [ref=f2e429]: Operations
+          - generic [ref=f2e430]:
+            - link "Compliance" [ref=f2e431] [cursor=pointer]:
+              - /url: "#compliance"
+            - link "Team & Capacity" [ref=f2e435] [cursor=pointer]:
+              - /url: "#team"
+            - link "Reports" [ref=f2e439] [cursor=pointer]:
+              - /url: "#reports"
+      - generic [ref=f2e443]:
+        - link "Settings" [ref=f2e444] [cursor=pointer]:
+          - /url: "#branding"
+        - link "Help & Support" [ref=f2e448] [cursor=pointer]:
+          - /url: "#help"
+    - generic [ref=f2e452]:
+      - generic [ref=f2e453]:
+        - paragraph [ref=f2e454]:
+          - link "Matters" [ref=f2e455] [cursor=pointer]:
+            - /url: "#matters"
+          - text: / Board
+        - search [ref=f2e456]:
+          - generic [ref=f2e457]:
+            - generic [ref=f2e458]: Search clients, matters, documents
+            - searchbox "Search clients, matters, documents" [ref=f2e462]
+          - generic [aria-hidden] [ref=f2e463]: ⌘K
+        - link "Notifications, 3 unread" [ref=f2e464] [cursor=pointer]:
+          - /url: "#notifications"
+        - link "New intake" [ref=f2e468] [cursor=pointer]:
+          - /url: "#intake-start"
+        - 'button "Account menu: Rahman Kabir" [ref=f2e471] [cursor=pointer]':
+          - generic [ref=f2e472]:
+            - generic [aria-hidden] [ref=f2e473]: RK
+            - generic [ref=f2e474]:
+              - generic [ref=f2e475]: Rahman Kabir
+              - generic [ref=f2e476]: Managing Partner
+      - main [ref=f2e477]:
+        - generic [ref=f2e478]:
+          - generic [ref=f2e479]:
+            - heading "Matters" [active] [level=1] [ref=f2e480]
+            - paragraph [ref=f2e481]: Board view by stage. Moving a matter between stages asks for a reason and follows the firm’s allowed transitions.
+          - generic [ref=f2e482]:
+            - navigation "Matter layout" [ref=f2e483]:
+              - link "List" [ref=f2e484] [cursor=pointer]:
+                - /url: "#matters"
+              - link "Board" [ref=f2e487] [cursor=pointer]:
+                - /url: "#matters-board"
+            - link "New matter" [ref=f2e490] [cursor=pointer]:
+              - /url: "#intake-start"
+        - generic [ref=f2e493]:
+          - generic [ref=f2e494]:
+            - generic [ref=f2e495]: Group by
+            - combobox "Group by" [ref=f2e496] [cursor=pointer]:
+              - 'option "Group by: Stage" [selected]'
+              - 'option "Group by: Lead"'
+              - 'option "Group by: Practice area"'
+          - generic [ref=f2e497]:
+            - generic [ref=f2e498]: Lead lawyer
+            - combobox "Lead lawyer" [ref=f2e499] [cursor=pointer]:
+              - 'option "Lead: Anyone" [selected]'
+              - option "N. Jahan"
+              - option "R. Hasan"
+          - button "Save view" [ref=f2e501] [cursor=pointer]
+        - generic [ref=f2e505]:
+          - region "Intake, 1 matters" [ref=f2e506]:
+            - generic [ref=f2e507]:
+              - generic [ref=f2e508]: Intake
+              - generic [ref=f2e510]: "1"
+            - link "Distribution agreement Rahim Agro Unassigned Low" [ref=f2e511] [cursor=pointer]:
+              - /url: "#matter"
+              - generic [ref=f2e512]: Distribution agreement
+              - generic [ref=f2e513]: Rahim Agro
+              - generic [ref=f2e514]:
+                - generic [ref=f2e515]: Unassigned
+                - generic [ref=f2e517]: Low
+          - region "Assessment, 1 matters" [ref=f2e518]:
+            - generic [ref=f2e519]:
+              - generic [ref=f2e520]: Assessment
+              - generic [ref=f2e522]: "1"
+            - link "Employment termination claim Rupsha Foods Unassigned High" [ref=f2e523] [cursor=pointer]:
+              - /url: "#matter"
+              - generic [ref=f2e524]: Employment termination claim
+              - generic [ref=f2e525]: Rupsha Foods
+              - generic [ref=f2e526]:
+                - generic [ref=f2e527]: Unassigned
+                - generic [ref=f2e529]: High
+          - region "Preparation, 2 matters" [ref=f2e530]:
+            - generic [ref=f2e531]:
+              - generic [ref=f2e532]: Preparation
+              - generic [ref=f2e534]: "2"
+            - link "Shareholder dispute Meghna Agro High" [ref=f2e535] [cursor=pointer]:
+              - /url: "#matter"
+              - generic [ref=f2e536]: Shareholder dispute
+              - generic [ref=f2e537]: Meghna Agro
+              - generic [ref=f2e538]:
+                - generic [aria-hidden] [ref=f2e539]: NJ
+                - generic [ref=f2e540]: High
+            - link "Recovery of dues Delta Technologies Medium" [ref=f2e541] [cursor=pointer]:
+              - /url: "#matter"
+              - generic [ref=f2e542]: Recovery of dues
+              - generic [ref=f2e543]: Delta Technologies
+              - generic [ref=f2e544]:
+                - generic [aria-hidden] [ref=f2e545]: RH
+                - generic [ref=f2e546]: Medium
+          - region "Awaiting client, 1 matters" [ref=f2e547]:
+            - generic [ref=f2e548]:
+              - generic [ref=f2e549]: Awaiting client
+              - generic [ref=f2e551]: "1"
+            - link "Loan recovery suit Padma Textiles High" [ref=f2e552] [cursor=pointer]:
+              - /url: "#matter"
+              - generic [ref=f2e553]: Loan recovery suit
+              - generic [ref=f2e554]: Padma Textiles
+              - generic [ref=f2e555]:
+                - generic [aria-hidden] [ref=f2e556]: RH
+                - generic [ref=f2e557]: High
+          - region "Hearing scheduled, 1 matters" [ref=f2e558]:
+            - generic [ref=f2e559]:
+              - generic [ref=f2e560]: Hearing scheduled
+              - generic [ref=f2e562]: "1"
+            - link "Land title rectification Jamuna Holdings Medium" [ref=f2e563] [cursor=pointer]:
+              - /url: "#matter"
+              - generic [ref=f2e564]: Land title rectification
+              - generic [ref=f2e565]: Jamuna Holdings
+              - generic [ref=f2e566]:
+                - generic [aria-hidden] [ref=f2e567]: NJ
+                - generic [ref=f2e568]: Medium
+          - region "Active, 3 matters" [ref=f2e569]:
+            - generic [ref=f2e570]:
+              - generic [ref=f2e571]: Active
+              - generic [ref=f2e573]: "3"
+            - link "JV agreement review Karnaphuli Shipping Medium" [ref=f2e574] [cursor=pointer]:
+              - /url: "#matter"
+              - generic [ref=f2e575]: JV agreement review
+              - generic [ref=f2e576]: Karnaphuli Shipping
+              - generic [ref=f2e577]:
+                - generic [aria-hidden] [ref=f2e578]: TA
+                - generic [ref=f2e579]: Medium
+            - link "Tax appeal — VAT BRB Cables Medium" [ref=f2e580] [cursor=pointer]:
+              - /url: "#matter"
+              - generic [ref=f2e581]: Tax appeal — VAT
+              - generic [ref=f2e582]: BRB Cables
+              - generic [ref=f2e583]:
+                - generic [aria-hidden] [ref=f2e584]: RH
+                - generic [ref=f2e585]: Medium
+            - link "Trade licence and RJSC Delta Technologies Low" [ref=f2e586] [cursor=pointer]:
+              - /url: "#matter"
+              - generic [ref=f2e587]: Trade licence and RJSC
+              - generic [ref=f2e588]: Delta Technologies
+              - generic [ref=f2e589]:
+                - generic [aria-hidden] [ref=f2e590]: FA
+                - generic [ref=f2e591]: Low
+  - button "All screens" [ref=f2e372] [cursor=pointer]

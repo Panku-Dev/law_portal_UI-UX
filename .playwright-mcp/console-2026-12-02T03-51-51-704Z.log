@@ -1,0 +1,8 @@
+[     262ms] [INFO] Autofocus processing was blocked because a document already has a focused element. @ http://127.0.0.1:8765/index.html?v=6#vendor-firms:212
+[     336ms] [VERBOSE] [DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o @ http://127.0.0.1:8765/index.html?v=6#vendor-firms:1
+[     336ms] [VERBOSE] [DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o @ http://127.0.0.1:8765/index.html?v=6#vendor-firms:1
+[     336ms] [VERBOSE] [DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o @ http://127.0.0.1:8765/index.html?v=6#vendor-firms:1
+[     336ms] [VERBOSE] [DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o @ http://127.0.0.1:8765/index.html?v=6#vendor-firms:1
+[     336ms] [VERBOSE] [DOM] Input elements should have autocomplete attributes (suggested: "username"): (More info: https://goo.gl/9p2vKq) %o @ http://127.0.0.1:8765/index.html?v=6#vendor-firms:1
+[     336ms] [VERBOSE] [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o @ http://127.0.0.1:8765/index.html?v=6#vendor-firms:1
+[     336ms] [VERBOSE] [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o @ http://127.0.0.1:8765/index.html?v=6#vendor-firms:1

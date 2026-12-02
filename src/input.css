@@ -3,7 +3,7 @@
    IDEA   a law firm's case register and chambers diary, made digital
    COLOUR navy ground, firm accent (gold by default), status colours never alone
    TYPE   Inter everywhere; titles and big numbers use font-display (Inter, semibold, tighter tracking)
-   LAYOUT sidebar + content on desktop; stacked with a top menu under 900px */
+   LAYOUT sidebar + content on desktop; hamburger + nav drawer under 1024px */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -48,5 +48,6 @@ body{background:var(--canvas);color:var(--ink);overflow-x:clip}
 .tnum{font-variant-numeric:tabular-nums}
 body{font-optical-sizing:auto}
 .font-display{letter-spacing:-0.02em}
-@media (prefers-reduced-motion:no-preference){.screen{animation:in .18s ease-out}}
+@media (prefers-reduced-motion:no-preference){.screen{animation:in .18s ease-out}.drawer[open]{animation:drawer-in .2s ease-out}}
+@keyframes drawer-in{from{transform:translateX(-100%)}to{transform:none}}
 @keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}

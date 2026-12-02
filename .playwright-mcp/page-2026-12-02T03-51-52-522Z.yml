@@ -1,0 +1,134 @@
+- generic [ref=f6e1]:
+  - generic [ref=f6e4]:
+    - generic [ref=f6e5]:
+      - button "Open menu" [ref=f6e6] [cursor=pointer]
+      - generic [ref=f6e9]:
+        - img "Miaki" [ref=f6e10]
+        - generic [ref=f6e11]: console
+    - generic [ref=f6e12]:
+      - paragraph [ref=f6e13]: Miaki console / Law firms
+      - search [ref=f6e14]:
+        - generic [ref=f6e15]:
+          - generic [ref=f6e16]: Search firms and tickets
+          - searchbox "Search firms and tickets" [ref=f6e20]
+      - link "Console notifications, 2 unread" [ref=f6e21] [cursor=pointer]:
+        - /url: "#vendor-support"
+    - main [ref=f6e25]:
+      - generic [ref=f6e26]:
+        - generic [ref=f6e27]: Prototype views outside the firm workspace
+        - link "Firm workspace" [ref=f6e28] [cursor=pointer]:
+          - /url: "#dashboard"
+        - link "Client portal" [ref=f6e31] [cursor=pointer]:
+          - /url: "#portal"
+        - link "Miaki console" [ref=f6e34] [cursor=pointer]:
+          - /url: "#platform"
+      - generic [ref=f6e37]:
+        - generic [ref=f6e38]:
+          - heading "Law firms" [active] [level=1] [ref=f6e39]
+          - paragraph [ref=f6e40]: Every firm has its own portal, data, users and branding. You manage the account, not its contents.
+        - generic [ref=f6e41]:
+          - button "Export list" [ref=f6e42] [cursor=pointer]
+          - link "Onboard a firm" [ref=f6e45] [cursor=pointer]:
+            - /url: "#vendor-onboard"
+      - generic [ref=f6e48]:
+        - generic [ref=f6e50]:
+          - button "All · 5" [pressed] [ref=f6e51] [cursor=pointer]
+          - button "Live · 2" [ref=f6e52] [cursor=pointer]
+          - button "Onboarding · 1" [ref=f6e53] [cursor=pointer]
+          - button "Trial · 1" [ref=f6e54] [cursor=pointer]
+          - button "Past due · 1" [ref=f6e55] [cursor=pointer]
+          - button "Suspended · 0" [ref=f6e56] [cursor=pointer]
+          - button "Closed" [ref=f6e57] [cursor=pointer]
+        - generic [ref=f6e58]:
+          - generic [ref=f6e59]:
+            - generic [ref=f6e60]: Plan
+            - combobox "Plan" [ref=f6e61] [cursor=pointer]:
+              - option "Any plan" [selected]
+              - option "Core"
+              - option "Professional"
+              - option "Enterprise"
+          - generic [ref=f6e62]:
+            - generic [ref=f6e63]: Account owner
+            - combobox "Account owner" [ref=f6e64] [cursor=pointer]:
+              - option "Any owner" [selected]
+              - option "Farhana Urmi"
+              - option "Imran Hossain"
+      - table [ref=f6e67]:
+        - rowgroup [ref=f6e68]:
+          - row [ref=f6e69]:
+            - columnheader "Firm and portal address" [ref=f6e70]
+            - columnheader "Status" [ref=f6e71]
+            - columnheader "Plan" [ref=f6e72]
+            - columnheader "Staff seats" [ref=f6e73]
+            - columnheader "Storage" [ref=f6e74]
+            - columnheader "Data region" [ref=f6e75]
+            - columnheader "Customer since" [ref=f6e76]
+            - columnheader "Account owner" [ref=f6e77]
+        - rowgroup [ref=f6e78]:
+          - row [ref=f6e79]:
+            - cell [ref=f6e80]:
+              - link "SN&A Legal sna.legalops.example" [ref=f6e81] [cursor=pointer]:
+                - /url: "#vendor-firm"
+                - generic [ref=f6e82]: SN&A Legal
+                - generic [ref=f6e83]: sna.legalops.example
+            - cell "Live" [ref=f6e84]
+            - cell "Enterprise" [ref=f6e87]
+            - cell "48 / 60" [ref=f6e88]
+            - cell "182 GB" [ref=f6e89]
+            - cell "Bangladesh" [ref=f6e90]
+            - cell "Mar 2026" [ref=f6e91]
+            - cell "Farhana Urmi" [ref=f6e92]
+          - row [ref=f6e93]:
+            - cell [ref=f6e94]:
+              - link "Rahman & Partners rahman.legalops.example" [ref=f6e95] [cursor=pointer]:
+                - /url: "#vendor-firm"
+                - generic [ref=f6e96]: Rahman & Partners
+                - generic [ref=f6e97]: rahman.legalops.example
+            - cell "Live" [ref=f6e98]
+            - cell "Professional" [ref=f6e101]
+            - cell "31 / 35" [ref=f6e102]
+            - cell "64 GB" [ref=f6e103]
+            - cell "Bangladesh" [ref=f6e104]
+            - cell "Jun 2026" [ref=f6e105]
+            - cell "Imran Hossain" [ref=f6e106]
+          - row [ref=f6e107]:
+            - cell [ref=f6e108]:
+              - link "Chowdhury Law Chambers chowdhury.legalops.example" [ref=f6e109] [cursor=pointer]:
+                - /url: "#vendor-firm"
+                - generic [ref=f6e110]: Chowdhury Law Chambers
+                - generic [ref=f6e111]: chowdhury.legalops.example
+            - cell "Onboarding" [ref=f6e112]
+            - cell "Core" [ref=f6e115]
+            - cell "6 / 15" [ref=f6e116]
+            - cell "1 GB" [ref=f6e117]
+            - cell "Bangladesh" [ref=f6e118]
+            - cell "Nov 2026" [ref=f6e119]
+            - cell "Imran Hossain" [ref=f6e120]
+          - row [ref=f6e121]:
+            - cell [ref=f6e122]:
+              - link "Dhaka Corporate Counsel dcc.legalops.example" [ref=f6e123] [cursor=pointer]:
+                - /url: "#vendor-firm"
+                - generic [ref=f6e124]: Dhaka Corporate Counsel
+                - generic [ref=f6e125]: dcc.legalops.example
+            - cell "Trial" [ref=f6e126]
+            - cell "Professional" [ref=f6e129]
+            - cell "12 / 20" [ref=f6e130]
+            - cell "4 GB" [ref=f6e131]
+            - cell "Singapore" [ref=f6e132]
+            - cell "Nov 2026" [ref=f6e133]
+            - cell "Farhana Urmi" [ref=f6e134]
+          - row [ref=f6e135]:
+            - cell [ref=f6e136]:
+              - link "Karim Associates karim.legalops.example" [ref=f6e137] [cursor=pointer]:
+                - /url: "#vendor-firm"
+                - generic [ref=f6e138]: Karim Associates
+                - generic [ref=f6e139]: karim.legalops.example
+            - cell "Past due" [ref=f6e140]
+            - cell "Core" [ref=f6e143]
+            - cell "9 / 10" [ref=f6e144]
+            - cell "22 GB" [ref=f6e145]
+            - cell "Bangladesh" [ref=f6e146]
+            - cell "Jan 2026" [ref=f6e147]
+            - cell "Imran Hossain" [ref=f6e148]
+      - paragraph [ref=f6e149]: Seats and storage are billing totals. Matter, client and document counts are deliberately not available to Miaki.
+  - button "All screens" [ref=f6e150] [cursor=pointer]

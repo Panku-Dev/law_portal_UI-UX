@@ -8,6 +8,17 @@ def ok(label, toast, go=None, icon='check', v='primary'):
 def g2(*fs):
     return '<div class="grid gap-4 sm:grid-cols-2">' + ''.join(fs) + '</div>'
 
+def practice_form(p, name='', types=(), mand=(), edit=False):
+    """Practice area form: same three parts as the Matter setup table (name, matter types, mandatory fields)."""
+    st = field('Status','',kind='select',opts=['Active','Archived'],id_=f'{p}-st',
+               hint='Archived areas stay on existing matters but cannot be chosen for new ones. Nothing is deleted.') if edit else ''
+    return (field('Practice area name *', name, ph='e.g. Intellectual property', id_=f'{p}-n') +
+            checks('Matter types *', MATTER_TYPE_LIB, types, f'{p}-t', hint='Staff choose one of these in New intake when the request is in this practice area.') +
+            '<div class="flex flex-col sm:flex-row sm:items-end gap-2"><div class="flex-1">' + field('Add a new matter type', ph='e.g. Arbitration', id_=f'{p}-nt') + '</div>' +
+            btn('Add type', 'secondary', 'md', 'plus', toast='Matter type added to the list') + '</div>' +
+            checks('Mandatory fields', MANDATORY_FIELDS, mand, f'{p}-m', locked=ALWAYS_MANDATORY,
+                   hint='Required before an intake in this practice area can become a matter. Client, title and status are always required.') + st)
+
 PEOPLE = ['Nusrat Jahan','Rafiq Hasan','Tanvir Ahmed','Mehnaz Karim','Arif Chowdhury','Farid Hossain','Farhana Akter']
 
 def all_dialogs():
@@ -273,7 +284,7 @@ def all_dialogs():
     # ---- settings / users
     add('dlg-invite', 'Invite user', '<p class="text-xs font-bold uppercase tracking-wider text-muted">Person</p>' +
         g2(field('Full name *','',ph='e.g. Shirin Akter',id_='iv-n'), field('Work email *','',ph='name@yourfirm.example',id_='iv-e'),
-           field('Designation *','',ph='e.g. Associate',id_='iv-d'), field('Practice area *','',kind='select',opts=['Corporate','Banking','Employment','Regulatory','Commercial','Litigation support'],id_='iv-pa'),
+           field('Designation *','',ph='e.g. Associate',id_='iv-d'), field('Practice area *','',kind='select',opts=PRACTICE_NAMES,id_='iv-pa'),
            field('Seniority','',kind='select',opts=['Associate','Senior Associate','Counsel','Senior Counsel','Partner','Researcher','Staff (non-lawyer)'],id_='iv-sn'), field('Start date *','',ph='DD MMM YYYY',id_='iv-sd')) +
         '<p class="mt-2 text-xs font-bold uppercase tracking-wider text-muted">Access</p>' +
         g2(field('Role *','',kind='select',opts=['Associate / Researcher','Lead Counsel','Relationship Partner','Legal Operations','Compliance Officer','Finance viewer','Management (needs approval)','System admin (needs approval)'],id_='iv-r'),
@@ -290,6 +301,11 @@ def all_dialogs():
         ('edit','Change role or scope','Role change sent for approval'),('key','Reset MFA','MFA reset · user must enrol again'),('lock','Deactivate','User deactivated · matters stay assigned until reassigned')]) + '</ul>')
     add('dlg-roles', 'Edit role permissions', '<p class="text-sm text-muted">Privileged role changes need a second administrator’s approval.</p>' + field('Role','',kind='select',opts=['Associate','Lead Counsel','Legal Operations'],id_='rl-r') +
         field('AI permission','',kind='select',opts=['Draft','Approve','None'],id_='rl-ai'), ok('Submit for approval','Role change submitted for approval'))
+    add('dlg-pa-new', 'Add practice area', practice_form('pan'), ok('Add practice area', 'Practice area added · new configuration version'),
+        sub='Choose its matter types and the fields a matter needs before it can be created.', wide=True)
+    for s, a, t, m in PRACTICE_AREAS:
+        add(f'dlg-pa-{s}', f'Edit practice area: {a}', practice_form(f'pa{s[:3]}', a, t, m, edit=True), ok('Save changes', f'{a} updated · new configuration version'),
+            sub='Changes apply to new intakes. Existing matters keep their values; every change is versioned and audited.', wide=True)
     add('dlg-config', 'Edit configuration', field('Name','',id_='cf-n') + field('Details','',kind='textarea',id_='cf-d') + '<p class="text-xs text-muted">Configuration changes are versioned and audited.</p>', ok('Save','Configuration saved · new version created'))
     add('dlg-access', 'Request access', field('Why do you need access? *','',kind='textarea',id_='ac-r') + '<p class="text-xs text-muted">The matter lead or an administrator decides. You will not see the record’s details until access is granted.</p>', ok('Send request','Access request sent'))
     add('dlg-backup', 'Use a backup code', field('Backup code','',ph='XXXX-XXXX',id_='bk-c'), ok('Verify','Signed in with a backup code · 7 left','#dashboard'))

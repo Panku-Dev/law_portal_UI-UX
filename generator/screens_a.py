@@ -109,7 +109,7 @@ def dashboard():
     return shell('dashboard', 'Dashboard', 'Dashboard', body)
 
 def matters():
-    fl = filt('Practice area',['Practice: All','Corporate','Banking','Commercial','Employment','Property','Regulatory','Tax']) + filt('Lead lawyer',['Lead: Anyone','N. Jahan','R. Hasan','T. Ahmed','M. Karim','F. Akter','Unassigned']) + \
+    fl = filt('Practice area',['Practice: All']+PRACTICE_NAMES) + filt('Lead lawyer',['Lead: Anyone','N. Jahan','R. Hasan','T. Ahmed','M. Karim','F. Akter','Unassigned']) + \
          filt('Client',['Client: All','Meghna Agro Industries','Padma Textiles Ltd.','Karnaphuli Shipping']) + filt('Priority',['Priority: Any','High','Medium','Low']) + filt('Next date',['Next date: Any','Next 7 days','Next 30 days','Overdue'])
     pr = {'High':'bad','Medium':'warn','Low':'neutral'}
     data = [('Shareholder dispute — share transfer','MTR-2026-0142 · Litigation','Meghna Agro Industries','Corporate','Preparation','info','High','NJ','N. Jahan','08 Dec',68),
@@ -126,10 +126,10 @@ def matters():
     tbl = (f'<section class="bg-surface border border-line rounded-lg p-4">' +
            table([('Matter',''),('Client',''),('Practice',''),('Stage',''),('Priority',''),('Lead',''),('Next date',''),('Readiness','')], rows, '1080px') +
            f'<div class="flex flex-wrap items-center gap-2 pt-4"><p class="flex-1 text-[13px] text-muted">Showing 1–8 of 128 matters</p>{btn("Previous","secondary","sm","chev-l",attrs='disabled aria-disabled="true"',extra="opacity-50 cursor-not-allowed")}{btn("Next","secondary","sm","chev-r",toast="Page 2 of 16")}</div></section>')
-    body = (page_head('Matters','128 active, 358 closed and archived. Every active matter has one accountable owner.', btn('Export','secondary','md','download',dialog='dlg-export')+btn('New matter','primary','md','plus','#intake-start')) +
+    body = (page_head('Matters','128 active, 358 closed and archived. Every active matter has one accountable owner.', layout_toggle(MATTER_LAYOUTS,'List','Matter layout')+btn('Export','secondary','md','download',dialog='dlg-export')+btn('New matter','primary','md','plus','#intake-start')) +
             pills(['All · 128','Active · 74','Awaiting client · 17','Hearing scheduled · 14','On hold · 6','Closed and archived']) +
             f'<div class="flex flex-wrap items-center gap-2"><div class="w-full sm:w-72">{field("Search matters","",ph="Matter, client or ID",icon="search",id_="q-matters")}</div><div class="flex flex-wrap gap-2 sm:mt-5">{fl}</div>'
-            f'<div class="flex gap-2 sm:ml-auto sm:mt-5">{btn("Save view","ghost","sm","plus",dialog="dlg-saveview")}{btn("Board view","secondary","sm","grid","#matters-board")}</div></div>' + tbl)
+            f'<div class="flex gap-2 sm:ml-auto sm:mt-5">{btn("Save view","ghost","sm","plus",dialog="dlg-saveview")}</div></div>' + tbl)
     return shell('matters', 'Matters', 'Matters', body)
 
 MATTER_TABS = [('Overview','#matter'),('Tasks · 12','#matter-tasks'),('Documents & evidence · 18','#matter-docs'),('Hearings · 3','#matter-hearings'),('AI assessment','#ai'),

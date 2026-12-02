@@ -220,6 +220,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('mousedown', e => { if (e.target.closest('[data-rt]')) e.preventDefault(); });
 document.addEventListener('click', e => {
   if (e.target.closest('[data-theme-toggle]')) { setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'); return; }
+  if (e.target.matches('dialog[data-drawer]')) { e.target.close(); return; }  // backdrop click closes the nav drawer
   const tab = e.target.closest('[role=tab]'); if (tab) { selectTab(tab); return; }
   const el = e.target.closest('[data-close],[data-dialog],[data-toast],[data-go]');
   if (el && !el.matches('input')) {

@@ -18,13 +18,11 @@ VNAV = [('', [('home','Overview','platform')]),
 COUNT = {'vendor-support': '9', 'vendor-chat': '2', 'vendor-approvals': '4'}
 
 def vshell(sid, active, crumb, content):
-    def link(i, l, t, mobile=False):
+    def link(i, l, t):
         on = t == active
         c = COUNT.get(t)
-        cnt = f'<span class="ml-auto text-xs font-bold tnum px-1.5 rounded-full bg-white/10">{c}<span class="sr-only"> open</span></span>' if c and not mobile else ''
+        cnt = f'<span class="ml-auto text-xs font-bold tnum px-1.5 rounded-full bg-white/10">{c}<span class="sr-only"> open</span></span>' if c else ''
         cls = 'bg-side-active text-side-active-ink font-bold' if on else 'text-side-ink hover:bg-white/5 font-medium'
-        if mobile:
-            return f'<a href="#{t}" class="px-3 h-10 inline-flex items-center rounded-md text-sm whitespace-nowrap {cls}" {"aria-current=page" if on else ""}>{l}</a>'
         return f'<a href="#{t}" class="flex items-center gap-3 h-10 px-3 rounded-md text-sm {cls}" {"aria-current=page" if on else ""}>{ic(i)}<span>{l}</span>{cnt}</a>'
     groups = ''.join((f'<div><p class="px-3 mb-1 text-xs font-bold uppercase tracking-wider text-side-muted">{g}</p>' if g else '<div>') +
                      '<div class="flex flex-col gap-0.5">' + ''.join(link(i, l, t) for i, l, t in items) + '</div></div>' for g, items in VNAV)
@@ -32,9 +30,8 @@ def vshell(sid, active, crumb, content):
             f'<div class="px-1 flex flex-col gap-1">{miaki_logo()}<span class="text-xs text-side-muted">Legal Ops platform console</span></div>'
             f'<nav aria-label="Console" class="flex flex-col gap-5">{groups}</nav>'
             f'<p class="mt-auto px-3 text-xs text-side-muted flex gap-2">{ic("lock","w-4 h-4")}<span>No access to firm or client data by design.</span></p></aside>')
-    mob = ''.join(link(i, l, t, True) for g, items in VNAV for i, l, t in items)
-    mobile = (f'<div class="lg:hidden bg-side border-b border-side-line"><div class="px-4 py-3 flex items-center gap-2">{miaki_logo("w-[103px] h-8")}<span class="text-xs text-side-muted">console</span></div>'
-              f'<nav aria-label="Console" class="scroll px-3 pb-3"><div class="flex gap-1">{mob}</div></nav></div>')
+    mobile = nav_drawer(f'nav-{sid}', f'<span class="flex items-center gap-2">{miaki_logo("w-[103px] h-8")}<span class="text-xs text-side-muted">console</span></span>',
+                        drawer_links(groups), f'<p class="px-3 text-xs text-side-muted flex gap-2">{ic("lock","w-4 h-4")}<span>No access to firm or client data by design.</span></p>', 'Console')
     top = (f'<header class="flex flex-wrap items-center gap-3 md:gap-4 px-4 md:px-8 py-4 border-b border-line bg-canvas"><p class="text-sm text-muted flex-1 min-w-[140px]">{crumb}</p>'
            '<form role="search" data-search-vendor class="relative w-full sm:w-72 order-last sm:order-none" onsubmit="return false"><label><span class="sr-only">Search firms and tickets</span>'
            f'<span class="absolute left-3 top-1/2 -translate-y-1/2 text-muted">{ic("search","w-4 h-4")}</span><input type="search" placeholder="Search firms, tickets, invoices…" class="h-10 w-full rounded-md bg-surface border border-line pl-9 pr-3 text-sm text-ink placeholder:text-muted"></label></form>'

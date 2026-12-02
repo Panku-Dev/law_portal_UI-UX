@@ -7,8 +7,6 @@ IN_CRUMB = '<a href="#intake-queue" class="hover:text-ink hover:underline">Intak
 
 # ---------------- Intake journey ----------------
 SRC_TONE = {'WhatsApp screenshot':'ok','Pasted email':'info','Client portal':'accent','Voice note':'ai','Manual':'neutral','Document upload':'neutral'}
-NO_LINK = ('There is no connection to WhatsApp or any mailbox. Staff upload screenshots or paste the email; '
-           'the screenshot or pasted text is kept unchanged as the original source.')
 
 def intake_queue():
     k = '<div class="grid gap-4 grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">' + ''.join(kpi(*x, href='#intake-queue') for x in [
@@ -27,7 +25,7 @@ def intake_queue():
            + table([('Request',''),('Source',''),('Client match',''),('Status',''),('Captured by',''),('Age','')], rows, '960px') + '</section>')
     body = (page_head('Intake', 'Every new request waits here until it becomes a matter or is rejected with a reason. Nothing is merged automatically.',
                       btn('New intake','primary','md','plus','#intake-start'))
-            + k + note(NO_LINK, 'info', 'link') + pills(['Open · 14','AI review · 4','Needs client · 2','Ready to create · 3','Converted','Rejected']) + tbl)
+            + k + pills(['Open · 14','AI review · 4','Needs client · 2','Ready to create · 3','Converted','Rejected']) + tbl)
     return shell('intake-queue', 'Intake', 'Intake &nbsp;/&nbsp; Queue', body)
 
 def filerow(icon, name, meta, status, tone, removable=True):
@@ -36,7 +34,7 @@ def filerow(icon, name, meta, status, tone, removable=True):
             f'<span class="block text-xs text-muted">{E(meta)}</span></span>{badge(status,tone) if status else ""}{rm}</li>')
 
 SOURCES = ['WhatsApp','Email','Phone call','Meeting','Letter or courier','Walk-in','Other']
-MATTER_TYPES = ['Litigation','Advisory','Compliance','Transaction']   # firm list from Settings → Matter setup
+# MATTER_TYPES, PRACTICE_NAMES and areas_for() come from kit (Settings → Matter setup)
 REQ_SAMPLE = ('<p>Client wrote on WhatsApp (12 Oct, 10:58):</p>'
               '<p>Our company shares were transferred to Mr. Hasan <b>without proper board approval</b>. Only two directors signed while the managing director was abroad.</p>'
               '<ul><li>They have the share transfer deed and the Articles</li><li>A hearing notice may come soon</li><li>They want urgent advice</li></ul>')
@@ -51,7 +49,7 @@ def intake_start():
     clients = '<datalist id="is-clients">' + ''.join(f'<option value="{c}">' for c in ['Meghna Agro Industries Ltd.','Rahim Agro Ltd.','Padma Textiles Ltd.','Karnaphuli Shipping Ltd.']) + '</datalist>'
     client = field('Client name *','Meghna Agro Industries Ltd.',icon='search',id_='is-client',hint='Pick an existing client or type a new name.').replace('<input ', '<input list="is-clients" autocomplete="off" ', 1) + clients
     src = field('Source type *','',kind='select',opts=SOURCES,id_='is-source')
-    mtype = field('Matter type *','',kind='select',opts=MATTER_TYPES,id_='is-type',hint='From your firm’s matter types.')
+    mtype = field('Matter type *','',kind='select',opts=MATTER_TYPES,id_='is-type',hint='The firm’s matter types from Settings → Matter setup.')
     req = richtext('Request *', 'is-request', REQ_SAMPLE, 'Type the request, or paste the WhatsApp chat or email text.', 'What does the client need?')
     left = card('Request', f'<div class="flex flex-col gap-5">{client}<div class="grid gap-4 sm:grid-cols-2">{src}{mtype}</div>{req}</div>')
     files = [('image','Chat screenshot 1.png','640 KB · WhatsApp'),('image','Chat screenshot 2.png','588 KB · WhatsApp'),('file','Share transfer deed.pdf','1.2 MB · scanned'),('file','Memorandum & Articles.pdf','3.4 MB')]
@@ -181,15 +179,15 @@ def intake_ai(kind):
                  + ai_checklist('Issues', issues, sid, 'iss', 'Add issue') + ai_checklist('Laws that may apply', laws, sid, 'law', 'Add law') +
                  f'<p class="mt-4 text-xs text-muted">Everything is ticked by default. Untick what does not apply; only ticked items go into the matter draft. This is not legal advice until a lawyer approves the assessment.</p>')
     lab = lambda f, lvl: f.replace('</label>', ' ' + conf(lvl) + '</label>', 1)
-    v = (dict(client='Meghna Agro Industries Ltd. (CL-0412) · 92% match', title='Shareholder dispute — share transfer validity', types=['Litigation','Advisory','Compliance','Transaction'], prac=['Corporate','Banking','Employment','Property'],
+    v = (dict(client='Meghna Agro Industries Ltd. (CL-0412) · 92% match', title='Shareholder dispute — share transfer validity', types=put_first('Litigation', MATTER_TYPES), prac=areas_for('Litigation', 'Corporate'),
               urg=['High','Normal','Low'], forum='High Court Division, Company Bench', opp='Mr. Hasan (transferee)', date='Hearing notice expected') if wa else
-         dict(client='Rahim Agro Ltd. (CL-0177) · 88% match', title='Recovery of unpaid invoices — Sonali Traders', types=['Advisory','Litigation','Compliance','Transaction'], prac=['Commercial','Banking','Corporate'],
+         dict(client='Rahim Agro Ltd. (CL-0177) · 88% match', title='Recovery of unpaid invoices — Sonali Traders', types=put_first('Advisory', MATTER_TYPES), prac=areas_for('Advisory', 'Commercial'),
               urg=['Normal','High','Low'], forum='Not yet — pre-litigation notice', opp='Sonali Traders (distributor)', date='Notice to be sent'))
     details = card('AI-extracted fields', (
         '<div class="flex flex-col gap-4">' + lab(field('Client','',kind='select',opts=[v['client'],'Create a new client'],ai=True,id_=f'{sid}-client'),'High') +
         field('Matter title', v['title'], id_=f'{sid}-title') +
         '<div class="grid gap-4 sm:grid-cols-2">' + field('Matter type *','',kind='select',opts=v['types'],id_=f'{sid}-type',hint='Chosen in step 1. Change it here if needed.') +
-        lab(field('Practice area','',kind='select',opts=v['prac'],ai=True,id_=f'{sid}-prac'),'High') +
+        lab(field('Practice area','',kind='select',opts=v['prac'],ai=True,id_=f'{sid}-prac',hint=f'Only areas that offer {v["types"][0]} (Settings → Matter setup).'),'High') +
         lab(field('Urgency','',kind='select',opts=v['urg'],ai=True,id_=f'{sid}-urg'),'Medium') +
         lab(field('Court or forum', v['forum'], id_=f'{sid}-forum', ai=True),'Medium') +
         lab(field('Opposing party', v['opp'], id_=f'{sid}-opp', ai=True),'Medium') +
@@ -254,8 +252,8 @@ def intake_verify():
     det = card('Matter details', '<div class="flex flex-col gap-4">' +
                field('Matter title *','Shareholder dispute — share transfer validity',id_='iv-title') +
                '<div class="grid gap-4 sm:grid-cols-2">' + field('Client *','',kind='select',opts=['Meghna Agro Industries Ltd. (CL-0412)'],id_='iv-client') +
-               field('Matter type *','',kind='select',opts=['Litigation','Advisory','Compliance','Transaction'],id_='iv-type') +
-               field('Practice area *','',kind='select',opts=['Corporate','Banking','Employment','Property'],id_='iv-prac') +
+               field('Matter type *','',kind='select',opts=put_first('Litigation', MATTER_TYPES),id_='iv-type') +
+               field('Practice area *','',kind='select',opts=areas_for('Litigation', 'Corporate'),id_='iv-prac',hint='Areas that offer the chosen matter type.') +
                field('Priority *','',kind='select',opts=['High','Medium','Low'],id_='iv-prio') +
                field('Opposing party','Mr. Hasan (transferee)',id_='iv-opp') + field('Court or authority','High Court Division, Company Bench',id_='iv-forum') +
                field('Key date','',ph='DD MMM YYYY',id_='iv-date',hint='Add when the hearing notice arrives.') +
@@ -297,8 +295,9 @@ def matters_board():
                    ''.join(f'<a href="#matter" class="block p-3 rounded-md bg-raised border border-line hover:border-line-strong"><span class="block text-sm font-bold text-ink">{t}</span><span class="block text-xs text-muted">{cl}</span>'
                            f'<span class="mt-2 flex items-center gap-2">{avatar(a) if a else badge("Unassigned","bad")}{badge(p, pr[p], False)}</span></a>' for t, cl, a, p in it) + '</section>' for c, tn, it in cols)
     body = (page_head('Matters', 'Board view by stage. Moving a matter between stages asks for a reason and follows the firm’s allowed transitions.',
-                      btn('List view','secondary','md','menu','#matters') + btn('New matter','primary','md','plus','#intake-start')) +
-            f'<div class="flex flex-wrap gap-2">{filt("Group by",["Group by: Stage","Group by: Lead","Group by: Practice area"],"mb-group")}{filt("Lead lawyer",["Lead: Anyone","N. Jahan","R. Hasan"],"mb-lead")}</div>'
+                      layout_toggle(MATTER_LAYOUTS,'Board','Matter layout') + btn('New matter','primary','md','plus','#intake-start')) +
+            f'<div class="flex flex-wrap items-center gap-2">{filt("Group by",["Group by: Stage","Group by: Lead","Group by: Practice area"],"mb-group")}{filt("Lead lawyer",["Lead: Anyone","N. Jahan","R. Hasan"],"mb-lead")}'
+            f'<div class="sm:ml-auto">{btn("Save view","ghost","sm","plus",dialog="dlg-saveview")}</div></div>'
             f'<div class="scroll pb-2"><div class="flex gap-4" style="min-width:1440px">{html}</div></div>')
     return shell('matters-board', 'Matters', '<a href="#matters" class="hover:text-ink hover:underline">Matters</a> &nbsp;/&nbsp; Board', body)
 

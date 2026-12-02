@@ -1,0 +1,302 @@
+- generic [ref=f2e1]:
+  - generic [ref=f2e3]:
+    - complementary [ref=f2e4]:
+      - generic [ref=f2e9]:
+        - generic [ref=f2e10]: Your Firm
+        - generic [ref=f2e11]: Legal Operations Platform
+      - navigation "Main" [ref=f2e12]:
+        - generic [ref=f2e13]:
+          - paragraph [ref=f2e14]: Workspace
+          - generic [ref=f2e15]:
+            - link "Dashboard" [ref=f2e16] [cursor=pointer]:
+              - /url: "#dashboard"
+            - link "Intake" [ref=f2e20] [cursor=pointer]:
+              - /url: "#intake-queue"
+            - link "Matters" [ref=f2e24] [cursor=pointer]:
+              - /url: "#matters"
+            - link "Tasks" [ref=f2e28] [cursor=pointer]:
+              - /url: "#tasks"
+            - link "Clients" [ref=f2e32] [cursor=pointer]:
+              - /url: "#clients"
+            - link "Calendar" [ref=f2e36] [cursor=pointer]:
+              - /url: "#calendar"
+            - link "Documents" [ref=f2e40] [cursor=pointer]:
+              - /url: "#documents"
+        - generic [ref=f2e44]:
+          - paragraph [ref=f2e45]: Intelligence
+          - generic [ref=f2e46]:
+            - link "AI Assistant" [ref=f2e47] [cursor=pointer]:
+              - /url: "#ai-start"
+            - link "Knowledge" [ref=f2e51] [cursor=pointer]:
+              - /url: "#knowledge"
+        - generic [ref=f2e55]:
+          - paragraph [ref=f2e56]: Operations
+          - generic [ref=f2e57]:
+            - link "Compliance" [ref=f2e58] [cursor=pointer]:
+              - /url: "#compliance"
+            - link "Team & Capacity" [ref=f2e62] [cursor=pointer]:
+              - /url: "#team"
+            - link "Reports" [ref=f2e66] [cursor=pointer]:
+              - /url: "#reports"
+      - generic [ref=f2e70]:
+        - link "Settings" [ref=f2e71] [cursor=pointer]:
+          - /url: "#branding"
+        - link "Help & Support" [ref=f2e75] [cursor=pointer]:
+          - /url: "#help"
+    - generic [ref=f2e79]:
+      - generic [ref=f2e80]:
+        - paragraph [ref=f2e81]: Matters
+        - search [ref=f2e82]:
+          - generic [ref=f2e83]:
+            - generic [ref=f2e84]: Search clients, matters, documents
+            - searchbox "Search clients, matters, documents" [ref=f2e88]
+          - generic [aria-hidden] [ref=f2e89]: ⌘K
+        - link "Notifications, 3 unread" [ref=f2e90] [cursor=pointer]:
+          - /url: "#notifications"
+        - link "New intake" [ref=f2e94] [cursor=pointer]:
+          - /url: "#intake-start"
+        - 'button "Account menu: Rahman Kabir" [ref=f2e97] [cursor=pointer]':
+          - generic [ref=f2e98]:
+            - generic [aria-hidden] [ref=f2e99]: RK
+            - generic [ref=f2e100]:
+              - generic [ref=f2e101]: Rahman Kabir
+              - generic [ref=f2e102]: Managing Partner
+      - main [ref=f2e103]:
+        - generic [ref=f2e104]:
+          - generic [ref=f2e105]:
+            - heading "Matters" [active] [level=1] [ref=f2e106]
+            - paragraph [ref=f2e107]: 128 active, 358 closed and archived. Every active matter has one accountable owner.
+          - generic [ref=f2e108]:
+            - navigation "Matter layout" [ref=f2e109]:
+              - link "List" [ref=f2e110] [cursor=pointer]:
+                - /url: "#matters"
+              - link "Board" [ref=f2e113] [cursor=pointer]:
+                - /url: "#matters-board"
+            - button "Export" [ref=f2e116] [cursor=pointer]
+            - link "New matter" [ref=f2e119] [cursor=pointer]:
+              - /url: "#intake-start"
+        - generic [ref=f2e123]:
+          - button "All · 128" [pressed] [ref=f2e124] [cursor=pointer]
+          - button "Active · 74" [ref=f2e125] [cursor=pointer]
+          - button "Awaiting client · 17" [ref=f2e126] [cursor=pointer]
+          - button "Hearing scheduled · 14" [ref=f2e127] [cursor=pointer]
+          - button "On hold · 6" [ref=f2e128] [cursor=pointer]
+          - button "Closed and archived" [ref=f2e129] [cursor=pointer]
+        - generic [ref=f2e130]:
+          - generic [ref=f2e132]:
+            - generic [ref=f2e133]: Search matters
+            - textbox "Search matters" [ref=f2e138]:
+              - /placeholder: Matter, client or ID
+          - generic [ref=f2e139]:
+            - generic [ref=f2e140]:
+              - generic [ref=f2e141]: Practice area
+              - combobox "Practice area" [ref=f2e142] [cursor=pointer]:
+                - 'option "Practice: All" [selected]'
+                - option "Corporate"
+                - option "Banking"
+                - option "Commercial"
+                - option "Employment"
+                - option "Property"
+                - option "Regulatory"
+                - option "Tax"
+            - generic [ref=f2e143]:
+              - generic [ref=f2e144]: Lead lawyer
+              - combobox "Lead lawyer" [ref=f2e145] [cursor=pointer]:
+                - 'option "Lead: Anyone" [selected]'
+                - option "N. Jahan"
+                - option "R. Hasan"
+                - option "T. Ahmed"
+                - option "M. Karim"
+                - option "F. Akter"
+                - option "Unassigned"
+            - generic [ref=f2e146]:
+              - generic [ref=f2e147]: Client
+              - combobox "Client" [ref=f2e148] [cursor=pointer]:
+                - 'option "Client: All" [selected]'
+                - option "Meghna Agro Industries"
+                - option "Padma Textiles Ltd."
+                - option "Karnaphuli Shipping"
+            - generic [ref=f2e149]:
+              - generic [ref=f2e150]: Priority
+              - combobox "Priority" [ref=f2e151] [cursor=pointer]:
+                - 'option "Priority: Any" [selected]'
+                - option "High"
+                - option "Medium"
+                - option "Low"
+            - generic [ref=f2e152]:
+              - generic [ref=f2e153]: Next date
+              - combobox "Next date" [ref=f2e154] [cursor=pointer]:
+                - 'option "Next date: Any" [selected]'
+                - option "Next 7 days"
+                - option "Next 30 days"
+                - option "Overdue"
+          - button "Save view" [ref=f2e156] [cursor=pointer]
+        - generic [ref=f2e159]:
+          - table [ref=f2e161]:
+            - rowgroup [ref=f2e162]:
+              - row [ref=f2e163]:
+                - columnheader "Matter" [ref=f2e164]
+                - columnheader "Client" [ref=f2e165]
+                - columnheader "Practice" [ref=f2e166]
+                - columnheader "Stage" [ref=f2e167]
+                - columnheader "Priority" [ref=f2e168]
+                - columnheader "Lead" [ref=f2e169]
+                - columnheader "Next date" [ref=f2e170]
+                - columnheader "Readiness" [ref=f2e171]
+            - rowgroup [ref=f2e172]:
+              - row [ref=f2e173]:
+                - cell [ref=f2e174]:
+                  - link "Shareholder dispute — share transfer MTR-2026-0142 · Litigation" [ref=f2e175] [cursor=pointer]:
+                    - /url: "#matter"
+                    - generic [ref=f2e176]: Shareholder dispute — share transfer
+                    - generic [ref=f2e177]: MTR-2026-0142 · Litigation
+                - cell "Meghna Agro Industries" [ref=f2e178]
+                - cell "Corporate" [ref=f2e179]
+                - cell "Preparation" [ref=f2e180]
+                - cell "High" [ref=f2e183]
+                - cell "N. Jahan" [ref=f2e186]:
+                  - generic [ref=f2e187]:
+                    - generic [aria-hidden] [ref=f2e188]: NJ
+                    - generic [ref=f2e189]: N. Jahan
+                - cell "08 Dec" [ref=f2e191]
+                - cell "68 68%" [ref=f2e192]:
+                  - generic [ref=f2e193]:
+                    - meter "Readiness" [ref=f2e194]
+                    - generic [ref=f2e196]: 68%
+              - row [ref=f2e197]:
+                - cell [ref=f2e198]:
+                  - link "Loan recovery suit MTR-2026-0157 · Litigation" [ref=f2e199] [cursor=pointer]:
+                    - /url: "#matter"
+                    - generic [ref=f2e200]: Loan recovery suit
+                    - generic [ref=f2e201]: MTR-2026-0157 · Litigation
+                - cell "Padma Textiles Ltd." [ref=f2e202]
+                - cell "Banking" [ref=f2e203]
+                - cell "Awaiting client" [ref=f2e204]
+                - cell "High" [ref=f2e207]
+                - cell "R. Hasan" [ref=f2e210]:
+                  - generic [ref=f2e211]:
+                    - generic [aria-hidden] [ref=f2e212]: RH
+                    - generic [ref=f2e213]: R. Hasan
+                - cell "02 Dec" [ref=f2e215]
+                - cell "42 42%" [ref=f2e216]:
+                  - generic [ref=f2e217]:
+                    - meter "Readiness" [ref=f2e218]
+                    - generic [ref=f2e220]: 42%
+              - row [ref=f2e221]:
+                - cell [ref=f2e222]:
+                  - link "Joint venture agreement review MTR-2026-0131 · Advisory" [ref=f2e223] [cursor=pointer]:
+                    - /url: "#matter"
+                    - generic [ref=f2e224]: Joint venture agreement review
+                    - generic [ref=f2e225]: MTR-2026-0131 · Advisory
+                - cell "Karnaphuli Shipping" [ref=f2e226]
+                - cell "Commercial" [ref=f2e227]
+                - cell "Active" [ref=f2e228]
+                - cell "Medium" [ref=f2e231]
+                - cell "T. Ahmed" [ref=f2e234]:
+                  - generic [ref=f2e235]:
+                    - generic [aria-hidden] [ref=f2e236]: TA
+                    - generic [ref=f2e237]: T. Ahmed
+                - cell "04 Dec" [ref=f2e239]
+                - cell "81 81%" [ref=f2e240]:
+                  - generic [ref=f2e241]:
+                    - meter "Readiness" [ref=f2e242]
+                    - generic [ref=f2e244]: 81%
+              - row [ref=f2e245]:
+                - cell [ref=f2e246]:
+                  - link "Employment termination claim MTR-2026-0163 · Litigation" [ref=f2e247] [cursor=pointer]:
+                    - /url: "#matter"
+                    - generic [ref=f2e248]: Employment termination claim
+                    - generic [ref=f2e249]: MTR-2026-0163 · Litigation
+                - cell "Rupsha Foods PLC" [ref=f2e250]
+                - cell "Employment" [ref=f2e251]
+                - cell "Assessment" [ref=f2e252]
+                - cell "High" [ref=f2e255]
+                - cell [ref=f2e258]:
+                  - link "Assign lead" [ref=f2e259] [cursor=pointer]:
+                    - /url: "#team-assign"
+                - cell "01 Dec" [ref=f2e262]
+                - cell "25 25%" [ref=f2e263]:
+                  - generic [ref=f2e264]:
+                    - meter "Readiness" [ref=f2e265]
+                    - generic [ref=f2e267]: 25%
+              - row [ref=f2e268]:
+                - cell [ref=f2e269]:
+                  - link "Land title rectification MTR-2026-0118 · Litigation" [ref=f2e270] [cursor=pointer]:
+                    - /url: "#matter"
+                    - generic [ref=f2e271]: Land title rectification
+                    - generic [ref=f2e272]: MTR-2026-0118 · Litigation
+                - cell "Jamuna Holdings" [ref=f2e273]
+                - cell "Property" [ref=f2e274]
+                - cell "Hearing scheduled" [ref=f2e275]
+                - cell "Medium" [ref=f2e278]
+                - cell "N. Jahan" [ref=f2e281]:
+                  - generic [ref=f2e282]:
+                    - generic [aria-hidden] [ref=f2e283]: NJ
+                    - generic [ref=f2e284]: N. Jahan
+                - cell "03 Dec" [ref=f2e286]
+                - cell "74 74%" [ref=f2e287]:
+                  - generic [ref=f2e288]:
+                    - meter "Readiness" [ref=f2e289]
+                    - generic [ref=f2e291]: 74%
+              - row [ref=f2e292]:
+                - cell [ref=f2e293]:
+                  - link "Trade licence and RJSC compliance MTR-2026-0109 · Compliance" [ref=f2e294] [cursor=pointer]:
+                    - /url: "#matter"
+                    - generic [ref=f2e295]: Trade licence and RJSC compliance
+                    - generic [ref=f2e296]: MTR-2026-0109 · Compliance
+                - cell "Delta Technologies" [ref=f2e297]
+                - cell "Regulatory" [ref=f2e298]
+                - cell "Active" [ref=f2e299]
+                - cell "Low" [ref=f2e302]
+                - cell "F. Akter" [ref=f2e305]:
+                  - generic [ref=f2e306]:
+                    - generic [aria-hidden] [ref=f2e307]: FA
+                    - generic [ref=f2e308]: F. Akter
+                - cell "12 Dec" [ref=f2e310]
+                - cell "90 90%" [ref=f2e311]:
+                  - generic [ref=f2e312]:
+                    - meter "Readiness" [ref=f2e313]
+                    - generic [ref=f2e315]: 90%
+              - row [ref=f2e316]:
+                - cell [ref=f2e317]:
+                  - link "Distribution agreement drafting MTR-2026-0170 · Transaction" [ref=f2e318] [cursor=pointer]:
+                    - /url: "#matter"
+                    - generic [ref=f2e319]: Distribution agreement drafting
+                    - generic [ref=f2e320]: MTR-2026-0170 · Transaction
+                - cell "Rahim Agro Ltd." [ref=f2e321]
+                - cell "Commercial" [ref=f2e322]
+                - cell "On hold" [ref=f2e323]
+                - cell "Low" [ref=f2e326]
+                - cell "M. Karim" [ref=f2e329]:
+                  - generic [ref=f2e330]:
+                    - generic [aria-hidden] [ref=f2e331]: MK
+                    - generic [ref=f2e332]: M. Karim
+                - cell "—" [ref=f2e334]
+                - cell "55 55%" [ref=f2e335]:
+                  - generic [ref=f2e336]:
+                    - meter "Readiness" [ref=f2e337]
+                    - generic [ref=f2e339]: 55%
+              - row [ref=f2e340]:
+                - cell [ref=f2e341]:
+                  - link "Tax appeal — VAT assessment MTR-2026-0101 · Litigation" [ref=f2e342] [cursor=pointer]:
+                    - /url: "#matter"
+                    - generic [ref=f2e343]: Tax appeal — VAT assessment
+                    - generic [ref=f2e344]: MTR-2026-0101 · Litigation
+                - cell "BRB Cables Ltd." [ref=f2e345]
+                - cell "Tax" [ref=f2e346]
+                - cell "Active" [ref=f2e347]
+                - cell "Medium" [ref=f2e350]
+                - cell "R. Hasan" [ref=f2e353]:
+                  - generic [ref=f2e354]:
+                    - generic [aria-hidden] [ref=f2e355]: RH
+                    - generic [ref=f2e356]: R. Hasan
+                - cell "15 Dec" [ref=f2e358]
+                - cell "63 63%" [ref=f2e359]:
+                  - generic [ref=f2e360]:
+                    - meter "Readiness" [ref=f2e361]
+                    - generic [ref=f2e363]: 63%
+          - generic [ref=f2e364]:
+            - paragraph [ref=f2e365]: Showing 1–8 of 128 matters
+            - button "Previous" [disabled] [ref=f2e366]
+            - button "Next" [ref=f2e369] [cursor=pointer]
+  - button "All screens" [ref=f2e372] [cursor=pointer]

@@ -1,0 +1,323 @@
+- generic [ref=f7e1]:
+  - generic [ref=f7e3]:
+    - complementary [ref=f7e4]:
+      - generic [ref=f7e9]:
+        - generic [ref=f7e10]: Your Firm
+        - generic [ref=f7e11]: Legal Operations Platform
+      - navigation "Main" [ref=f7e12]:
+        - generic [ref=f7e13]:
+          - paragraph [ref=f7e14]: Workspace
+          - generic [ref=f7e15]:
+            - link "Dashboard" [ref=f7e16] [cursor=pointer]:
+              - /url: "#dashboard"
+            - link "Intake" [ref=f7e20] [cursor=pointer]:
+              - /url: "#intake-queue"
+            - link "Matters" [ref=f7e24] [cursor=pointer]:
+              - /url: "#matters"
+            - link "Tasks" [ref=f7e28] [cursor=pointer]:
+              - /url: "#tasks"
+            - link "Clients" [ref=f7e32] [cursor=pointer]:
+              - /url: "#clients"
+            - link "Calendar" [ref=f7e36] [cursor=pointer]:
+              - /url: "#calendar"
+            - link "Documents" [ref=f7e40] [cursor=pointer]:
+              - /url: "#documents"
+        - generic [ref=f7e44]:
+          - paragraph [ref=f7e45]: Intelligence
+          - generic [ref=f7e46]:
+            - link "AI Assistant" [ref=f7e47] [cursor=pointer]:
+              - /url: "#ai-start"
+            - link "Knowledge" [ref=f7e51] [cursor=pointer]:
+              - /url: "#knowledge"
+        - generic [ref=f7e55]:
+          - paragraph [ref=f7e56]: Operations
+          - generic [ref=f7e57]:
+            - link "Compliance" [ref=f7e58] [cursor=pointer]:
+              - /url: "#compliance"
+            - link "Team & Capacity" [ref=f7e62] [cursor=pointer]:
+              - /url: "#team"
+            - link "Reports" [ref=f7e66] [cursor=pointer]:
+              - /url: "#reports"
+      - generic [ref=f7e70]:
+        - link "Settings" [ref=f7e71] [cursor=pointer]:
+          - /url: "#branding"
+        - link "Help & Support" [ref=f7e75] [cursor=pointer]:
+          - /url: "#help"
+    - generic [ref=f7e79]:
+      - generic [ref=f7e80]:
+        - paragraph [ref=f7e81]: Settings / Work / Matter setup
+        - search [ref=f7e82]:
+          - generic [ref=f7e83]:
+            - generic [ref=f7e84]: Search clients, matters, documents
+            - searchbox "Search clients, matters, documents" [ref=f7e88]
+          - generic [aria-hidden] [ref=f7e89]: ⌘K
+        - link "Notifications, 3 unread" [ref=f7e90] [cursor=pointer]:
+          - /url: "#notifications"
+        - link "New intake" [ref=f7e94] [cursor=pointer]:
+          - /url: "#intake-start"
+        - 'button "Account menu: Rahman Kabir" [ref=f7e97] [cursor=pointer]':
+          - generic [ref=f7e98]:
+            - generic [aria-hidden] [ref=f7e99]: RK
+            - generic [ref=f7e100]:
+              - generic [ref=f7e101]: Rahman Kabir
+              - generic [ref=f7e102]: Managing Partner
+      - main [ref=f7e103]:
+        - generic [ref=f7e105]:
+          - heading "Settings" [active] [level=1] [ref=f7e106]
+          - paragraph [ref=f7e107]: Only firm administrators can change these settings, and every change is audited.
+        - generic [ref=f7e108]:
+          - navigation "Settings groups" [ref=f7e109]:
+            - generic [ref=f7e110]:
+              - link "Firm · Who you are and who can sign in" [ref=f7e111] [cursor=pointer]:
+                - /url: "#branding"
+                - generic [ref=f7e114]: Firm
+                - generic [ref=f7e115]: · Who you are and who can sign in
+              - link "Work · How matters and deadlines run" [ref=f7e116] [cursor=pointer]:
+                - /url: "#settings-matters"
+                - generic [ref=f7e119]: Work
+                - generic [ref=f7e120]: · How matters and deadlines run
+              - link "System · Connections, records and billing" [ref=f7e121] [cursor=pointer]:
+                - /url: "#settings-notifications"
+                - generic [ref=f7e124]: System
+                - generic [ref=f7e125]: · Connections, records and billing
+          - navigation "Work settings" [ref=f7e126]:
+            - generic [ref=f7e127]:
+              - link "Matter setup" [ref=f7e128] [cursor=pointer]:
+                - /url: "#settings-matters"
+              - link "Checklists and templates" [ref=f7e129] [cursor=pointer]:
+                - /url: "#settings-templates"
+              - link "Alert rules" [ref=f7e130] [cursor=pointer]:
+                - /url: "#settings-alerts"
+              - link "Capacity" [ref=f7e131] [cursor=pointer]:
+                - /url: "#settings-capacity"
+        - generic [ref=f7e132]:
+          - generic [ref=f7e134]:
+            - heading "Matter setup" [level=2] [ref=f7e135]
+            - paragraph [ref=f7e136]: Practice areas, matter types, priorities, the status workflow, default document visibility and compliance obligation types (SRS FR-120).
+          - generic [ref=f7e137]:
+            - generic [ref=f7e138]:
+              - heading "Practice areas and matter types" [level=2] [ref=f7e139]
+              - button "Add practice area" [ref=f7e140] [cursor=pointer]
+            - table [ref=f7e142]:
+              - rowgroup [ref=f7e143]:
+                - row [ref=f7e144]:
+                  - columnheader "Practice area" [ref=f7e145]
+                  - columnheader "Matter types" [ref=f7e146]
+                  - columnheader "Mandatory fields" [ref=f7e147]
+                  - columnheader [ref=f7e148]
+              - rowgroup [ref=f7e149]:
+                - row [ref=f7e150]:
+                  - cell "Corporate" [ref=f7e151]
+                  - cell "Litigation, Advisory, Transaction" [ref=f7e152]
+                  - cell "Owner, Forum / court, Confidentiality" [ref=f7e153]
+                  - cell [ref=f7e154]:
+                    - button "Edit Corporate" [ref=f7e155] [cursor=pointer]
+                - row [ref=f7e158]:
+                  - cell "Banking" [ref=f7e159]
+                  - cell "Recovery suit, Advisory" [ref=f7e160]
+                  - cell "Owner, Forum / court, Claim amount" [ref=f7e161]
+                  - cell [ref=f7e162]:
+                    - button "Edit Banking" [ref=f7e163] [cursor=pointer]
+                - row [ref=f7e166]:
+                  - cell "Employment" [ref=f7e167]
+                  - cell "Litigation, Advisory" [ref=f7e168]
+                  - cell "Owner, Forum / court" [ref=f7e169]
+                  - cell [ref=f7e170]:
+                    - button "Edit Employment" [ref=f7e171] [cursor=pointer]
+                - row [ref=f7e174]:
+                  - cell "Regulatory" [ref=f7e175]
+                  - cell "Compliance, Licensing" [ref=f7e176]
+                  - cell "Owner, Authority, Due date" [ref=f7e177]
+                  - cell [ref=f7e178]:
+                    - button "Edit Regulatory" [ref=f7e179] [cursor=pointer]
+            - paragraph [ref=f7e182]: Matter types offered in New intake come from this list. Mandatory fields must be filled before an intake becomes a matter.
+          - generic [ref=f7e183]:
+            - generic [ref=f7e184]:
+              - heading "Matter statuses and allowed next steps" [level=2] [ref=f7e185]
+              - button "Edit statuses" [ref=f7e186] [cursor=pointer]
+            - table [ref=f7e188]:
+              - rowgroup [ref=f7e189]:
+                - row [ref=f7e190]:
+                  - columnheader "Status" [ref=f7e191]
+                  - columnheader "Can move to" [ref=f7e192]
+                  - columnheader "Reason required" [ref=f7e193]
+              - rowgroup [ref=f7e194]:
+                - row [ref=f7e195]:
+                  - cell "Intake" [ref=f7e196]
+                  - cell "Assessment, Cancelled" [ref=f7e199]
+                  - cell "Yes" [ref=f7e200]
+                - row [ref=f7e201]:
+                  - cell "Assessment" [ref=f7e202]
+                  - cell "Preparation, On hold, Cancelled" [ref=f7e205]
+                  - cell "Yes" [ref=f7e206]
+                - row [ref=f7e207]:
+                  - cell "Preparation" [ref=f7e208]
+                  - cell "Active, Awaiting client, Hearing scheduled, On hold" [ref=f7e211]
+                  - cell "Yes" [ref=f7e212]
+                - row [ref=f7e213]:
+                  - cell "Awaiting client" [ref=f7e214]
+                  - cell "Preparation, Active, On hold" [ref=f7e217]
+                  - cell "Yes" [ref=f7e218]
+                - row [ref=f7e219]:
+                  - cell "Hearing scheduled" [ref=f7e220]
+                  - cell "Active, Preparation" [ref=f7e223]
+                  - cell "Yes" [ref=f7e224]
+                - row [ref=f7e225]:
+                  - cell "Active" [ref=f7e226]
+                  - cell "Completed, On hold" [ref=f7e229]
+                  - cell "Yes" [ref=f7e230]
+                - row [ref=f7e231]:
+                  - cell "On hold" [ref=f7e232]
+                  - cell "Previous status (with reason)" [ref=f7e235]
+                  - cell "Yes" [ref=f7e236]
+                - row [ref=f7e237]:
+                  - cell "Completed" [ref=f7e238]
+                  - cell "Closed" [ref=f7e241]
+                  - cell "Yes" [ref=f7e242]
+                - row [ref=f7e243]:
+                  - cell "Closed" [ref=f7e244]
+                  - cell "Reopen (management only)" [ref=f7e247]
+                  - cell "Yes" [ref=f7e248]
+            - paragraph [ref=f7e249]: Every status change records who, when and why. Closing requires an outcome.
+          - generic [ref=f7e250]:
+            - generic [ref=f7e251]:
+              - heading "Priorities" [level=2] [ref=f7e252]
+              - button "Add priority" [ref=f7e253] [cursor=pointer]
+            - table [ref=f7e255]:
+              - rowgroup [ref=f7e256]:
+                - row [ref=f7e257]:
+                  - columnheader "Priority" [ref=f7e258]
+                  - columnheader "Meaning" [ref=f7e259]
+                  - columnheader "Shown as" [ref=f7e260]
+                  - columnheader [ref=f7e261]
+              - rowgroup [ref=f7e262]:
+                - row [ref=f7e263]:
+                  - cell "High" [ref=f7e264]
+                  - cell "Hearing or deadline within 14 days, or client at risk" [ref=f7e265]
+                  - cell "High" [ref=f7e266]
+                  - cell [ref=f7e269]:
+                    - button "Edit High" [ref=f7e270] [cursor=pointer]
+                - row [ref=f7e273]:
+                  - cell "Medium" [ref=f7e274]
+                  - cell "Normal work" [ref=f7e275]
+                  - cell "Medium" [ref=f7e276]
+                  - cell [ref=f7e279]:
+                    - button "Edit Medium" [ref=f7e280] [cursor=pointer]
+                - row [ref=f7e283]:
+                  - cell "Low" [ref=f7e284]
+                  - cell "No date pressure" [ref=f7e285]
+                  - cell "Low" [ref=f7e286]
+                  - cell [ref=f7e289]:
+                    - button "Edit Low" [ref=f7e290] [cursor=pointer]
+            - paragraph [ref=f7e293]: Used for matters, tasks and intake. Each priority keeps its label and colour; never colour alone.
+          - generic [ref=f7e294]:
+            - generic [ref=f7e295]:
+              - heading "Default visibility by document type" [level=2] [ref=f7e296]
+              - button "Add document type" [ref=f7e297] [cursor=pointer]
+            - table [ref=f7e299]:
+              - rowgroup [ref=f7e300]:
+                - row [ref=f7e301]:
+                  - columnheader "Document type" [ref=f7e302]
+                  - columnheader "Default visibility" [ref=f7e303]
+                  - columnheader "Rule" [ref=f7e304]
+                  - columnheader [ref=f7e305]
+              - rowgroup [ref=f7e306]:
+                - row [ref=f7e307]:
+                  - cell "Evidence" [ref=f7e308]
+                  - cell "Internal" [ref=f7e309]
+                  - cell "Staff can share it per document" [ref=f7e311]
+                  - cell [ref=f7e312]:
+                    - button "Edit default for Evidence" [ref=f7e313] [cursor=pointer]
+                - row [ref=f7e316]:
+                  - cell "Court document" [ref=f7e317]
+                  - cell "Client visible" [ref=f7e318]
+                  - cell "Notices and orders the client should see" [ref=f7e320]
+                  - cell [ref=f7e321]:
+                    - button "Edit default for Court document" [ref=f7e322] [cursor=pointer]
+                - row [ref=f7e325]:
+                  - cell "Opinion" [ref=f7e326]
+                  - cell "Internal" [ref=f7e327]
+                  - cell "Sharing with the client needs lawyer approval" [ref=f7e329]
+                  - cell [ref=f7e330]:
+                    - button "Edit default for Opinion" [ref=f7e331] [cursor=pointer]
+                - row [ref=f7e334]:
+                  - cell "Correspondence" [ref=f7e335]
+                  - cell "Internal" [ref=f7e336]
+                  - cell "Staff can share it per document" [ref=f7e338]
+                  - cell [ref=f7e339]:
+                    - button "Edit default for Correspondence" [ref=f7e340] [cursor=pointer]
+                - row [ref=f7e343]:
+                  - cell "Witness statement" [ref=f7e344]
+                  - cell "Restricted" [ref=f7e345]
+                  - cell "Access list set when uploading" [ref=f7e347]
+                  - cell [ref=f7e348]:
+                    - button "Edit default for Witness statement" [ref=f7e349] [cursor=pointer]
+                - row [ref=f7e352]:
+                  - cell "Client upload (portal)" [ref=f7e353]
+                  - cell "Client visible" [ref=f7e354]
+                  - cell "The client always sees what they uploaded" [ref=f7e356]
+                  - cell [ref=f7e357]:
+                    - button "Edit default for Client upload (portal)" [ref=f7e358] [cursor=pointer]
+                - row [ref=f7e361]:
+                  - cell "AI-generated draft" [ref=f7e362]
+                  - cell "Internal" [ref=f7e363]
+                  - 'cell "Fixed: AI content cannot default to Client visible" [ref=f7e365]'
+                  - cell [ref=f7e366]:
+                    - button "Edit default for AI-generated draft" [ref=f7e367] [cursor=pointer]
+            - paragraph [ref=f7e370]: Applied when a document is uploaded. Staff can change it per document from Document actions, with a reason; every change is audited.
+          - generic [ref=f7e371]:
+            - generic [ref=f7e372]:
+              - heading "Compliance obligation types" [level=2] [ref=f7e373]
+              - button "Add obligation type" [ref=f7e374] [cursor=pointer]
+            - table [ref=f7e376]:
+              - rowgroup [ref=f7e377]:
+                - row [ref=f7e378]:
+                  - columnheader "Type" [ref=f7e379]
+                  - columnheader "Authority" [ref=f7e380]
+                  - columnheader "Recurrence" [ref=f7e381]
+                  - columnheader "Checklist" [ref=f7e382]
+                  - columnheader "Reminders" [ref=f7e383]
+                  - columnheader [ref=f7e384]
+              - rowgroup [ref=f7e385]:
+                - row [ref=f7e386]:
+                  - cell "Trade licence renewal" [ref=f7e387]
+                  - cell "City Corporation" [ref=f7e388]
+                  - cell "Yearly" [ref=f7e389]
+                  - cell "Trade licence renewal v2" [ref=f7e390]
+                  - cell "T-90 … T-1" [ref=f7e391]
+                  - cell [ref=f7e392]:
+                    - button "Edit Trade licence renewal" [ref=f7e393] [cursor=pointer]
+                - row [ref=f7e396]:
+                  - cell "RJSC annual return" [ref=f7e397]
+                  - cell "RJSC" [ref=f7e398]
+                  - cell "Yearly" [ref=f7e399]
+                  - cell "RJSC annual return v1" [ref=f7e400]
+                  - cell "T-60 … T-1" [ref=f7e401]
+                  - cell [ref=f7e402]:
+                    - button "Edit RJSC annual return" [ref=f7e403] [cursor=pointer]
+                - row [ref=f7e406]:
+                  - cell "Factory licence" [ref=f7e407]
+                  - cell "DIFE" [ref=f7e408]
+                  - cell "Yearly" [ref=f7e409]
+                  - cell "Factory licence v1" [ref=f7e410]
+                  - cell "T-90 … T-1" [ref=f7e411]
+                  - cell [ref=f7e412]:
+                    - button "Edit Factory licence" [ref=f7e413] [cursor=pointer]
+                - row [ref=f7e416]:
+                  - cell "IRC renewal" [ref=f7e417]
+                  - cell "CCI&E" [ref=f7e418]
+                  - cell "Yearly" [ref=f7e419]
+                  - cell "IRC renewal v1" [ref=f7e420]
+                  - cell "T-60 … T-1" [ref=f7e421]
+                  - cell [ref=f7e422]:
+                    - button "Edit IRC renewal" [ref=f7e423] [cursor=pointer]
+                - row [ref=f7e426]:
+                  - cell "Agreement expiry" [ref=f7e427]
+                  - cell "Contract" [ref=f7e428]
+                  - cell "One-time" [ref=f7e429]
+                  - cell "None" [ref=f7e430]
+                  - cell "T-90, T-30, T-7" [ref=f7e431]
+                  - cell [ref=f7e432]:
+                    - button "Edit Agreement expiry" [ref=f7e433] [cursor=pointer]
+            - paragraph [ref=f7e436]: The types offered in Add obligation. Reminder timing per type is set in Alert rules.
+  - button "All screens" [ref=f7e437] [cursor=pointer]
