@@ -1,0 +1,242 @@
+- generic [ref=e1]:
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e9]:
+        - generic [ref=e10]: Your Firm
+        - generic [ref=e11]: Legal Operations Platform
+      - navigation "Main" [ref=e12]:
+        - generic [ref=e13]:
+          - paragraph [ref=e14]: Workspace
+          - generic [ref=e15]:
+            - link "Dashboard" [ref=e16] [cursor=pointer]:
+              - /url: "#dashboard"
+            - link "Intake" [ref=e20] [cursor=pointer]:
+              - /url: "#intake-queue"
+            - link "Matters" [ref=e24] [cursor=pointer]:
+              - /url: "#matters"
+            - link "Tasks" [ref=e28] [cursor=pointer]:
+              - /url: "#tasks"
+            - link "Clients" [ref=e32] [cursor=pointer]:
+              - /url: "#clients"
+            - link "Calendar" [ref=e36] [cursor=pointer]:
+              - /url: "#calendar"
+            - link "Documents" [ref=e40] [cursor=pointer]:
+              - /url: "#documents"
+        - generic [ref=e44]:
+          - paragraph [ref=e45]: Intelligence
+          - generic [ref=e46]:
+            - link "AI Assistant" [ref=e47] [cursor=pointer]:
+              - /url: "#ai-start"
+            - link "Knowledge" [ref=e51] [cursor=pointer]:
+              - /url: "#knowledge"
+        - generic [ref=e55]:
+          - paragraph [ref=e56]: Operations
+          - generic [ref=e57]:
+            - link "Compliance" [ref=e58] [cursor=pointer]:
+              - /url: "#compliance"
+            - link "Team & Capacity" [ref=e62] [cursor=pointer]:
+              - /url: "#team"
+            - link "Reports" [ref=e66] [cursor=pointer]:
+              - /url: "#reports"
+      - generic [ref=e70]:
+        - link "Settings" [ref=e71] [cursor=pointer]:
+          - /url: "#branding"
+        - link "Help & Support" [ref=e75] [cursor=pointer]:
+          - /url: "#help"
+    - generic [ref=e79]:
+      - generic [ref=e80]:
+        - paragraph [ref=e81]:
+          - link "Intake" [ref=e82] [cursor=pointer]:
+            - /url: "#intake-queue"
+          - text: / INT-2026-0388
+        - search [ref=e83]:
+          - generic [ref=e84]:
+            - generic [ref=e85]: Search clients, matters, documents
+            - searchbox "Search clients, matters, documents" [ref=e89]
+          - generic [aria-hidden] [ref=e90]: ⌘K
+        - link "Notifications, 3 unread" [ref=e91] [cursor=pointer]:
+          - /url: "#notifications"
+        - link "New intake" [ref=e95] [cursor=pointer]:
+          - /url: "#intake-start"
+        - 'button "Account menu: Rahman Kabir" [ref=e98] [cursor=pointer]':
+          - generic [ref=e99]:
+            - generic [aria-hidden] [ref=e100]: RK
+            - generic [ref=e101]:
+              - generic [ref=e102]: Rahman Kabir
+              - generic [ref=e103]: Managing Partner
+      - main [ref=e104]:
+        - generic [ref=e106]:
+          - heading "Complete details and verify" [active] [level=1] [ref=e107]
+          - paragraph [ref=e108]: Fill in what the firm needs, then create the matter. Fields marked * are required for Corporate matters.
+        - list [ref=e109]:
+          - listitem [ref=e110]:
+            - link "Source and documents (completed, go back)" [ref=e115] [cursor=pointer]:
+              - /url: "#intake-start"
+              - text: Source and documents
+              - generic [ref=e116]: (completed, go back)
+          - listitem [ref=e118]:
+            - link "Review AI extraction (completed, go back)" [ref=e123] [cursor=pointer]:
+              - /url: "#intake"
+              - text: Review AI extraction
+              - generic [ref=e124]: (completed, go back)
+          - listitem [ref=e126]:
+            - link "Assign team (completed, go back)" [ref=e131] [cursor=pointer]:
+              - /url: "#intake-team"
+              - text: Assign team
+              - generic [ref=e132]: (completed, go back)
+          - listitem [ref=e134]:
+            - generic [ref=e135]: "4"
+            - generic [ref=e136]:
+              - generic [ref=e137]: Complete details and verify
+              - generic [ref=e138]: Final step
+        - generic [ref=e139]:
+          - generic [ref=e141]:
+            - heading "Matter details" [level=2] [ref=e143]
+            - generic [ref=e144]:
+              - generic [ref=e145]:
+                - generic [ref=e146]: Matter title *
+                - textbox "Matter title *" [ref=e148]:
+                  - /placeholder: ""
+                  - text: Shareholder dispute — share transfer validity
+              - generic [ref=e149]:
+                - generic [ref=e150]:
+                  - generic [ref=e151]: Client *
+                  - combobox "Client *" [ref=e152]:
+                    - option "Meghna Agro Industries Ltd. (CL-0412)" [selected]
+                - generic [ref=e153]:
+                  - generic [ref=e154]: Matter type *
+                  - combobox "Matter type *" [ref=e155]:
+                    - option "Litigation" [selected]
+                    - option "Advisory"
+                    - option "Transaction"
+                    - option "Recovery suit"
+                    - option "Compliance"
+                    - option "Licensing"
+                - generic [ref=e156]:
+                  - generic [ref=e157]: Practice area *
+                  - combobox "Practice area *" [ref=e158]:
+                    - option "Corporate" [selected]
+                    - option "Employment"
+                    - option "Commercial"
+                    - option "Property"
+                    - option "Tax"
+                  - generic [ref=e159]: Areas that offer the chosen matter type.
+                - generic [ref=e160]:
+                  - generic [ref=e161]: Priority *
+                  - combobox "Priority *" [ref=e162]:
+                    - option "High" [selected]
+                    - option "Medium"
+                    - option "Low"
+              - group "Required for Corporate Set in Matter setup" [ref=e163]:
+                - generic [ref=e165]:
+                  - text: Required for Corporate
+                  - link "Set in Matter setup" [ref=e166] [cursor=pointer]:
+                    - /url: "#settings-matters"
+                - generic [ref=e167]:
+                  - generic [ref=e168]:
+                    - generic [ref=e169]: Confidentiality *
+                    - combobox "Confidentiality *" [ref=e170]:
+                      - option "Confidential" [selected]
+                      - option "Standard"
+                      - option "Restricted (ethical wall)"
+                  - generic [ref=e171]:
+                    - generic [ref=e172]: Forum / court *
+                    - textbox "Forum / court *" [ref=e174]:
+                      - /placeholder: ""
+                      - text: High Court Division, Company Bench
+              - generic [ref=e175]:
+                - paragraph [ref=e176]: Other details (optional)
+                - generic [ref=e177]:
+                  - generic [ref=e178]:
+                    - generic [ref=e179]: Opposing party
+                    - textbox "Opposing party" [ref=e181]:
+                      - /placeholder: ""
+                      - text: Mr. Hasan (transferee)
+                  - generic [ref=e182]:
+                    - generic [ref=e183]: Key date
+                    - textbox "Key date" [ref=e185]:
+                      - /placeholder: DD MMM YYYY
+                    - generic [ref=e186]: Add when the hearing notice arrives.
+              - generic [ref=e187]:
+                - generic [ref=e188]: Internal notes
+                - textbox "Internal notes" [ref=e189]: Client wants the transfer cancelled and the register rectified. Managing director was abroad on the board date.
+                - generic [ref=e190]: Internal only. Never shown to the client.
+              - generic [ref=e191]:
+                - generic [ref=e192]: Issue tags
+                - generic [ref=e193]:
+                  - generic [ref=e194]: Share transfer
+                  - generic [ref=e195]: Board authority
+                  - generic [ref=e196]: Rectification
+                  - button "Add tag" [ref=e197] [cursor=pointer]
+          - generic [ref=e200]:
+            - generic [ref=e201]:
+              - heading "Verification checklist" [level=2] [ref=e203]
+              - paragraph [ref=e204]: 6 of 6 complete · mandatory fields come from the practice area (Corporate) in Settings → Matter setup.
+              - list [ref=e205]:
+                - listitem [ref=e206]:
+                  - generic [ref=e210]:
+                    - generic [ref=e211]: Client confirmed
+                    - generic [ref=e212]: Meghna Agro Industries Ltd.
+                  - generic [ref=e213]: Done
+                - listitem [ref=e214]:
+                  - generic [ref=e218]:
+                    - generic [ref=e219]: Matter type confirmed
+                    - generic [ref=e220]: Litigation
+                  - generic [ref=e221]: Done
+                - listitem [ref=e222]:
+                  - generic [ref=e226]:
+                    - generic [ref=e227]: Practice area confirmed
+                    - generic [ref=e228]: Corporate
+                  - generic [ref=e229]: Done
+                - listitem [ref=e230]:
+                  - generic [ref=e234]:
+                    - generic [ref=e235]: Team assigned
+                    - generic [ref=e236]: "Lead (owner): Nusrat Jahan · 2 support"
+                  - generic [ref=e237]: Done
+                - listitem [ref=e238]:
+                  - generic [ref=e242]:
+                    - generic [ref=e243]: Required for Corporate
+                    - generic [ref=e244]: Confidentiality, forum / court
+                  - generic [ref=e245]: Done
+                - listitem [ref=e246]:
+                  - generic [ref=e250]:
+                    - generic [ref=e251]: At least one document linked
+                    - generic [ref=e252]: 2 documents received
+                  - generic [ref=e253]: Done
+              - paragraph [ref=e254]: Create matter is the last step. The original intake, files and AI versions are kept for audit; missing documents carry over as a request list.
+            - generic [ref=e255]:
+              - heading "Matter team" [level=2] [ref=e257]
+              - list [ref=e258]:
+                - listitem [ref=e259]:
+                  - generic [ref=e260]:
+                    - generic [aria-hidden] [ref=e261]: NJ
+                    - generic [ref=e262]:
+                      - generic [ref=e263]: Nusrat Jahan
+                      - generic [ref=e264]: Senior Counsel · Corporate
+                  - generic [ref=e265]: Lead
+                - listitem [ref=e267]:
+                  - generic [ref=e268]:
+                    - generic [aria-hidden] [ref=e269]: MK
+                    - generic [ref=e270]:
+                      - generic [ref=e271]: Mehnaz Karim
+                      - generic [ref=e272]: Associate · Corporate
+                  - generic [ref=e273]: Support
+                - listitem [ref=e275]:
+                  - generic [ref=e276]:
+                    - generic [aria-hidden] [ref=e277]: LS
+                    - generic [ref=e278]:
+                      - generic [ref=e279]: Labiba Sultana
+                      - generic [ref=e280]: Researcher
+                  - generic [ref=e281]: Support
+              - paragraph [ref=e283]: The Lead is the accountable owner (always required).
+              - link "Change team" [ref=e285] [cursor=pointer]:
+                - /url: "#intake-team"
+        - generic [ref=e288]:
+          - link "Back" [ref=e289] [cursor=pointer]:
+            - /url: "#intake-team"
+          - generic [ref=e292]:
+            - button "Save draft" [ref=e293] [cursor=pointer]
+            - button "Reject intake" [ref=e294] [cursor=pointer]
+            - link "Create matter" [ref=e295] [cursor=pointer]:
+              - /url: "#intake-created"
+  - button "All screens" [ref=e298] [cursor=pointer]

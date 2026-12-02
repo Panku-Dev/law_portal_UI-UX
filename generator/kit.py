@@ -241,7 +241,13 @@ def checks(legend, opts, checked=(), name=None, locked=(), hint=None, cols=2):
 # Matter setup master data (sample). Shared by Settings → Matter setup and its practice-area dialogs.
 MATTER_TYPE_LIB = ['Litigation', 'Advisory', 'Transaction', 'Recovery suit', 'Compliance', 'Licensing']
 MANDATORY_FIELDS = ['Owner', 'Forum / court', 'Confidentiality', 'Claim amount', 'Authority', 'Due date', 'Jurisdiction', 'Opposing party']
-ALWAYS_MANDATORY = ('Owner',)   # BRD: every active matter needs an accountable owner
+ALWAYS_MANDATORY = ('Owner', 'Confidentiality')   # BRD: accountable owner; FAQ Q39 (confirmed): confidentiality always mandatory
+CORE_REQUIRED = 'Client, matter title, matter type, practice area and priority'   # always required on every matter
+
+def required_fields(area):
+    """Mandatory fields for a practice area: the always-on ones first, then the area's own (Settings → Matter setup)."""
+    m = next(m for _, a, _, m in PRACTICE_AREAS if a == area)
+    return list(ALWAYS_MANDATORY) + [f for f in MANDATORY_FIELDS if f in m and f not in ALWAYS_MANDATORY]
 PRACTICE_AREAS = [  # slug, name, matter types, mandatory fields
     ('corporate', 'Corporate', ['Litigation', 'Advisory', 'Transaction'], ['Owner', 'Forum / court', 'Confidentiality']),
     ('banking', 'Banking', ['Recovery suit', 'Advisory'], ['Owner', 'Forum / court', 'Claim amount']),

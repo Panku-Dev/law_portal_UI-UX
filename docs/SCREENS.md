@@ -369,7 +369,7 @@ Step 4 (final) · Complete details and verify, then Create matter: mandatory fie
 **Sections:** Matter details · Verification checklist · Matter team
 
 **Rules:**
-- Fields marked * are mandatory for the practice area (set in Matter setup).
+- Always required (*): client, matter title, matter type, practice area and priority. The “Required for <practice area>” group shows exactly the mandatory fields set for that area in Settings → Matter setup; Owner (the Lead) and Confidentiality are always required (BRD, FAQ Q39). Other details are optional.
 - Matter type and practice area use the Matter setup lists; practice area only offers areas that include the chosen type.
 - The team is read-only here (Lead and Support from step 3) with “Change team” back to step 3.
 - Create matter is the final action (no separate readiness step); it opens Matter created. Missing documents carry over as a request list.
@@ -377,7 +377,7 @@ Step 4 (final) · Complete details and verify, then Create matter: mandatory fie
 
 **Reached from:** [Intake queue](#intake-queue), [3 · Assign team](#intake-team)
 
-**Leads to:** [1 · Source and documents](#intake-start), [2 · Review AI extraction (WhatsApp screenshot)](#intake), [3 · Assign team](#intake-team), [Matter created](#intake-created)
+**Leads to:** [1 · Source and documents](#intake-start), [2 · Review AI extraction (WhatsApp screenshot)](#intake), [3 · Assign team](#intake-team), [Matter setup](#settings-matters), [Matter created](#intake-created)
 
 **Dialogs:** [Add issue tag](#dlg-tag), [Reject intake](#dlg-reject-intake)
 
@@ -1222,7 +1222,7 @@ Practice areas, matter types, mandatory intake fields, status workflow with allo
 - Default visibility per document type is applied on upload (SRS FR-122); AI-generated drafts are fixed to Internal.
 - Every status change needs a reason; closing needs an outcome.
 
-**Reached from:** [Firm branding](#branding), [Users and roles](#users), [Checklists and templates](#settings-templates), [Alert rules](#settings-alerts), [Settings · Capacity](#settings-capacity), [Settings · Security and sign-in](#settings-security), [Settings · Notifications and portal](#settings-notifications), [Settings · Integrations](#settings-integrations), [Settings · Data retention](#settings-retention), [Audit log](#settings-audit), [Subscription](#settings-subscription)
+**Reached from:** [4 · Complete, verify and create](#intake-verify), [Firm branding](#branding), [Users and roles](#users), [Checklists and templates](#settings-templates), [Alert rules](#settings-alerts), [Settings · Capacity](#settings-capacity), [Settings · Security and sign-in](#settings-security), [Settings · Notifications and portal](#settings-notifications), [Settings · Integrations](#settings-integrations), [Settings · Data retention](#settings-retention), [Audit log](#settings-audit), [Subscription](#settings-subscription)
 
 **Leads to:** [Firm branding](#branding), [Settings · Notifications and portal](#settings-notifications), [Checklists and templates](#settings-templates), [Alert rules](#settings-alerts), [Settings · Capacity](#settings-capacity)
 

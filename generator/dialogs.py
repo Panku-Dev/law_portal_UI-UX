@@ -17,7 +17,7 @@ def practice_form(p, name='', types=(), mand=(), edit=False):
             '<div class="flex flex-col sm:flex-row sm:items-end gap-2"><div class="flex-1">' + field('Add a new matter type', ph='e.g. Arbitration', id_=f'{p}-nt') + '</div>' +
             btn('Add type', 'secondary', 'md', 'plus', toast='Matter type added to the list') + '</div>' +
             checks('Mandatory fields', MANDATORY_FIELDS, mand, f'{p}-m', locked=ALWAYS_MANDATORY,
-                   hint='Required before an intake in this practice area can become a matter. Client, title and status are always required.') + st)
+                   hint=f'Marked * in intake step 4 and required before an intake in this practice area can become a matter. Always required: {CORE_REQUIRED.lower()}.') + st)
 
 PEOPLE = ['Nusrat Jahan','Rafiq Hasan','Tanvir Ahmed','Mehnaz Karim','Arif Chowdhury','Farid Hossain','Farhana Akter']
 

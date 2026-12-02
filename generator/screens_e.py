@@ -243,29 +243,46 @@ def intake_team():
             f'<div class="grid gap-6 xl:grid-cols-3 items-start"><div class="xl:col-span-2">{sug}</div>{sel}</div>' + foot)
     return shell('intake-team', 'Intake', IN_CRUMB, body)
 
+# Step 4 inputs for each mandatory field in Settings → Matter setup (Owner is the Lead in the team card)
+VERIFY_FIELDS = {
+    'Forum / court': lambda r: field(f'Forum / court{r}', 'High Court Division, Company Bench', id_='iv-forum'),
+    'Confidentiality': lambda r: field(f'Confidentiality{r}', '', kind='select', opts=['Confidential','Standard','Restricted (ethical wall)'], id_='iv-conf'),
+    'Claim amount': lambda r: field(f'Claim amount{r}', '', ph='BDT', id_='iv-claim'),
+    'Authority': lambda r: field(f'Authority{r}', '', ph='e.g. RJSC, NBR', id_='iv-auth'),
+    'Due date': lambda r: field(f'Due date{r}', '', ph='DD MMM YYYY', id_='iv-due'),
+    'Jurisdiction': lambda r: field(f'Jurisdiction{r}', 'Bangladesh', id_='iv-jur'),
+    'Opposing party': lambda r: field(f'Opposing party{r}', 'Mr. Hasan (transferee)', id_='iv-opp'),
+    'Key date': lambda r: field(f'Key date{r}', '', ph='DD MMM YYYY', id_='iv-date', hint='Add when the hearing notice arrives.'),
+}
+AREA = 'Corporate'                       # sample: the practice area chosen for this intake
+REQ = required_fields(AREA)
+OPTIONAL = [f for f in ('Opposing party', 'Key date') if f not in REQ]
+
 def intake_verify():
     chk = [('Client confirmed','Meghna Agro Industries Ltd.',True),('Matter type confirmed','Litigation',True),('Practice area confirmed','Corporate',True),
-           ('Team assigned','Lead: Nusrat Jahan · 2 support',True),('Key details','Opposing party, forum, priority',True),('At least one document linked','2 documents received',True)]
+           ('Team assigned','Lead (owner): Nusrat Jahan · 2 support',True),(f'Required for {AREA}', ', '.join(f.lower() if i else f for i, f in enumerate(f for f in REQ if f != 'Owner')), True),('At least one document linked','2 documents received',True)]
     vlist = '<ul class="flex flex-col gap-3">' + ''.join(
         f'<li class="flex items-start gap-3"><span class="{"text-ok" if d else "text-bad"}">{ic("check" if d else "alert","w-5 h-5")}</span><span class="flex-1"><span class="block text-sm font-bold text-ink">{t}</span><span class="block text-xs text-muted">{s}</span></span>{badge("Done","ok",False) if d else badge("Required","bad",False)}</li>' for t, s, d in chk) + '</ul>'
-    ver = card('Verification checklist', f'<p class="text-xs text-muted mb-3">6 of 6 complete · mandatory fields are set by the firm for litigation.</p>{vlist}<p class="mt-4 text-xs text-muted">Create matter is the last step. The original intake, files and AI versions are kept for audit; missing documents carry over as a request list.</p>')
+    ver = card('Verification checklist', f'<p class="text-xs text-muted mb-3">6 of 6 complete · mandatory fields come from the practice area ({AREA}) in Settings → Matter setup.</p>{vlist}<p class="mt-4 text-xs text-muted">Create matter is the last step. The original intake, files and AI versions are kept for audit; missing documents carry over as a request list.</p>')
     det = card('Matter details', '<div class="flex flex-col gap-4">' +
                field('Matter title *','Shareholder dispute — share transfer validity',id_='iv-title') +
                '<div class="grid gap-4 sm:grid-cols-2">' + field('Client *','',kind='select',opts=['Meghna Agro Industries Ltd. (CL-0412)'],id_='iv-client') +
                field('Matter type *','',kind='select',opts=put_first('Litigation', MATTER_TYPES),id_='iv-type') +
                field('Practice area *','',kind='select',opts=areas_for('Litigation', 'Corporate'),id_='iv-prac',hint='Areas that offer the chosen matter type.') +
-               field('Priority *','',kind='select',opts=['High','Medium','Low'],id_='iv-prio') +
-               field('Opposing party','Mr. Hasan (transferee)',id_='iv-opp') + field('Court or authority','High Court Division, Company Bench',id_='iv-forum') +
-               field('Key date','',ph='DD MMM YYYY',id_='iv-date',hint='Add when the hearing notice arrives.') +
-               field('Confidentiality *','',kind='select',opts=['Confidential','Standard','Restricted (ethical wall)'],id_='iv-conf') + '</div>' +
+               field('Priority *','',kind='select',opts=['High','Medium','Low'],id_='iv-prio') + '</div>' +
+               f'<div class="flex flex-col gap-3 pt-4 border-t border-line"><div class="flex flex-wrap items-center gap-2"><h3 id="iv-req-h" class="text-sm font-bold text-ink">Required for {AREA}</h3>'
+               '<a href="#settings-matters" class="text-xs font-medium text-accent-text hover:underline">Set in Matter setup</a></div>'
+               '<div role="group" aria-labelledby="iv-req-h" class="grid gap-4 sm:grid-cols-2">' + ''.join(VERIFY_FIELDS[f](' *') for f in REQ if f in VERIFY_FIELDS) + '</div></div>' +
+               '<div class="flex flex-col gap-3 pt-4 border-t border-line"><p class="text-sm font-bold text-ink">Other details <span class="font-medium text-muted">(optional)</span></p>'
+               '<div class="grid gap-4 sm:grid-cols-2">' + ''.join(VERIFY_FIELDS[f]('') for f in OPTIONAL) + '</div></div>' +
                field('Internal notes','Client wants the transfer cancelled and the register rectified. Managing director was abroad on the board date.',kind='textarea',id_='iv-notes',hint='Internal only. Never shown to the client.') +
                '<div class="flex flex-col gap-1.5"><span class="text-xs font-bold text-muted">Issue tags</span><div class="flex flex-wrap gap-2">' + ''.join(badge(t,'neutral',False) for t in ['Share transfer','Board authority','Rectification']) +
                btn('Add tag','ghost','sm','plus',dialog='dlg-tag') + '</div></div></div>')
     sug = card('Matter team', '<ul class="flex flex-col gap-3">' + ''.join(f'<li class="flex flex-wrap items-center gap-3">{person(a,n,r)}<span class="ml-auto">{badge(role,tn,False)}</span></li>' for a, n, r, role, tn in [
                ('NJ','Nusrat Jahan','Senior Counsel · Corporate','Lead','accent'),('MK','Mehnaz Karim','Associate · Corporate','Support','info'),('LS','Labiba Sultana','Researcher','Support','info')]) + '</ul>'
-               f'<p class="mt-3 text-xs text-muted">The Lead is the accountable owner.</p><div class="mt-2">{btn("Change team","ghost","sm","edit","#intake-team")}</div>')
+               f'<p class="mt-3 text-xs text-muted">The Lead is the accountable owner (always required).</p><div class="mt-2">{btn("Change team","ghost","sm","edit","#intake-team")}</div>')
     foot = intake_foot(btn("Back","secondary","md","chev-l","#intake-team"), btn("Create matter","primary","md","check","#intake-created",toast="Matter MTR-2026-0142 created"), btn("Reject intake","danger",dialog="dlg-reject-intake"))
-    body = (page_head('Complete details and verify', 'Fill in what the firm needs, then create the matter. Fields marked * are mandatory for litigation.') + intake_steps(3, 'Final step') +
+    body = (page_head('Complete details and verify', f'Fill in what the firm needs, then create the matter. Fields marked * are required for {AREA} matters.') + intake_steps(3, 'Final step') +
             f'<div class="grid gap-6 xl:grid-cols-3 items-start"><div class="xl:col-span-2 flex flex-col gap-6">{det}</div><div class="flex flex-col gap-6">{ver}{sug}</div></div>' + foot)
     return shell('intake-verify', 'Intake', IN_CRUMB, body)
 
