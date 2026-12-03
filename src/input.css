@@ -24,6 +24,7 @@
   --bad:light-dark(#B91C1C,#F87171); --bad-bg:light-dark(#FEE2E2,#3A1517);
   --info:light-dark(#1D4ED8,#60A5FA); --info-bg:light-dark(#DBEAFE,#12284A);
   --ai:light-dark(#0369A1,#38BDF8); --ai-bg:light-dark(#E0F2FE,#0C2A3A);
+  --violet:light-dark(#6D28D9,#B79CFF); --rose:light-dark(#BE123C,#FF8FB1); /* dashboard AI shortcut tiles only (concept walkthrough) */
   --vendor-accent:#FF5A5F; /* Miaki brand red (vendor console only, never in firm or client screens) */
 }
 /* Vendor console: Miaki's own product, so it uses Miaki's accent and ignores any firm's white-label colour.
@@ -35,6 +36,45 @@
   --accent-text:light-dark(color-mix(in srgb,var(--accent) 55%,#000),color-mix(in srgb,var(--accent) 62%,#fff));
   --side-active:color-mix(in srgb,var(--accent) 20%,#0B1723); --side-active-ink:color-mix(in srgb,var(--accent) 62%,#fff);
 }
+/* Tints (dashboard look): a tone class sets --tint (fills, borders) and --tint-ink (text that passes 4.5:1 in both themes).
+   .tile = tinted card with a soft gradient; .tint-chip = icon/date chip; .tint-text = tinted text. Only existing tokens are used. */
+.tint-accent{--tint:var(--accent);--tint-ink:var(--accent-text)}
+.tint-info{--tint:var(--info);--tint-ink:var(--info)} .tint-ok{--tint:var(--ok);--tint-ink:var(--ok)}
+.tint-warn{--tint:var(--warn);--tint-ink:var(--warn)} .tint-bad{--tint:var(--bad);--tint-ink:var(--bad)}
+.tint-ai{--tint:var(--ai);--tint-ink:var(--ai)}
+.tint-violet{--tint:var(--violet);--tint-ink:var(--violet)} .tint-rose{--tint:var(--rose);--tint-ink:var(--rose)}
+.tile{background:linear-gradient(155deg,color-mix(in srgb,var(--tint) 14%,var(--surface)) 0%,var(--surface) 72%);border-color:color-mix(in srgb,var(--tint) 30%,var(--line))}
+.tile:hover{border-color:color-mix(in srgb,var(--tint) 60%,var(--line))}
+.tint-chip{background:color-mix(in srgb,var(--tint) 18%,var(--surface));color:var(--tint-ink)}
+.tint-text{color:var(--tint-ink)}
+.tint-fill{background:var(--tint)}
+/* Dashboard hero: full-width dark band (both themes, like the sidebar) that fades into the page.
+   .hero-photo carries the firm's photo (background-image inlined by build.py; set in Branding). */
+.hero{color-scheme:dark;background:linear-gradient(180deg,var(--side) calc(100% - 150px),transparent calc(100% - 20px))} /* fades into the page in both themes */
+.hero-photo{background-color:var(--side);background-size:cover;background-position:center;background-repeat:no-repeat}
+/* Photo layer: right-aligned, as tall as the strip above the KPI tiles (they overlap the last 88px).
+   It "vanishes slowly" like the concept walkthrough: eased multi-stop masks (no banding) on the left, bottom and top edges,
+   a navy colour grade and a soft vignette so only the statue and lamp glow. Only mask alpha matters in the mask stops. */
+.hero-img{position:absolute;top:0;right:0;bottom:88px;aspect-ratio:2000/880;max-width:none;filter:saturate(.82) brightness(.92);
+  --fade-x:linear-gradient(90deg,rgb(0 0 0/0) 0%,rgb(0 0 0/.02) 8%,rgb(0 0 0/.07) 16%,rgb(0 0 0/.15) 24%,rgb(0 0 0/.26) 32%,rgb(0 0 0/.4) 40%,
+    rgb(0 0 0/.55) 48%,rgb(0 0 0/.7) 56%,rgb(0 0 0/.83) 64%,rgb(0 0 0/.93) 72%,rgb(0 0 0/.98) 80%,#000 88%);
+  --fade-y:linear-gradient(180deg,rgb(0 0 0/.55) 0%,rgb(0 0 0/.9) 6%,#000 12%,#000 70%,rgb(0 0 0/.9) 78%,rgb(0 0 0/.68) 86%,rgb(0 0 0/.38) 93%,rgb(0 0 0/0) 100%);
+  -webkit-mask-image:var(--fade-x),var(--fade-y);-webkit-mask-composite:source-in;mask-image:var(--fade-x),var(--fade-y);mask-composite:intersect}
+.hero-img::after{content:"";position:absolute;inset:0;
+  background:radial-gradient(120% 90% at 78% 40%,transparent 35%,color-mix(in srgb,var(--side) 55%,transparent) 100%),
+    linear-gradient(90deg,color-mix(in srgb,var(--side) 70%,transparent) 0%,color-mix(in srgb,var(--side) 38%,transparent) 45%,color-mix(in srgb,var(--side) 12%,transparent) 75%,transparent 100%)}
+@media (max-width:767px){.hero-img{opacity:.45}}
+.hero-glow{text-shadow:0 1px 14px color-mix(in srgb,var(--side) 90%,transparent)}
+.ai-banner{color-scheme:dark;background:
+  radial-gradient(1.5px 1.5px at 38% 22%,color-mix(in srgb,var(--ink) 80%,transparent),transparent),radial-gradient(1px 1px at 46% 70%,color-mix(in srgb,var(--ink) 60%,transparent),transparent),
+  radial-gradient(1px 1px at 55% 35%,color-mix(in srgb,var(--ink) 70%,transparent),transparent),radial-gradient(1.5px 1.5px at 30% 85%,color-mix(in srgb,var(--ink) 50%,transparent),transparent),
+  radial-gradient(1px 1px at 62% 15%,color-mix(in srgb,var(--ink) 60%,transparent),transparent),
+  radial-gradient(700px 360px at 55% 50%,color-mix(in srgb,var(--info) 14%,transparent),transparent 70%),var(--side)}
+/* decorative planet: dark sphere with a lit rim and a gold flare */
+.ai-orb{border-radius:50%;background:radial-gradient(circle at 62% 64%,transparent 52%,color-mix(in srgb,var(--info) 18%,transparent) 68%,color-mix(in srgb,var(--violet) 55%,transparent) 71%,transparent 72%);
+  box-shadow:-10px -10px 60px -20px color-mix(in srgb,var(--violet) 45%,transparent)}
+.ai-flare{border-radius:50%;background:radial-gradient(circle,var(--accent) 0%,color-mix(in srgb,var(--accent) 40%,transparent) 30%,transparent 70%)}
+.ai-tray{background:color-mix(in srgb,var(--canvas) 55%,transparent)}
 .miaki-logo{background-repeat:no-repeat;background-size:contain;background-position:left center}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}

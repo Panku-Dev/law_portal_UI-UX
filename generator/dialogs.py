@@ -65,6 +65,11 @@ def all_dialogs():
         f'<li class="p-3 rounded-md bg-warn-bg"><div class="flex flex-wrap items-center gap-3"><span class="text-warn">{ic("alert","w-4 h-4")}</span><span class="flex-1 min-w-[160px]"><span class="block text-sm font-medium text-ink">Bank_statement_2024.pdf</span><span class="block text-xs text-ink">Same file already uploaded to this matter on 25 Nov (v1, identical checksum).</span></span></div>'
         f'<div class="mt-2 flex flex-wrap gap-2 pl-7">{btn("Skip this file","secondary","sm",None,toast="Skipped · existing v1 kept")}{btn("Upload as new version","ghost","sm","upload",toast="Saved as v2 of Bank_statement_2024.pdf")}</div></li>'
         f'<li class="p-3 rounded-md bg-bad-bg"><div class="flex flex-wrap items-center gap-3"><span class="text-bad">{ic("x","w-4 h-4")}</span><span class="flex-1 min-w-[160px]"><span class="block text-sm font-medium text-ink">Site_photos.zip</span><span class="block text-xs text-ink">Upload failed: the file is 74 MB; the limit is 50 MB. Split it or compress it, then try again.</span></span>{btn("Retry","secondary","sm","refresh",toast="Retrying Site_photos.zip")}</div></li></ul>')
+    add('dlg-req-add', 'Add required document', field('Document name *', '', ph='e.g. Board resolution approving the transfer', id_='rq-doc-name') +
+        '<p id="rq-doc-err" hidden class="-mt-2 text-xs font-bold text-bad">Enter the document name.</p>' +
+        '<p class="text-xs text-muted">Added to this intake only and marked Missing until a matching file is uploaded. It carries over to the matter’s request list. '
+        'To change the checklist for every matter of this type, use <a href="#settings-templates" data-close class="font-bold text-accent-text hover:underline">Settings → Checklists and templates</a>.</p>',
+        btn('Add document', 'primary', 'md', 'plus', attrs='data-req-add'))
     add('dlg-upload', 'Upload documents', dropzone(id_='up-f') + up_files + g2(field('Matter','',kind='select',opts=['MTR-2026-0142 · Shareholder dispute'],id_='up-m'), field('Document type','',kind='select',opts=['Evidence','Court document','Opinion','Correspondence','Witness statement'],id_='up-t'),
         field('Evidence type','',kind='select',opts=['Not evidence','Documentary evidence','Financial record','Witness statement','Photo or video','Expert report'],id_='up-et',hint='For evidence only.'),
         field('Relevance','',kind='select',opts=['Not set','High','Medium','Low'],id_='up-rel',hint='How important it is to the matter. Can be changed later.'),
@@ -267,6 +272,9 @@ def all_dialogs():
     add('dlg-note', 'Add relationship note', field('Note *','',kind='textarea',id_='rn-n') + field('Who can see this','',kind='select',opts=['Team','Partner only'],id_='rn-v'), ok('Save note','Note saved'))
     # ---- knowledge / documents
     add('dlg-link', 'Link to a matter', field('Matter','',kind='select',opts=['MTR-2026-0142 · Shareholder dispute'],id_='lk-m') + field('Why it is relevant','Same transfer restriction and remedy.',kind='textarea',id_='lk-w'), ok('Link','Linked to MTR-2026-0142 · recorded for knowledge reports',icon='link'))
+    add('dlg-unlink', 'Remove knowledge link?', '<p class="text-sm text-ink">The item stays in the knowledge library. It is only removed from this matter’s <strong>Linked knowledge</strong> list.</p>' +
+        '<p class="text-xs text-muted">The removal is recorded in the matter activity with your name. Past reuse counts are not changed.</p>',
+        ok('Remove link','Link removed · recorded in matter activity',icon='x'), sub='MTR-2026-0142 · Shareholder dispute', dismiss='Keep link')
     add('dlg-knowledge', 'Submit to knowledge', field('Item','',kind='select',opts=['Written arguments — MTR-2024-0087','Opinion: transfers without consent'],id_='kn-i') + field('Tags','Share transfer, Corporate',id_='kn-t') +
         field('Confidentiality','',kind='select',opts=['Firm-wide','Practice group','Restricted'],id_='kn-c',hint='Client names are hidden in search for restricted items.'), ok('Submit for review','Submitted · knowledge team reviews before it is searchable'))
     add('dlg-kpi', 'KPI definitions', table([('KPI',''),('Formula',''),('Grain',''),('Date basis',''),('Filters','')], [[t1(a), E(f), E(g), E(d), E(fl)] for a, f, g, d, fl in [

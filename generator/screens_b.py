@@ -51,7 +51,7 @@ def ob_dialogs():
     return ''.join(ob_dialog(o) for o in OBLIGATIONS)
 
 def compliance():
-    k = '<div class="grid gap-4 grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">' + ''.join(kpi(*x, href='#compliance') for x in [
+    k = f'<div class="{KPI_GRID}">' + ''.join(kpi(*x, href='#compliance') for x in [
         ('gold','Due in 30 days','21','Reminders running','clock'),('red','Overdue','4','Escalated to partners','alert'),
         ('blue','Awaiting client','6','Documents requested','users'),('green','Completed this month','12','All with evidence','check')]) + '</div>'
     name = lambda o: (f'<button type="button" data-dialog="dlg-ob-{o["id"]}" aria-haspopup="dialog" class="text-left rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent group">'
@@ -86,7 +86,7 @@ def client():
             '<h1 class="font-display text-[30px] leading-9 font-semibold text-ink">Meghna Agro Industries Ltd.</h1>'
             '<p class="text-[13px] text-muted">CL-0412 · Agro-processing · Relationship partner: Sadia Rahman</p></div></div>'
             f'<div class="flex flex-wrap gap-2">{btn("Edit profile","secondary","md","edit",dialog="dlg-client-edit")}{btn("Log interaction","secondary","md","message",dialog="dlg-interaction")}{btn("New matter","primary","md","plus","#intake-start")}</div></div>')
-    k = '<div class="grid gap-4 grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">' + ''.join(kpi(*x) for x in [
+    k = f'<div class="{KPI_GRID}">' + ''.join(kpi(*x) for x in [
         ('gold','Active matters','3','1 hearing this month','briefcase','#matters'),('green','Open obligations','5','1 overdue','shield','#compliance'),
         ('blue','Pending client actions','2','Oldest 6 days','clock','#matter-updates'),('sky','Last interaction','2 days ago','Call with Mr. Kabir','message','#client')]) + '</div>'
     mrows = [[f'<a href="#matter" class="hover:underline">{t2("Shareholder dispute — share transfer","MTR-2026-0142")}</a>', badge('Preparation','info'), person('NJ','N. Jahan'), '08 Dec'],
@@ -148,6 +148,10 @@ def branding():
     form = card('Firm branding', (
         '<div class="flex flex-col gap-5">' +
         '<div class="grid gap-4 sm:grid-cols-2">' + field('Firm name','Your Firm',id_='b-name',hint='Shown in the sidebar, client portal and emails.') + field('Tagline','Legal Operations Platform',id_='b-tag') + '</div>' +
+        '<div class="grid gap-4 sm:grid-cols-2">' + field('Dashboard motto','Legal excellence for a brighter Bangladesh.',id_='b-motto',hint='Quote under the greeting on the dashboard.') + field('Dashboard values','People · Perspective · Progress',id_='b-values',hint='Up to three words, separated by “·”. Shown over the dashboard photo.') + '</div>' +
+        '<div class="flex flex-col gap-1.5"><span class="text-xs font-bold text-muted">Dashboard photo</span><div class="flex flex-wrap items-center gap-4 p-4 rounded-md border border-dashed border-line-strong">'
+        '<span class="hero-photo w-28 h-14 rounded-md bg-cover bg-center bg-side" aria-hidden="true"></span>'
+        f'<span class="flex-1 min-w-[180px] text-[13px] text-muted">JPG or PNG, wide (about 2.3 : 1), at least 2000 px wide, subject on the right third. It fades into the background on the left. Default: library with Lady Justice.</span><label class="inline-flex items-center gap-2 h-10 px-4 rounded-md bg-raised border border-line-strong text-sm font-bold text-ink cursor-pointer">{ic("upload","w-4 h-4")}Upload<input type="file" accept="image/*" class="sr-only" id="b-hero"></label></div></div>' +
         '<div class="flex flex-col gap-1.5"><span class="text-xs font-bold text-muted">Logo</span><div class="flex items-center gap-4 p-4 rounded-md border border-dashed border-line-strong">'
         f'<span class="inline-flex items-center justify-center w-14 h-14 rounded-md border border-accent text-accent bg-accent-subtle">{ic("scale","w-7 h-7")}</span>'
         f'<span class="flex-1 text-[13px] text-muted">SVG or PNG, square, at least 256 × 256 px. Shown on a dark sidebar.</span><label class="inline-flex items-center gap-2 h-10 px-4 rounded-md bg-raised border border-line-strong text-sm font-bold text-ink cursor-pointer">{ic("upload","w-4 h-4")}Upload<input type="file" accept="image/*" class="sr-only" id="b-logo"></label></div></div>'

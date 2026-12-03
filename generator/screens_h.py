@@ -64,7 +64,7 @@ def vendor_signin():
 
 # ---------------- Overview ----------------
 def platform():
-    k = '<div class="grid gap-4 grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">' + ''.join(kpi(*x) for x in [
+    k = f'<div class="{KPI_GRID}">' + ''.join(kpi(*x) for x in [
         ('blue','Firms live','3','1 onboarding · 1 trial','building','#vendor-firms'),('sky','Staff seats in use','106 / 140','76% of purchased seats','users','#vendor-billing'),
         ('red','Open tickets','9','2 near their response target','inbox','#vendor-support'),('green','Uptime · 30 days','99.96%','No P1 incidents','shield','#vendor-status'),
         ('blue','Monthly recurring revenue','BDT 4.2 lakh','+8% vs October','chart','#vendor-billing'),('gold','Waiting for Owner approval','4','Oldest 4 days','check','#vendor-approvals')]) + '</div>'
@@ -172,7 +172,7 @@ def vendor_plans():
     return vshell('vendor-plans', 'vendor-plans', VC('Miaki console','Plans and modules'), body)
 
 def vendor_billing():
-    k = '<div class="grid gap-4 grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">' + ''.join(kpi(*x, href='#vendor-billing') for x in [
+    k = f'<div class="{KPI_GRID}">' + ''.join(kpi(*x, href='#vendor-billing') for x in [
         ('green','Monthly recurring revenue','BDT 4.2 lakh','+8% vs October','chart'),('blue','Invoices due this week','3','BDT 1.1 lakh','clock'),('red','Past due','1','Karim Associates · 9 days','alert'),('sky','Trials ending · 30 days','1','Dhaka Corporate Counsel','building')]) + '</div>'
     rows = [[t1(i), f'<a href="#vendor-firm" class="hover:underline">{E(f)}</a>', E(p), f'<span class="tnum">{a}</span>', badge(s, t), f'<span class="whitespace-nowrap">{d}</span>',
              btn('Remind','secondary','sm','bell',toast=f'Reminder sent to {f} billing contact') if s in ('Due','Past due') else btn('View','ghost','sm','eye',dialog='dlg-v-invoice')]

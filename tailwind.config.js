@@ -12,6 +12,7 @@ module.exports = {
         ok: { DEFAULT: 'var(--ok)', bg: 'var(--ok-bg)' }, warn: { DEFAULT: 'var(--warn)', bg: 'var(--warn-bg)' },
         bad: { DEFAULT: 'var(--bad)', bg: 'var(--bad-bg)' }, info: { DEFAULT: 'var(--info)', bg: 'var(--info-bg)' },
         ai: { DEFAULT: 'var(--ai)', bg: 'var(--ai-bg)' },
+        violet: 'var(--violet)', rose: 'var(--rose)',
       },
       fontFamily: { display: ['Inter', 'system-ui', 'sans-serif'], sans: ['Inter', 'system-ui', 'sans-serif'] },
       borderRadius: { sm: '6px', md: '8px', lg: '12px', xl: '16px' },

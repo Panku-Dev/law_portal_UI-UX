@@ -40,6 +40,9 @@ IC = {
  'unformat':'M4 7V4h16v3 M5 20h6 M13 4L8 20 M15 15l5 5 M20 15l-5 5','image':'M3 3h18v18H3z M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z M21 15l-5-5L5 21',
  'ban':'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M4.9 4.9l14.2 14.2',
  'external':'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6 M15 3h6v6 M10 14L21 3',
+ 'arrow-up':'M12 19V5 M5 12l7-7 7 7','arrow-down':'M12 5v14 M19 12l-7 7-7-7',
+ 'pin':'M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+ 'trash':'M3 6h18 M8 6V4h8v2 M19 6l-1 14H6L5 6 M10 11v6 M14 11v6',
  'grid':'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z','key':'M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4',
 }
 
@@ -124,7 +127,7 @@ def view_bar(name, items, default, extra=''):
     data-panel-of=name / data-panel-key=key (build.py script switches them). extra: trailing html, e.g. a link."""
     lab = ('shrink-0 inline-flex items-center gap-2 min-h-[44px] px-4 rounded-md border border-line bg-surface text-sm whitespace-nowrap cursor-pointer text-muted hover:text-ink hover:border-line-strong '
            'has-[:checked]:border-accent has-[:checked]:bg-accent-subtle has-[:checked]:text-accent-text has-[:checked]:font-bold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent')
-    return (f'<fieldset class="min-w-0"><legend class="sr-only">Views</legend><div class="scroll"><div class="flex w-max min-w-full gap-2 pb-1">' + ''.join(
+    return (f'<fieldset class="min-w-0"><legend class="sr-only">Views</legend><div class="scroll relative"><div class="flex w-max min-w-full gap-2 pb-1">' + ''.join(
         f'<label class="{lab}"><input type="radio" name="{name}" value="{k}" data-panel class="sr-only" {"checked" if k == default else ""}>{ic(i,"w-4 h-4")}<span>{E(l)}</span>'
         f'<span class="min-w-[24px] px-1.5 py-0.5 rounded-sm bg-raised text-xs font-bold text-center tnum">{n}</span></label>' for k, i, l, n in items) + extra + '</div></div></fieldset>')
 
@@ -166,16 +169,64 @@ def card(title, body, action=None, href=None, extra='', pad='p-5', dialog=None, 
     h = f'<div class="flex items-center justify-between gap-3 mb-4"><h2 class="text-base font-bold text-ink">{E(title)}</h2>{a}</div>' if title else ''
     return f'<section class="bg-surface border border-line rounded-lg {pad} {extra}">{h}{body}</section>'
 
-KT = {'gold':('bg-accent-subtle','text-accent'),'blue':('bg-info-bg','text-info'),'green':('bg-ok-bg','text-ok'),
-      'red':('bg-bad-bg','text-bad'),'sky':('bg-ai-bg','text-ai')}
+# ---- Dashboard look (tinted tiles; tint classes live in src/input.css) ----
+TINT = {'gold':'accent','blue':'info','green':'ok','red':'bad','sky':'ai','amber':'warn','violet':'violet','rose':'rose'}
+FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
+
+def stat_tile(tone, label, value, delta, icon, href, trend=None, delta_tone=None):
+    """Large KPI tile with a tinted gradient. trend: 'up' | 'down' | None (arrow before the delta).
+    delta_tone: ok | warn | bad colours the delta words (never colour alone: the words say what it means)."""
+    arrow = ic('arrow-up' if trend == 'up' else 'arrow-down', 'w-3.5 h-3.5') if trend else ''
+    bars = ('<span class="flex items-end gap-0.5 h-6 tint-text opacity-50" aria-hidden="true">' +
+            ''.join(f'<span class="w-1 {h} rounded-sm bg-current"></span>' for h in ('h-2', 'h-3', 'h-4', 'h-6')) + '</span>')
+    return (f'<a href="{href}" class="tile tint-{TINT[tone]} flex flex-col p-4 sm:p-5 rounded-xl border transition-colors {FOCUS}">'
+            f'<span class="flex items-start justify-between gap-3"><span class="tint-chip inline-flex items-center justify-center w-10 h-10 rounded-lg">{ic(icon)}</span>{bars}</span>'
+            f'<span class="mt-4 font-display {"text-2xl leading-8" if len(str(value)) > 6 else "text-[28px] leading-9 sm:text-[34px] sm:leading-10"} font-semibold text-ink tnum">{E(value)}</span>'
+            f'<span class="text-sm font-medium text-ink">{E(label)}</span>'
+            f'<span class="mt-1 inline-flex items-center gap-1 text-xs {DT.get(delta_tone, "text-" + str(delta_tone))}">{arrow}{E(delta)}</span></a>')
+
+DT = {None: 'text-muted', 'tint': 'tint-text'}
+KPI_GRID = 'grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(190px,1fr))]'
 
 def kpi(tone, label, value, delta, icon, href='#'):
-    bg, fg = KT[tone]
-    return (f'<a href="{href}" class="block bg-surface border border-line rounded-lg p-4 hover:border-line-strong transition-colors">'
-            f'<span class="flex items-center gap-3"><span class="inline-flex items-center justify-center w-9 h-9 rounded-md {bg} {fg}">{ic(icon)}</span>'
-            f'<span class="text-[13px] text-muted leading-tight">{E(label)}</span></span>'
-            f'<span class="block mt-2 text-[28px] leading-8 font-bold text-ink tnum">{E(value)}</span>'
-            f'<span class="block mt-1 text-xs {"text-accent-text" if tone == "gold" else fg}">{E(delta)}</span></a>')
+    """KPI on any screen = stat_tile with the delta in the tile's tone. Put kpis in a KPI_GRID wrapper."""
+    return stat_tile(tone, label, value, delta, icon, href, None, 'tint')
+
+def panel(title, body, action=None, href=None, sub=None, pad='p-4', dialog=None):
+    """Section with its heading outside the card (dashboard style): title + optional subline + 'View all →' link."""
+    s = f'<span class="text-xs text-muted">{E(sub)}</span>' if sub else ''
+    a = ''
+    if action:
+        cls = f'inline-flex items-center gap-1.5 min-h-[44px] md:min-h-[32px] text-sm font-bold text-accent-text hover:underline whitespace-nowrap rounded-sm {FOCUS}'
+        a = (f'<button type="button" class="{cls}"{act(dialog)}>{E(action)}{ic("arrow-r","w-4 h-4")}</button>' if dialog else
+             f'<a href="{href}" class="{cls}">{E(action)}{ic("arrow-r","w-4 h-4")}</a>')
+    h = f'<div class="flex flex-wrap items-center gap-x-3 gap-y-1"><h2 class="font-display text-xl leading-7 font-semibold text-ink">{E(title)}</h2>{s}<span class="ml-auto">{a}</span></div>'
+    inner = f'<div class="bg-surface border border-line rounded-xl {pad}">{body}</div>' if pad else body
+    return f'<section class="flex flex-col gap-3 min-w-0">{h}{inner}</section>'
+
+def action_tile(tone, icon, label, sub=None, href=None, dialog=None, arrow=True):
+    """Tinted shortcut tile (AI shortcuts, quick actions). A link, or a button that opens a dialog."""
+    s = f'<span class="block text-xs text-muted">{E(sub)}</span>' if sub else ''
+    inner = (f'<span class="tint-chip inline-flex items-center justify-center w-11 h-11 rounded-lg shrink-0">{ic(icon)}</span>'
+             f'<span class="flex-1 min-w-0"><span class="block text-sm font-bold text-ink">{E(label)}</span>{s}</span>'
+             + (f'<span class="text-muted">{ic("arrow-r","w-4 h-4")}</span>' if arrow else ''))
+    cls = f'tile tint-{TINT[tone]} flex items-center gap-3 w-full p-4 min-h-[72px] rounded-xl border text-left transition-colors {FOCUS}'
+    if dialog:
+        return f'<button type="button" class="{cls}"{act(dialog)}>{inner}</button>'
+    return f'<a href="{href}" class="{cls}">{inner}</a>'
+
+def matter_card(client, mtype, mid, stage, tone, hearing, lead, href='#matter'):
+    """Recent matter card (concept walkthrough): status badge, client, matter type, ID, client, next hearing, lead counsel + open."""
+    meta = ''.join(f'<li class="flex items-start gap-2.5">{ic(i,"w-4 h-4 mt-0.5")}<span>{t}</span></li>' for i, t in [
+        ('briefcase', f'<span class="tnum">{E(mid)}</span>'), ('users', E(client)),
+        ('calendar', f'Next hearing<span class="block text-ink tnum">{E(hearing)}</span>')])
+    return (f'<article class="flex flex-col gap-4 p-5 rounded-xl bg-surface border border-line hover:border-line-strong transition-colors">'
+            f'<span class="self-end">{badge(stage, tone, False)}</span>'
+            f'<div class="-mt-2"><h3 class="text-[15px] leading-6 font-bold text-ink"><a href="{href}" class="inline-flex items-center min-h-[44px] -my-2.5 hover:underline rounded-sm {FOCUS}">{E(client)}</a></h3>'
+            f'<p class="text-[13px] text-muted">{E(mtype)}</p></div>'
+            f'<ul class="flex flex-col gap-2.5 text-[13px] text-muted">{meta}</ul>'
+            f'<div class="mt-auto flex items-center gap-3 pt-4 border-t border-line">{person(lead[0], lead[1], "Lead Counsel")}'
+            f'<a href="{href}" aria-label="Open matter: {E(mtype)}, {E(client)}" class="ml-auto inline-flex items-center justify-center w-10 h-10 rounded-full border border-line-strong text-muted hover:text-ink hover:bg-raised {FOCUS}">{ic("chev-r","w-4 h-4")}</a></div></article>')
 
 def table(cols, rows, minw='720px'):
     """cols: list of (label, class). rows: list of lists of html strings (escaped by caller)."""

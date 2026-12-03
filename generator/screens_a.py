@@ -1,112 +1,141 @@
 from kit import *
 
 def dashboard():
-    """Role dashboards (SRS FR-085, §3.3). A segmented switcher shows the management, lead counsel, associate and
-    legal operations views; relationship partners and compliance officers start on Client 360° and Compliance."""
-    ROLES = [('mgmt','users','Management'),('lead','briefcase','Lead counsel'),('assoc','edit','Associate'),('ops','inbox','Legal operations')]
-    seg = ('<fieldset class="min-w-0"><legend class="sr-only">Dashboard view</legend><div class="scroll"><div class="inline-flex w-max gap-1 p-1 rounded-md bg-raised border border-line">' + ''.join(
-        f'<label class="shrink-0 inline-flex items-center gap-2 min-h-[40px] px-3 rounded text-sm whitespace-nowrap cursor-pointer text-muted hover:text-ink has-[:checked]:bg-accent has-[:checked]:text-accent-on has-[:checked]:font-bold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">'
-        f'<input type="radio" name="dash-view" value="{k}" data-panel class="sr-only" {"checked" if k == "mgmt" else ""}>{ic(i,"w-4 h-4")}{l}</label>' for k, i, l in ROLES) + '</div></div></fieldset>')
-    others = ('<p class="text-xs text-muted">Other roles start elsewhere: relationship partners on <a href="#clients" class="font-bold text-accent-text hover:underline">Client 360°</a>, '
-              'compliance officers on <a href="#compliance" class="font-bold text-accent-text hover:underline">Compliance</a>.</p>')
-    hero = (f'<section class="bg-surface border border-line rounded-xl p-6 md:p-8 flex flex-col gap-5">'
-            '<div class="flex flex-wrap items-start justify-between gap-4"><div class="max-w-2xl"><p class="text-[13px] text-muted">Tuesday, 1 December 2026</p>'
-            '<h1 class="mt-1 font-display text-[34px] leading-10 font-semibold text-ink">Good morning, Rahman</h1>'
-            '<p class="mt-2 text-sm text-muted">9 matters need attention today. 3 hearings this week still have open preparation tasks.</p></div>'
-            f'{btn("Export","secondary","md","download",dialog="dlg-export")}</div>'
-            f'<div class="flex flex-col gap-2">{seg}{others}</div></section>')
-    grid4 = lambda ks: '<div class="grid gap-4 grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">' + ''.join(kpi(*k[:5], href=k[5]) for k in ks) + '</div>'
-    perm = '<p class="text-xs text-muted inline-flex items-center gap-1.5">' + ic('lock','w-3.5 h-3.5') + 'Counts and lists include only records you are allowed to open. All names and figures are sample data.</p>'
-    linklist = lambda items: '<ul class="flex flex-col gap-2.5">' + ''.join(
-        f'<li><a href="{h}" class="flex items-center gap-3 p-3 rounded-md bg-raised hover:bg-hover min-h-[44px]"><span class="text-accent">{ic(i)}</span><span class="flex-1 min-w-0"><span class="block text-sm font-bold text-ink">{t}</span><span class="block text-xs text-muted">{s}</span></span>{badge(b, tn)}</a></li>'
-        for i, t, s, b, tn, h in items) + '</ul>'
+    """Dashboard (SRS FR-085) as in the concept walkthrough's "Legal Operations Dashboard". Its two firm roles:
+    Firm Management and Lawyer / Associate (clients use the portal). A small "View as" select in the hero switches them."""
+    ROLES = [('mgmt','users','Firm Management'),('lawyer','briefcase','Lawyer / Associate')]
+    view_as = ('<div class="relative z-10 flex justify-end px-4 pt-4 md:p-0 md:absolute md:top-4 md:right-8"><label class="inline-flex items-center gap-2 text-xs text-side-ink">View as'
+               '<span class="relative inline-flex items-center"><select name="dash-view" data-panel class="h-11 md:h-8 pl-3 pr-8 rounded-md bg-side border border-side-line text-xs font-bold text-white appearance-none cursor-pointer hover:border-line-strong">'
+               + ''.join(f'<option value="{k}"{" selected" if k == "mgmt" else ""}>{l}</option>' for k, _, l in ROLES) +
+               f'</select><span class="pointer-events-none absolute right-2 text-side-muted">{ic("chev-d","w-4 h-4")}</span></span></label></div>')
+    # Hero (concept walkthrough): full-width photo band with greeting, firm motto and values. Dark in both themes.
+    # White-label: firm name, tagline, motto, values and photo all come from Branding (data-firm-*), never hard-coded.
+    hero = ('<section class="hero relative -mx-4 md:-mx-8 -mt-6 overflow-hidden" aria-labelledby="dash-hello">'
+            '<span class="hero-photo hero-img" aria-hidden="true"></span>'
+            + view_as +
+            '<div class="hero-glow relative px-4 md:px-8 pt-4 md:pt-14 pb-28 md:pb-32 min-h-[340px] lg:min-h-[440px]">'
+            '<div class="max-w-[400px]"><h1 id="dash-hello"><span class="block text-2xl md:text-[28px] leading-9 font-normal text-side-ink">Good morning,</span> '
+            '<span class="block font-display text-[40px] leading-[48px] md:text-[52px] md:leading-[60px] font-bold text-white">Rahman Kabir</span></h1>'
+            '<p class="mt-2 text-base md:text-lg text-side-ink">Here’s what’s happening at <span data-firm-name>Your Firm</span> today.</p>'
+            '<figure class="mt-8"><blockquote class="flex gap-3"><span class="font-display text-3xl leading-7 font-bold text-side-active-ink" aria-hidden="true">“</span>'
+            '<p class="max-w-[290px] text-balance text-sm leading-8 italic tracking-[0.14em] text-side-active-ink"><span data-firm-motto>Legal excellence for a brighter Bangladesh.</span>”</p></blockquote>'
+            '<span class="mt-3 ml-1 block w-8 h-0.5 bg-accent" aria-hidden="true"></span></figure>'
+            '</div>'
+            '<div class="hidden xl:flex absolute top-16 left-[42%] flex-col gap-6">'
+            '<p class="text-sm leading-8 uppercase tracking-[0.4em] text-side-active-ink" data-firm-values><span class="block">People</span><span class="block">Perspective</span><span class="block">Progress</span></p>'
+            '<span class="block w-10 h-0.5 bg-accent" aria-hidden="true"></span>'
+            '<p><span class="block font-display text-lg tracking-[0.08em] text-side-active-ink" data-firm-name>Your Firm</span>'
+            '<span class="block mt-1 max-w-[260px] text-xs leading-6 uppercase tracking-[0.25em] text-side-ink" data-firm-tagline>Legal Operations Platform</span></p></div></div></section>')
+    chev = f'<span class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-line-strong text-muted shrink-0" aria-hidden="true">{ic("chev-r","w-4 h-4")}</span>'
+    PRIO = {'High': 'bad', 'Medium': 'info', 'Low': 'ok'}   # priority colours as in the concept walkthrough
 
-    # ---------- shared pieces ----------
-    hearings = ''.join(f'<li><a href="#matter-hearings" class="flex gap-3.5 rounded-md hover:bg-raised -m-1.5 p-1.5"><span class="flex flex-col items-center justify-center w-[52px] h-[56px] rounded-md bg-accent-subtle shrink-0"><span class="text-xs font-bold text-accent-text">{m}</span><span class="font-display text-xl font-semibold text-ink leading-6 tnum">{d}</span></span>'
-                       f'<span class="flex flex-col items-start gap-1"><span class="text-sm font-bold text-ink">{t}</span><span class="text-xs text-muted">{c}</span>{badge(st,tone)}</span></a></li>'
-                       for m, d, t, c, st, tone in [('DEC','01','Rupsha Foods — interim application','Labour Court, Dhaka · 10:30','Prep 2 of 6','bad'),
-                                                    ('DEC','02','Padma Textiles — loan recovery','Artha Rin Adalat · 11:00','Awaiting client documents','warn'),
-                                                    ('DEC','03','Jamuna Holdings — title suit','District Court · 09:30','Ready','ok')])
-    hear = card('Hearings this week · 1–6 Dec', f'<ul class="flex flex-col gap-4">{hearings}</ul>', 'Open calendar', '#calendar')
+    # ---------- AI assistant banner (same for both roles) ----------
+    ai_tile = lambda t, i, l, sub, h: (f'<a href="{h}" class="tile tint-{t} flex items-center gap-3.5 p-4 min-h-[80px] rounded-xl border transition-colors {FOCUS}">'
+                                       f'<span class="tint-text shrink-0">{ic(i,"w-8 h-8")}</span><span class="min-w-0"><span class="block text-sm font-bold text-ink">{l}</span>'
+                                       f'<span class="block text-xs tint-text">{sub}</span></span></a>')
+    ai_tiles = ''.join(ai_tile(*x) for x in [('violet','file','Analyze Matter','Get instant insights','#ai-start'),('info','scale','Find Relevant Law','Search cases and laws','#knowledge'),
+                                              ('ok','edit','Draft Note','Create with AI','#ai'),('rose','check','Missing Checklist','Find what’s missing','#matter-docs')])
+    ai_banner = ('<section class="ai-banner relative overflow-hidden border border-line rounded-xl p-5 sm:p-6 md:p-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)] items-center">'
+                 '<span class="ai-orb absolute hidden md:block w-[280px] h-[280px] left-[38%] -top-20" aria-hidden="true"></span><span class="ai-flare absolute hidden md:block w-10 h-10 left-[41%] top-[14px]" aria-hidden="true"></span>'
+                 '<div class="relative flex flex-col items-start gap-3"><p class="text-xs font-bold uppercase tracking-[0.25em] text-ink"><span data-firm-name>Your Firm</span> AI assistant</p>'
+                 '<h2 class="font-display text-[28px] leading-9 md:text-[36px] md:leading-[44px] font-bold text-ink">Your Intelligent<br>Legal Companion</h2>'
+                 '<p class="text-[15px] leading-6 text-muted max-w-[420px]">Get quick insights, draft documents, find relevant laws and stay ahead in your matters. Drafts always need lawyer approval.</p>'
+                 '<a href="#ai-start" class="mt-2 inline-flex items-center gap-2 h-11 px-5 rounded-md bg-accent text-accent-on hover:bg-accent-hover text-sm font-bold">Try AI Assistant' + ic('arrow-r','w-4 h-4') + '</a></div>'
+                 f'<div class="ai-tray relative grid gap-3 sm:grid-cols-2 p-3 rounded-xl border border-line">{ai_tiles}</div></section>')
 
-    # ---------- management ----------
-    ack = (f'<section class="bg-bad-bg border border-bad rounded-lg p-4 flex flex-col gap-3" aria-label="Needs acknowledgement"><div class="flex items-center gap-2"><span class="text-bad">{ic("alert")}</span>'
-           '<h2 class="text-base font-bold text-ink mr-auto">Needs acknowledgement · 2</h2><a href="#notifications" class="text-sm font-bold text-accent-text hover:underline min-h-[44px] inline-flex items-center">All alerts</a></div><ul class="flex flex-col gap-2">' + ''.join(
-           f'<li class="flex flex-wrap items-center gap-3 p-3 rounded-md bg-surface"><a href="{h}" class="flex-1 min-w-[220px] hover:underline"><span class="block text-sm font-bold text-ink">{t}</span><span class="block text-xs text-muted">{s}</span></a>'
-           f'{btn("Acknowledge","primary","sm","check",toast="Acknowledged · recorded with your name and time")}</li>' for t, s, h in [
-           ('Hearing moved to 15 Jan','Jamuna Holdings · title suit · 5 min ago','#matter-hearings'),('Trade licence renewal overdue','Meghna Agro · escalated to management · yesterday','#compliance')]) + '</ul></section>')
-    kpis = grid4([('gold','Active matters','128','+6 this month','briefcase','#matters'),('blue','Active clients','64','+3 this month','users','#clients'),
-        ('sky','Hearings · next 7 days','14','3 not ready','calendar','#calendar'),('red','Overdue tasks','23','8 overdue more than 7 days','alert','#tasks'),
-        ('gold','Awaiting client','17','5 past due date','clock','#matters'),('green','Compliance due · 30 days','21','4 overdue','shield','#compliance')])
-    qa = ''.join(f'<a href="{h}" class="flex items-center gap-3 p-3 rounded-md bg-raised border border-line hover:border-line-strong"><span class="text-accent">{ic(i)}</span><span><span class="block text-sm font-bold text-ink">{l}</span><span class="block text-xs text-muted">{s}</span></span></a>'
-                 for i, l, s, h in [('file','Summarise a matter','From documents and notes','#ai-start'),('search','Find relevant law','Acts, sections, precedents','#knowledge'),('edit','Draft a client request','Sent for lawyer approval','#ai'),('check','Missing checklist','What is still needed','#matter-docs')])
-    ai = (f'<section class="h-full bg-surface border border-accent rounded-lg p-6 flex flex-col gap-4"><div class="flex flex-wrap items-center gap-2.5"><span class="text-accent">{ic("sparkles")}</span>'
-          f'<span class="text-xs font-bold uppercase tracking-wider text-accent-text">AI legal assistant</span>{badge("Drafts need lawyer approval","ai")}</div>'
-          '<h2 class="font-display text-[26px] leading-8 font-semibold text-ink">Prepare your next step in minutes</h2>'
-          '<p class="text-sm text-muted max-w-xl">Summaries, missing documents, legal references and draft client requests, grounded in your matter files. Nothing reaches a client without approval.</p>'
-          f'<div class="mt-auto grid gap-3 sm:grid-cols-2">{qa}</div></section>')
-    rows = [[f'<a href="#matter" class="hover:underline">{t2(t,i)}</a>', badge(s,tn), person(a,n) if a!='—' else btn('Assign lead','danger','sm','user','#team-assign'), '<span class="whitespace-nowrap">'+d+'</span>', meter(p)] for t,i,s,tn,a,n,d,p in [
-        ('Shareholder dispute','Meghna Agro Industries','Preparation','info','NJ','N. Jahan','08 Dec',68),('Loan recovery suit','Padma Textiles Ltd.','Awaiting client','warn','RH','R. Hasan','02 Dec',42),
-        ('JV agreement review','Karnaphuli Shipping','Active','ok','TA','T. Ahmed','04 Dec',81),('Employment claim','Rupsha Foods PLC','Unassigned','bad','—','No lead yet','01 Dec',25),
-        ('Land title rectification','Jamuna Holdings','Hearing scheduled','accent','NJ','N. Jahan','03 Dec',74)]]
-    hi = card('High-attention matters', table([('Matter',''),('Stage',''),('Lead',''),('Next date',''),('Readiness','')], rows, '640px'), 'View all matters', '#matters')
-    act = card('Recent activity', '<ol class="flex flex-col gap-3">' + ''.join(
-        f'<li class="flex gap-3"><span class="mt-1.5 w-2 h-2 rounded-full {c} shrink-0"></span><a href="{h}" class="flex-1 hover:underline"><span class="block text-sm text-ink">{t}</span><span class="block text-xs text-muted">{w}</span></a></li>' for t, w, c, h in [
-        ('Nusrat Jahan approved AI assessment v3','Shareholder dispute · 09:40','bg-ai','#ai'),('Client uploaded the board resolution','Meghna Agro · 09:12','bg-info','#documents'),
-        ('Matter MTR-2026-0163 created from intake','Rupsha Foods · 08:55','bg-accent','#matter'),('Supply agreement reassigned to Mehnaz Karim','Reason recorded · yesterday','bg-warn','#matter-team'),
-        ('Trade licence renewal completed with evidence','Padma Textiles · yesterday','bg-ok','#compliance')]) + '</ol>', 'Audit log', '#settings-audit')
-    capp = [('Arif Chowdhury','Associate',48),('Mehnaz Karim','Associate',71),('Nusrat Jahan','Senior Counsel',112),('Rafiq Hasan','Senior Associate',104),('Tanvir Ahmed','Counsel',86)]
-    caprows = ''.join(f'<li><div class="flex flex-wrap items-baseline gap-2 mb-1.5"><span class="text-sm font-bold text-ink">{n}</span><span class="text-xs text-muted flex-1">{r}</span>'
-                      + (badge('Over capacity','bad',False) if l > 100 else badge('Busy','warn',False) if l >= 80 else '') + f'<span class="text-xs font-bold tnum text-ink">{l}%</span></div>{bar(min(l,100), "bg-bad" if l > 100 else "bg-warn" if l >= 80 else "bg-info")}</li>'
-                      for n, r, l in capp)
-    cap = card('Team capacity', f'<ul class="flex flex-col gap-4">{caprows}</ul><p class="mt-4 text-xs text-muted">Listed alphabetically. Operational load from matters, tasks and hearings, never a performance score.</p>', 'Open Team & Capacity', '#team')
-    comp = card('Compliance and renewal alerts', linklist([('shield','Trade licence renewal','Meghna Agro Industries','Overdue 2 days','bad','#compliance'),('shield','RJSC annual return','Karnaphuli Shipping','Due in 4 days','warn','#compliance'),
-                                                           ('shield','Factory licence renewal','Padma Textiles','Due in 12 days','warn','#compliance')]), 'Open register', '#compliance')
-    opp = card('Opportunities', linklist([('trend','Supply agreement with Delta Foods expires in 3 months','Meghna Agro · suggest a renewal review','For S. Rahman','info','#client'),
-                                         ('trend','Second plant planned for 2027','Meghna Agro · licensing and land work likely','For S. Rahman','info','#client'),
-                                         ('trend','IRC renewal for Rupsha Foods due 26 Dec','Offer to handle the filing','For R. Kabir','info','#compliance')]) +
-               '<p class="mt-3 text-xs text-muted">Suggestions for relationship partners. Nothing is sent to a client automatically.</p>', 'Clients', '#clients')
-    mgmt = (ack + kpis + f'<div class="grid gap-6 xl:grid-cols-3"><div class="xl:col-span-2">{ai}</div>{hear}</div>'
-            f'<div class="grid gap-6 xl:grid-cols-3"><div class="xl:col-span-2">{hi}</div>{act}</div>'
-            f'<div class="grid gap-6 lg:grid-cols-3">{cap}{comp}{opp}</div>')
+    # ---------- section builders ----------
+    def kpis(items):
+        return '<div class="grid gap-3 sm:gap-4 grid-cols-2 xl:grid-cols-4">' + ''.join(stat_tile(*k) for k in items) + '</div>'
 
-    # ---------- lead counsel (sample: Nusrat Jahan) ----------
-    lk = grid4([('gold','My matters','8','2 need attention','briefcase','#matters'),('sky','My hearings · 7 days','2','1 not ready','calendar','#calendar'),
-                ('blue','Waiting for my approval','3','Oldest 2 days','check','#ai'),('red','Client actions overdue','1','Trade licence · Meghna Agro','clock','#matter-updates')])
-    appr = card('Waiting for my approval', linklist([('sparkles','AI assessment v3 · Shareholder dispute','Draft · needs lawyer review','AI draft','ai','#ai'),
-        ('message','Client update: hearing confirmed','Shareholder dispute · drafted by Mehnaz Karim','Client update','info','#matter-updates'),
-        ('file','Written statement (draft)','Shareholder dispute · submitted by Mehnaz Karim','Review','warn','#matter-docs')]) +
-        '<p class="mt-3 text-xs text-muted">Nothing reaches a client until you approve it.</p>')
-    mym = card('My matters', table([('Matter',''),('Stage',''),('Next date',''),('Readiness','')], [
-        [f'<a href="#matter" class="hover:underline">{t2(t,c)}</a>', badge(s,tn), f'<span class="whitespace-nowrap">{d}</span>', meter(p)] for t, c, s, tn, d, p in [
-        ('Shareholder dispute','Meghna Agro','Preparation','info','08 Dec',68),('Land title rectification','Jamuna Holdings','Hearing scheduled','accent','03 Dec',74),('Supply agreement renewal','Meghna Agro','Client review','warn','18 Dec',55)]], '560px'), 'All 8', '#matters')
-    lead = (f'<p class="text-xs text-muted">Lead counsel view · sample: Nusrat Jahan</p>' + lk + f'<div class="grid gap-6 xl:grid-cols-3"><div class="xl:col-span-2 flex flex-col gap-6">{appr}{mym}</div>{hear}</div>')
+    def recent(items):
+        return panel('Recent Matters', '<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">' + ''.join(matter_card(*m) for m in items) + '</div>', 'View All', '#matters', pad='')
 
-    # ---------- associate (sample: Mehnaz Karim) ----------
-    ak = grid4([('gold','My tasks','9','3 due today','check','#tasks'),('red','Overdue','1','Obtain register extract','alert','#tasks'),
-                ('blue','Submitted for review','2','Waiting for Nusrat Jahan','clock','#matter-docs'),('sky','Assigned matters','5','2 hearings this month','briefcase','#matters')])
-    mt = card('My tasks today', '<ul class="flex flex-col gap-4">' + ''.join(
-        f'<li class="flex items-start gap-3"><input type="checkbox" class="mt-1 w-4 h-4 accent-[var(--accent)]" aria-label="Mark done: {t}" data-toast="Task marked done · recorded in the matter activity"><span class="flex-1"><span class="block text-sm font-medium text-ink">{t}</span><span class="block text-xs text-muted">{c}</span></span>{badge(p,tn)}</li>'
-        for t, c, p, tn in [('Draft written statement','Shareholder dispute · due 2 Dec','High','bad'),('Research: rectification of register','Shareholder dispute · due today','Medium','warn'),('Prepare hearing bundle index','Title suit · due 3 Dec','Medium','warn')]) + '</ul>', 'All tasks', '#tasks')
-    sub = card('Submitted for review', linklist([('file','Written statement (draft v2)','Sent to Nusrat Jahan · yesterday','Under review','ai','#matter-docs'),
-                                                ('message','Client update: hearing confirmed','Sent to Nusrat Jahan · today','Under review','ai','#matter-updates')]) +
-              '<p class="mt-3 text-xs text-muted">You draft and research; a lead counsel approves anything that reaches a client.</p>')
-    assoc = (f'<p class="text-xs text-muted">Associate view · sample: Mehnaz Karim</p>' + ak + f'<div class="grid gap-6 xl:grid-cols-3"><div class="xl:col-span-2 flex flex-col gap-6">{mt}{sub}</div>{ai}</div>')
+    def hearings(items):
+        rows = ''.join(
+            f'<li><a href="#matter-hearings" class="flex items-center gap-3 sm:gap-4 p-3 rounded-lg hover:bg-raised {FOCUS}">'
+            f'<span class="tint-chip tint-{tn} flex flex-col items-center justify-center w-14 h-16 rounded-lg shrink-0"><span class="font-display text-2xl leading-7 font-semibold text-ink tnum">{d}</span><span class="text-xs font-bold uppercase">{m}</span></span>'
+            f'<span class="flex-1 min-w-0"><span class="block text-sm font-bold text-ink">{c}</span><span class="block text-xs text-muted">{t}</span>'
+            f'<span class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted"><span class="inline-flex items-center gap-1.5">{ic("clock","w-3.5 h-3.5")}{tm}</span><span class="inline-flex items-center gap-1.5">{ic("pin","w-3.5 h-3.5")}{ct}</span></span></span>{chev}</a></li>'
+            for d, m, c, t, tm, ct, tn in items)
+        return panel('Upcoming Hearings', f'<ul class="flex flex-col divide-y divide-line">{rows}</ul>', 'View All', '#calendar', pad='p-2')
 
-    # ---------- legal operations (sample: Farid Hossain) ----------
-    ok_ = grid4([('gold','New intake requests','4','2 from the client portal','inbox','#intake-queue'),('blue','Incomplete matters','6','Missing mandatory fields','briefcase','#matters'),
-                 ('red','Overdue operational actions','5','Document chasing, dates','clock','#tasks'),('sky','Data-quality issues','7','Duplicates and missing data','alert','#clients')])
-    iq = card('Intake queue', linklist([('inbox','Request from Rupsha Foods','Client portal · 20 min ago','New','info','#intake-queue'),
-        ('image','WhatsApp screenshot · Delta Technologies','Uploaded by Farid Hossain · 1 h ago','AI read','ai','#intake'),('message','Pasted email · Padma Textiles','Possible duplicate of INT-2026-0381','Check duplicate','warn','#intake-email')]), 'Open queue', '#intake-queue')
-    dq = card('Data-quality issues', linklist([('users','2 possible duplicate clients','Meghna Agro / Meghna Agro Industries','Review','warn','#clients'),
-        ('briefcase','3 matters without a next date','Corporate · Banking','Fix','warn','#matters'),('building','2 clients missing registration number','Delta Technologies, Rahim Agro','Fix','warn','#clients')]), 'Clients', '#clients')
-    oa = card('Overdue operational actions', linklist([('clock','Chase bank statements','Loan recovery suit · 6 days overdue','Overdue','bad','#matter-updates'),
-        ('clock','File vakalatnama copy','Title suit · 2 days overdue','Overdue','bad','#tasks')]), 'Tasks', '#tasks')
-    ops = (f'<p class="text-xs text-muted">Legal operations view · sample: Farid Hossain</p>' + ok_ + f'<div class="grid gap-6 xl:grid-cols-3"><div class="xl:col-span-2 flex flex-col gap-6">{iq}{oa}</div>{dq}</div>')
+    def tasks(items):
+        rows = ''.join(
+            f'<li class="flex items-center gap-3 py-3 first:pt-0 last:pb-0"><label class="-m-3 w-11 h-11 inline-flex items-center justify-center shrink-0 cursor-pointer"><input type="checkbox" {"checked" if done else ""} class="w-5 h-5 accent-[var(--accent)]" aria-label="Mark done: {t}" data-toast="Task marked done · recorded in the matter activity"></label>'
+            f'<span class="flex-1 min-w-0"><span class="block text-sm font-medium text-ink">{t}</span><span class="block text-xs text-muted">{c}</span></span>{badge(p, PRIO[p], False)}'
+            f'<button type="button" aria-label="Task actions: {t}" data-dialog="dlg-task-edit" aria-haspopup="dialog" class="-mr-2 w-10 h-10 inline-flex items-center justify-center rounded-md text-muted hover:text-ink hover:bg-raised shrink-0 {FOCUS}">'
+            f'<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button></li>'
+            for t, c, p, done in items)
+        return panel('Tasks For Today', f'<ul class="divide-y divide-line">{rows}</ul>', 'View All', '#tasks', pad='p-4 sm:p-5')
 
-    panes = ''.join(f'<div data-panel-of="dash-view" data-panel-key="{k}" {"" if k == "mgmt" else "hidden"} class="flex flex-col gap-6">{h}</div>' for k, h in [('mgmt',mgmt),('lead',lead),('assoc',assoc),('ops',ops)])
-    body = hero + panes + perm
-    return shell('dashboard', 'Dashboard', 'Dashboard', body)
+    def team(items):
+        cards = ''.join(
+            f'<li><a href="#team-member" class="tint-{tn} flex flex-col gap-3 h-full p-4 rounded-xl bg-surface border border-line hover:border-line-strong transition-colors {FOCUS}">'
+            f'<span class="flex items-center gap-3">{avatar(a,"w-11 h-11 text-sm")}<span class="min-w-0"><span class="block text-sm font-bold text-ink">{n}</span><span class="block text-xs text-muted">{r}</span></span></span>'
+            f'<span class="flex items-baseline gap-2"><span class="font-display text-2xl leading-8 font-semibold text-ink tnum">{l}%</span><span class="text-xs text-muted">Workload</span></span>'
+            f'<span role="meter" aria-label="Workload for {n}" aria-valuenow="{l}" aria-valuemin="0" aria-valuemax="100" class="block h-2 rounded-full bg-raised overflow-hidden"><span class="tint-fill block h-full rounded-full" style="width:{l}%"></span></span>'
+            f'<span class="text-xs text-muted"><span class="font-bold text-ink tnum">{m}</span> active matters</span></a></li>' for a, n, r, l, m, tn in items)
+        return panel('Team Resource Update', f'<ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{cards}</ul>'
+                     '<p class="text-xs text-muted">Operational workload, never a performance score.</p>', 'View Team', '#team', 'Current workload and active matters', pad='')
+
+    quick = panel('Quick Actions', '<div class="grid gap-3 grid-cols-2 xl:grid-cols-4">' + ''.join(
+        (f'<button type="button" data-dialog="{d}" aria-haspopup="dialog"' if d else f'<a href="{h}"') +
+        f' class="tile tint-{TINT[t]} flex items-center gap-3 w-full p-3 sm:p-4 min-h-[64px] rounded-xl border text-left transition-colors {FOCUS}">'
+        f'<span class="tint-chip inline-flex items-center justify-center w-10 h-10 rounded-lg shrink-0">{ic(i)}</span><span class="flex-1 min-w-0 text-sm font-bold text-ink">{l}</span>'
+        f'<span class="hidden sm:inline text-muted">{ic("arrow-r","w-4 h-4")}</span>' + ('</button>' if d else '</a>')
+        for t, i, l, h, d in [('gold','plus','New Matter','#intake-start',None),('violet','users','Add Client',None,'dlg-client'),
+                              ('blue','upload','Upload Document',None,'dlg-upload'),('rose','calendar','Schedule Hearing',None,'dlg-event')]) + '</div>', pad='')
+
+    comp = panel('Compliance & Renewal Alerts', '<ul class="grid gap-4 md:grid-cols-3">' + ''.join(
+        f'<li><a href="#compliance" class="tile tint-{tn} flex items-center gap-4 h-full p-4 rounded-xl border transition-colors {FOCUS}">'
+        f'<span class="tint-chip inline-flex items-center justify-center w-11 h-11 rounded-full shrink-0">{ic("bell")}</span>'
+        f'<span class="flex-1 min-w-0"><span class="block text-sm font-bold text-ink">{t}</span><span class="block text-xs text-muted">{c}</span><span class="mt-2 block">{badge(b,tn,False)}</span></span>{chev}</a></li>'
+        for t, c, b, tn in [('Trade Licence Renewal','Meghna Agro Industries','Due in 7 days','bad'),('NBR Filing Due','Rahim Agro Ltd.','Due in 14 days','warn'),
+                            ('Environment Clearance','Jamuna Holdings','Due in 28 days','info')]) + '</ul>', 'View All', '#compliance', pad='')
+
+    # ---------- the two roles of the concept walkthrough ----------
+    # Firm Management: the whole firm, with Team Resource Update. Lawyer / Associate: own matters, hearings and tasks;
+    # no team section (team capacity is a management-only module in the walkthrough).
+    NJ = ('NJ', 'Nusrat Jahan')
+    mgmt = dict(
+        kpis=[('gold','Active Matters','128','12% from last month','briefcase','#matters','up','ok'),('blue','Active Clients','64','6% from last month','users','#clients','up','ok'),
+              ('violet','Upcoming Hearings','14','25% from last week','calendar','#calendar','down','bad'),('green','Pending Tasks','23','8% from yesterday','check','#tasks','up','ok')],
+        matters=[('Meghna Agro Industries','Shareholder Dispute','MTR-2026-0142','Active','ok','08 Dec 2026',NJ),
+                 ('Delta Technologies Ltd.','Contract Review','MTR-2026-0171','Active','ok','10 Dec 2026',('RH','Rafiq Hasan')),
+                 ('Jamuna Holdings','Land Dispute','MTR-2026-0118','Active','ok','15 Jan 2027',NJ),
+                 ('Rahim Agro Ltd.','Regulatory Compliance','MTR-2026-0170','In Progress','warn','18 Dec 2026',('MK','Mehnaz Karim'))],
+        hearings=[('08','Dec','Meghna Agro Industries','Shareholder Dispute','10:30 AM','High Court Division','accent'),
+                  ('10','Dec','Delta Technologies Ltd.','Contract Review','11:00 AM','District Court, Dhaka','violet'),
+                  ('15','Jan','Jamuna Holdings','Land Dispute','10:00 AM','District Court, Narayanganj','info')],
+        tasks=[('Review draft agreement','Delta Technologies Ltd.','High',False),('Call with client','Rahim Agro Ltd.','Medium',True),
+               ('Prepare hearing notes','Meghna Agro Industries','High',False),('Check compliance documents','Jamuna Holdings','Low',False)],
+        team=[('NJ','Nusrat Jahan','Lead Counsel',78,12,'accent'),('RH','Rafiq Hasan','Senior Associate',65,9,'info'),
+              ('MK','Mehnaz Karim','Associate',58,7,'violet'),('AC','Arif Chowdhury','Associate',42,5,'ok')])
+    lawyer = dict(
+        kpis=[('gold','Active Matters','12','8% from last month','briefcase','#matters','up','ok'),('blue','Active Clients','9','5% from last month','users','#clients','up','ok'),
+              ('violet','Upcoming Hearings','3','1 more than last week','calendar','#calendar','up','ok'),('green','Pending Tasks','6','2 fewer than yesterday','check','#tasks','down','ok')],
+        matters=[('Meghna Agro Industries','Shareholder Dispute','MTR-2026-0142','Active','ok','08 Dec 2026',NJ),
+                 ('Jamuna Holdings','Land Dispute','MTR-2026-0118','Active','ok','15 Jan 2027',NJ),
+                 ('Meghna Agro Industries','Supply Agreement Renewal','MTR-2026-0098','In Progress','warn','05 Jan 2027',NJ),
+                 ('Karnaphuli Shipping','Joint Venture Review','MTR-2026-0131','Active','ok','22 Dec 2026',NJ)],
+        hearings=[('08','Dec','Meghna Agro Industries','Shareholder Dispute','10:30 AM','High Court Division','accent'),
+                  ('22','Dec','Karnaphuli Shipping','Joint Venture Review','11:30 AM','Commercial Court, Chattogram','violet'),
+                  ('15','Jan','Jamuna Holdings','Land Dispute','10:00 AM','District Court, Narayanganj','info')],
+        tasks=[('Review written statement draft','Meghna Agro Industries','High',False),('Prepare hearing notes','Meghna Agro Industries','High',False),
+               ('Call with client','Karnaphuli Shipping','Medium',True),('Check title documents','Jamuna Holdings','Low',False)],
+        team=None)
+
+    def view(d):
+        top = kpis(d['kpis'])
+        rest = (ai_banner + recent(d['matters']) + f'<div class="grid gap-6 xl:grid-cols-2">{hearings(d["hearings"])}{tasks(d["tasks"])}</div>'
+                + (team(d['team']) if d['team'] else '') + quick + comp)
+        return top, rest
+
+    views = [('mgmt',) + view(mgmt), ('lawyer',) + view(lawyer)]
+    pane = lambda k, h, cls: f'<div data-panel-of="dash-view" data-panel-key="{k}" {"" if k == "mgmt" else "hidden"} class="{cls}">{h}</div>'
+    top = '<div class="relative z-10 -mt-24 md:-mt-28">' + ''.join(pane(k, t, '') for k, t, _ in views) + '</div>'
+    rest = ''.join(pane(k, r, 'flex flex-col gap-8') for k, _, r in views)
+    return shell('dashboard', 'Dashboard', 'Dashboard', hero + top + rest)
 
 def matters():
     fl = filt('Practice area',['Practice: All']+PRACTICE_NAMES) + filt('Lead lawyer',['Lead: Anyone','N. Jahan','R. Hasan','T. Ahmed','M. Karim','F. Akter','Unassigned']) + \
@@ -172,8 +201,20 @@ def matter():
            f'<span>{btn("Open preparation","secondary","sm","arrow-r","#matter-hearings")}</span></section>')
     act_ = card('Client actions', f'<div class="p-4 rounded-md bg-raised flex flex-col gap-2"><span>{badge("Awaiting client · due 03 Dec","warn")}</span><p class="text-sm font-bold text-ink">Upload signed board resolution</p><p class="text-xs text-muted">Requested 26 Nov · viewed by client yesterday</p><span>{btn("Send reminder","secondary","sm","bell",toast="Reminder sent to Mahbub Kabir · portal and email")}</span></div>', 'New request', dialog='dlg-request')
     team = card('Matter team', '<ul class="flex flex-col gap-3">' + ''.join(f'<li>{person(a,n,r)}</li>' for a,n,r in [('NJ','Nusrat Jahan','Lead counsel · since 12 Oct'),('MK','Mehnaz Karim','Associate · since 14 Oct'),('LS','Labiba Sultana','Researcher · since 20 Nov'),('FH','Farid Hossain','Matter coordinator')]) + '</ul>', 'Manage', '#matter-team')
+    unlink = lambda t: (f'<button type="button" aria-label="Remove link: {E(t)}" title="Remove link" data-dialog="dlg-unlink" aria-haspopup="dialog" '
+                        f'class="shrink-0 w-11 h-11 md:w-10 md:h-10 inline-flex items-center justify-center rounded-md text-muted hover:text-ink hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">{ic("x","w-4 h-4")}</button>')
+    kn = card('Linked knowledge', '<ul class="flex flex-col gap-3">' + ''.join(
+        f'<li class="p-3 rounded-md bg-raised flex gap-2 items-start"><div class="flex-1 min-w-0 flex flex-col gap-1.5">'
+        f'<a href="#knowledge-record" class="inline-flex items-center min-h-[24px] text-sm font-bold text-ink hover:underline hover:text-accent-text">{E(t)}</a>'
+        f'<div class="flex flex-wrap gap-1.5">{badge(k,"neutral",False)}{badge("Internal")}</div>'
+        f'<p class="text-[13px] text-ink">“{E(why)}”</p><p class="text-xs text-muted">{E(who)}</p></div>{unlink(t)}</li>'
+        for t, k, why, who in [
+            ('MTR-2024-0087 · Share transfer dispute','Archived matter · Settled 2024','Same transfer restriction and remedy.','Linked by Nusrat Jahan · 28 Nov · from Knowledge'),
+            ('Opinion: transfers to non-members without board consent','Legal opinion · 2025','Board consent point for the written statement.','Added by Farid Hossain at intake · 12 Oct')]) +
+        '</ul><p class="mt-3 text-xs text-muted">Past work used as reference. Internal only: the client never sees linked knowledge. Links count towards knowledge reuse reports.</p>',
+        'Search knowledge', '#knowledge')
     feed = card('Recent activity', timeline([('AI assessment approved by Nusrat Jahan','Today, 09:40','bg-accent'),('Client viewed request: board resolution','Yesterday, 18:12','bg-accent'),('Status changed Assessment → Preparation','26 Nov · reason: assessment complete','bg-accent'),('Hearing added: 08 Dec, Company Bench','25 Nov · Farid Hossain','bg-accent')]), 'Audit trail', '#matter-activity')
-    body = f'<div class="grid gap-6 xl:grid-cols-3 items-start"><div class="xl:col-span-2 flex flex-col gap-6">{ready}{tasks}{docs}</div><div class="flex flex-col gap-6">{nxt}{act_}{team}{feed}</div></div>'
+    body = f'<div class="grid gap-6 xl:grid-cols-3 items-start"><div class="xl:col-span-2 flex flex-col gap-6">{ready}{tasks}{docs}</div><div class="flex flex-col gap-6">{nxt}{act_}{team}{kn}{feed}</div></div>'
     return matter_shell('matter', 0, '', body)
 
 def ai():

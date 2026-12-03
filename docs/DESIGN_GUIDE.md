@@ -75,7 +75,7 @@ Legal_Ops_UI/
 | Body | Inter 400/500/700 | Very readable at small sizes in dense tables; tabular numbers (`tnum`) |
 | Icons | Lucide-style line icons, 1.75 stroke, 16/20/22 px | One style everywhere; no emoji |
 | Density | Dashboard density (8 px rhythm, 16–24 px gaps) | Lawyers scan many records |
-| Avoid | Purple/pink AI gradients, colour-only status, tiny text (<12 px) | Credibility and accessibility |
+| Avoid | Purple/pink outside the dashboard AI shortcut tiles (`violet`, `rose`: Dec 2026, to match the concept walkthrough), colour-only status, tiny text (<12 px) | Credibility and accessibility |
 
 **Product principles (from the BRD/SRS):**
 1. *AI prepares, lawyer decides.* Every AI output is labelled “Draft / AI-suggested” until approved.
@@ -184,6 +184,34 @@ Every component lives in `generator/kit.py` and maps to one React component late
 | `state_empty/error/loading/denied/working` | `<EmptyState>` etc. | — | Section 5.2 patterns; see `#states`. |
 | `settings_page(...)`, `settings_nav(active)` | `<SettingsLayout>` | — | Shared settings shell. |
 | `linkcard`, `note`, `dl`, `timeline`, `checkrow`, `dropzone`, `richtext`, `overline` | small layout parts | — | Reuse before writing new markup. |
+| `stat_tile(tone, label, value, delta, icon, href, trend, delta_tone)` | `<StatTile>` | tone: gold · blue · green · red · sky · amber; trend up/down | Dashboard KPI: tinted gradient tile, big number, delta in words. Always a link to the filtered records. |
+| `panel(title, body, action, href, sub, pad)` | `<Panel>` | `pad=''` for a grid of cards with no outer card | Dashboard section: heading and “View all →” sit above the card. |
+| `action_tile(tone, icon, label, sub, href, dialog)` | `<ActionTile>` | link or dialog button | AI shortcuts and quick actions. |
+| `matter_card(...)` | `<MatterCard>` | lead or “Assign lead” | Matter summary card: stage badge, ID, next date, readiness, lead. |
+
+**Tints (dashboard look).** `.tint-accent|info|ok|warn|bad|ai` set `--tint` (fills, borders) and `--tint-ink` (text, 4.5:1 in both
+themes). `.tile` = tinted gradient card, `.tint-chip` = icon or date chip, `.tint-text` = tinted text. `.ai-banner` is the AI banner background. All are built from existing tokens with `color-mix()` in `src/input.css`,
+so they follow the firm accent: no new colours.
+`kpi()` renders a `stat_tile` (delta in the tile's tone); wrap KPI rows in `KPI_GRID` (2 per row on phones).
+
+**Dashboard hero.** Full-width dark band (`.hero`, dark in both themes) with the photo as its own layer (`.hero-photo .hero-img`):
+right-aligned, filling the strip above the KPI tiles so the whole statue shows. It fades out slowly like the concept walkthrough:
+eased 12-stop masks on the left, bottom and top edges (no banding), a navy colour grade and a vignette, so text over it keeps 4.5:1.
+A replacement photo should be wide (about 2.3:1) with the subject on the right third. KPI tiles
+overlap the bottom of the band. A small “View as” select sits in the top-right corner (own row on phones) with the walkthrough’s two firm roles:
+Firm Management and Lawyer / Associate (Team Resource Update is management only; clients use the portal); a `<select data-panel>`
+switches `[data-panel-of]` blocks like a radio does. Text: greeting, “Here’s what’s happening at {firm} today.”, the firm motto as a gold-quoted italic line with a short gold rule,
+and over the photo (≥1280 px) the firm values, a gold rule, the firm name and tagline. All white-label: `data-firm-name`,
+`data-firm-tagline`, `data-firm-values`, `data-firm-motto` and the photo are set in Settings → Firm branding. The default photo is `src/assets/dashboard-hero.jpg` (original AI-generated
+image, no text); `build.py` inlines it only in pages that show the dashboard.
+
+**Dashboard sections (as the concept walkthrough, nothing else).** Hero · 4 KPI tiles (Active Matters, Active Clients,
+Upcoming Hearings, Pending Tasks) · AI banner · Recent Matters (4 cards) · Upcoming Hearings + Tasks For Today ·
+Team Resource Update (management) · Quick Actions · Compliance & Renewal Alerts. Priority badges: High red, Medium blue, Low green.
+
+**AI banner (dashboard).** `.ai-banner` (dark in both themes, starfield) with a decorative planet (`.ai-orb`, `.ai-flare`),
+“{firm} AI assistant” overline, title, “Try AI Assistant →” and a `.ai-tray` of four tinted shortcut tiles (violet, info, ok, rose).
+The description says drafts always need lawyer approval.
 | `pscreen(sid, inner, tab, chrome)` (screens_f) | `<PortalLayout>` | signed-in / signed-out | Responsive portal shell: bottom tabs below 768 px, top bar from 768 px. |
 | `ptop`, `pcard`, `pbtn`, `mrow`, `lawyer_card` (screens_f) | portal parts | — | Page header, card, 48 px CTA, matter card, lawyer contact. |
 

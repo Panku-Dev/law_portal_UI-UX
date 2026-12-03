@@ -181,7 +181,7 @@ def doc_dialogs():
     return ''.join(doc_dialog(d) for d in DOCS_LIB)
 
 def documents():
-    k = '<div class="grid gap-4 grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">' + ''.join(kpi(*x, href='#documents') for x in [
+    k = f'<div class="{KPI_GRID}">' + ''.join(kpi(*x, href='#documents') for x in [
         ('gold','Awaiting verification','9','Client uploads, oldest 3 days','upload'),('blue','Requested from clients','14','5 past due','clock'),
         ('green','Verified this week','37','By 6 reviewers','check'),('red','Blocked by scan','1','Quarantined, nobody can open it','alert')]) + '</div>'
     views = [('await','upload','Awaiting verification','9', [d for d in DOCS_LIB if d['status'] in ('Scanning','Quarantined','Received','Under review','Revision required')]),
@@ -283,7 +283,7 @@ def report_nav(active):
 
 def report_page(sid, title, sub, filters, kpis, cards, foot):
     """Shared report layout: catalogue on the left; title, filters, KPI cards and chart cards on the right."""
-    k = '<div class="grid gap-4 grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">' + ''.join(kpi(*x) for x in kpis) + '</div>'
+    k = f'<div class="{KPI_GRID}">' + ''.join(kpi(*x) for x in kpis) + '</div>'
     body = (page_head('Reports', 'Standard reports with filters, saved views and exports. Every number opens the records behind it, and exports follow the same permissions as the screens.',
                       btn('Save view','secondary','md','plus',dialog='dlg-saveview') + btn('KPI definitions','secondary','md','help',dialog='dlg-kpi') + btn('Export','primary','md','download',dialog='dlg-export')) +
             f'<div class="grid gap-6 xl:grid-cols-[260px_1fr] items-start">{report_nav(sid)}<div class="flex flex-col gap-6 min-w-0">'

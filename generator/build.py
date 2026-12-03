@@ -125,6 +125,8 @@ SCREENS = [  # id, title, group, description, builder
 import base64
 _logo = base64.b64encode((HERE.parent / 'src' / 'assets' / 'miaki-logo.png').read_bytes()).decode()
 LOGO_STYLE = '<style>.miaki-logo{background-image:url(data:image/png;base64,' + _logo + ')}</style>\n'  # vendor logo, inlined once per page
+_hero = base64.b64encode((HERE.parent / 'src' / 'assets' / 'dashboard-hero.jpg').read_bytes()).decode()
+HERO_STYLE = '<style>.hero-photo{background-image:url(data:image/jpeg;base64,' + _hero + ')}</style>\n'  # dashboard hero photo (default; a firm can upload its own in Branding). Only in pages that show the dashboard.
 HEAD = '''<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -183,27 +185,32 @@ try { setTheme(localStorage.getItem('lop-theme') || 'dark'); } catch (e) { setTh
 // Search
 document.addEventListener('submit', e => { if (e.target.matches('[data-search]')) { e.preventDefault(); location.hash = 'search'; } });
 // White-label branding: updates every screen live
-const DEF = { name: 'Your Firm', tag: 'Legal Operations Platform', accent: '#E9B35E' };
+const DEF = { name: 'Your Firm', tag: 'Legal Operations Platform', accent: '#E9B35E', motto: 'Legal excellence for a brighter Bangladesh.', values: 'People · Perspective · Progress' };
 let brand = { ...DEF };
 try { brand = { ...DEF, ...JSON.parse(localStorage.getItem('lop-brand') || '{}') }; } catch (e) {}
 const apply = () => {
   document.documentElement.style.setProperty('--accent', brand.accent);
   document.querySelectorAll('[data-firm-name]').forEach(n => { n.textContent = brand.name || DEF.name; });
   document.querySelectorAll('[data-firm-tagline]').forEach(n => { n.textContent = brand.tag || ''; });
+  document.querySelectorAll('[data-firm-motto]').forEach(n => { n.textContent = brand.motto || ''; });
+  document.querySelectorAll('[data-firm-values]').forEach(n => { n.replaceChildren(...(brand.values || '').split('·').map(v => v.trim()).filter(Boolean).map(v => { const s = document.createElement('span'); s.className = 'block'; s.textContent = v; return s; })); });
   document.querySelectorAll('[data-accent]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.accent.toLowerCase() === brand.accent.toLowerCase())));
   const ni = document.getElementById('b-name'), ti = document.getElementById('b-tag');
   if (ni && document.activeElement !== ni) ni.value = brand.name;
   if (ti && document.activeElement !== ti) ti.value = brand.tag;
+  [['b-motto','motto'],['b-values','values']].forEach(([id, k]) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = brand[k]; });
   try { localStorage.setItem('lop-brand', JSON.stringify(brand)); } catch (e) {}
 };
 document.addEventListener('input', e => {
   if (e.target.id === 'b-name') { brand.name = e.target.value; apply(); }
   if (e.target.id === 'b-tag') { brand.tag = e.target.value; apply(); }
+  if (e.target.id === 'b-motto') { brand.motto = e.target.value; apply(); }
+  if (e.target.id === 'b-values') { brand.values = e.target.value; apply(); }
 });
 document.addEventListener('change', e => {
   if (e.target.matches('input[type=checkbox][data-toast]')) toast(e.target.dataset.toast);
-  // Capture panels: a radio with data-panel shows the matching [data-panel-of=name][data-panel-key=value] block
-  if (e.target.matches('input[type=radio][data-panel]')) document.querySelectorAll(`[data-panel-of="${e.target.name}"]`).forEach(p => { p.hidden = p.dataset.panelKey !== e.target.value; });
+  // Capture panels: a radio or select with data-panel shows the matching [data-panel-of=name][data-panel-key=value] block
+  if (e.target.matches('input[type=radio][data-panel], select[data-panel]')) document.querySelectorAll(`[data-panel-of="${e.target.name}"]`).forEach(p => { p.hidden = p.dataset.panelKey !== e.target.value; });
 });
 // Tabs (in-page): click + arrow keys
 const selectTab = t => {
@@ -242,6 +249,28 @@ document.addEventListener('click', e => {
   }
 });
 apply(); show();
+// Required documents (intake review): remove with inline Undo, add from a dialog; Received / Missing / progress update live
+const reqCount = box => { const items = [...box.querySelectorAll('[data-req-item]')], n = items.length, got = items.filter(i => i.dataset.received === '1').length;
+  box.querySelector('[data-req-got]').textContent = got; box.querySelector('[data-req-miss]').textContent = n - got; box.querySelector('[data-req-of]').textContent = got + ' of ' + n;
+  const bar = box.querySelector('[data-req-bar]'); bar.style.width = (n ? Math.round(got * 100 / n) : 0) + '%%'; bar.parentElement.setAttribute('aria-valuemax', n); bar.parentElement.setAttribute('aria-valuenow', got); };
+document.addEventListener('click', e => {
+  const rm = e.target.closest('[data-req-remove]');
+  if (rm) { const li = rm.closest('[data-req-item]'), box = li.closest('[data-reqdocs]'), u = document.createElement('li');
+    u.setAttribute('data-req-undo', ''); u.className = 'flex items-center gap-3 p-3 rounded-md border border-dashed border-line-strong';
+    u.innerHTML = '<span class="flex-1 min-w-0 text-sm text-muted" role="status"></span><button type="button" class="inline-flex items-center min-h-[44px] md:min-h-[36px] px-3 rounded-md text-sm font-bold text-accent-text hover:bg-raised">Undo</button>';
+    u.firstElementChild.textContent = 'Removed: ' + li.dataset.name; u._item = li; li.replaceWith(u); reqCount(box); u.querySelector('button').focus(); return; }
+  const un = e.target.closest('[data-req-undo] button');
+  if (un) { const u = un.closest('[data-req-undo]'), box = u.closest('[data-reqdocs]'); u.replaceWith(u._item); reqCount(box); u._item.querySelector('[data-req-remove]').focus(); return; }
+  if (e.target.closest('[data-req-add]')) { const inp = document.getElementById('rq-doc-name'), err = document.getElementById('rq-doc-err'), v = inp.value.trim();
+    if (!v) { inp.setAttribute('aria-invalid', 'true'); err.hidden = false; inp.focus(); return; }
+    const box = document.querySelector('.screen:not([hidden]) [data-reqdocs]'); if (!box) return;
+    const li = box.querySelector('template[data-req-tpl]').content.firstElementChild.cloneNode(true);
+    li.dataset.name = v; li.querySelector('[data-req-name]').textContent = v; li.querySelector('[data-req-remove]').setAttribute('aria-label', 'Remove ' + v + ' from required documents');
+    box.querySelector('[data-req-list]').appendChild(li); reqCount(box);
+    inp.value = ''; inp.removeAttribute('aria-invalid'); err.hidden = true; opener = null; inp.closest('dialog').close();
+    toast(v + ' added to required documents · marked Missing'); li.querySelector('[data-req-remove]').focus(); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'rq-doc-name' && e.target.value.trim()) { e.target.removeAttribute('aria-invalid'); document.getElementById('rq-doc-err').hidden = true; } });
 }
 </script>
 ''' % json.dumps([s[0] for s in SCREENS])
@@ -250,14 +279,14 @@ os.makedirs(OUT / 'screens', exist_ok=True)
 bodies = {i: b() for i, _, _, _, b in SCREENS}
 DLG = all_dialogs()
 with open(OUT / 'index.html', 'w') as f:
-    f.write(HEAD.format(title='Legal Ops Platform UI', css='styles.css', logo=LOGO_STYLE) + '\n'.join(bodies.values()) + DLG + MENU + SCRIPT + '</body>\n</html>\n')
+    f.write(HEAD.format(title='Legal Ops Platform UI', css='styles.css', logo=LOGO_STYLE + HERO_STYLE) + '\n'.join(bodies.values()) + DLG + MENU + SCRIPT + '</body>\n</html>\n')
 for old in (OUT / 'screens').glob('*.html'):
     old.unlink()
 for i, t, g, d, _ in SCREENS:
     html = bodies[i].replace(' hidden>', '>', 1)
     html = re.sub(r'<div data-proto .*?</a></div>', '', html, count=1, flags=re.S)
     with open(OUT / 'screens' / f'{i}.html', 'w') as f:
-        f.write(HEAD.format(title=t, css='../styles.css', logo=LOGO_STYLE) + f'<!-- {t} — {g}. {d}. Static Tailwind markup for React handoff. Dialogs are appended for reference. -->\n' + html + DLG + '\n</body>\n</html>\n')
+        f.write(HEAD.format(title=t, css='../styles.css', logo=LOGO_STYLE + (HERO_STYLE if i == 'dashboard' else '')) + f'<!-- {t} — {g}. {d}. Static Tailwind markup for React handoff. Dialogs are appended for reference. -->\n' + html + DLG + '\n</body>\n</html>\n')
 print('Built', len(SCREENS), 'screens into', OUT)
 
 # ---------------- docs/SCREENS.md: every screen and dialog documented ----------------

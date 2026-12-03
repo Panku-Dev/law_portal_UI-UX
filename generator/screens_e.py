@@ -9,7 +9,7 @@ IN_CRUMB = '<a href="#intake-queue" class="hover:text-ink hover:underline">Intak
 SRC_TONE = {'WhatsApp screenshot':'ok','Pasted email':'info','Client portal':'accent','Voice note':'ai','Manual':'neutral','Document upload':'neutral'}
 
 def intake_queue():
-    k = '<div class="grid gap-4 grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">' + ''.join(kpi(*x, href='#intake-queue') for x in [
+    k = f'<div class="{KPI_GRID}">' + ''.join(kpi(*x, href='#intake-queue') for x in [
         ('gold','New today','6','2 WhatsApp screenshots, 1 pasted email','inbox'),('sky','AI extraction ready','4','Waiting for review','sparkles'),
         ('red','Older than 2 days','3','Oldest 5 days','clock'),('green','Converted this month','22','Median 1.6 days','check')]) + '</div>'
     rows = [[f'<a href="{h}" class="hover:underline">{t2(t,i)}</a>', badge(s, SRC_TONE[s], False), m, badge(st,stt), person(a,n), f'<span class="tnum whitespace-nowrap">{age}</span>']
@@ -78,21 +78,31 @@ REQ_DOCS = {  # firm checklist per matter type; AI matches uploaded files to it 
                            ('Statement of account or ledger',None,False),('Payment reminders already sent',None,False)]),
 }
 
+def req_row(n, f, r, sub=None):
+    """One required-document row. Remove leaves an inline Undo (build.py script); counts above update live."""
+    desc = sub or (('Matched to ' + f) if r else 'Not found in the files you added')
+    rm = (f'<button type="button" data-req-remove aria-label="Remove {E(n)} from required documents" title="Remove" '
+          f'class="shrink-0 -my-1.5 -mr-1.5 w-11 h-11 md:w-9 md:h-9 inline-flex items-center justify-center rounded-md text-muted hover:text-bad hover:bg-bad-bg {FOCUS}">{ic("trash","w-4 h-4")}</button>')
+    return (f'<li data-req-item data-received="{1 if r else 0}" data-name="{E(n)}" class="flex items-start gap-2 p-3 rounded-md bg-raised">'
+            f'<div class="flex-1 min-w-0 flex flex-wrap items-center gap-3"><span class="{"text-ok" if r else "text-bad"}">{ic("check" if r else "alert","w-4 h-4")}</span>'
+            f'<span class="flex-1 min-w-[160px]"><span data-req-name class="block text-sm font-bold text-ink">{E(n)}</span><span class="block text-xs text-muted">{E(desc)}</span></span>'
+            '<span class="flex flex-wrap items-center gap-2 basis-full sm:basis-auto pl-7 sm:pl-0">' + (badge('Received','ok') if r else badge('Missing','bad') + btn('Upload','secondary','sm','upload',dialog='dlg-upload')) + f'</span></div>{rm}</li>')
+
 def req_docs(kind):
     mtype, docs = REQ_DOCS[kind]
     got = sum(1 for *_, r in docs if r); miss = len(docs) - got; pct = round(got * 100 / len(docs))
-    rows = ''.join(
-        f'<li class="flex flex-wrap items-center gap-3 p-3 rounded-md bg-raised"><span class="{"text-ok" if r else "text-bad"}">{ic("check" if r else "alert","w-4 h-4")}</span>'
-        f'<span class="flex-1 min-w-[160px]"><span class="block text-sm font-bold text-ink">{E(n)}</span><span class="block text-xs text-muted">{E("Matched to " + f) if r else "Not found in the files you added"}</span></span>'
-        + '<span class="flex flex-wrap items-center gap-2 basis-full sm:basis-auto pl-7 sm:pl-0">' + (badge('Received','ok') if r else badge('Missing','bad') + btn('Upload','secondary','sm','upload',dialog='dlg-upload')) + '</span></li>'
-        for n, f, r in docs)
+    rows = ''.join(req_row(n, f, r) for n, f, r in docs)
     head = (f'<div class="flex flex-wrap items-center gap-2 mb-4"><h2 class="text-base font-bold text-ink mr-auto">Required documents</h2>{badge("AI checked","ai",False)}</div>'
-            f'<p class="text-sm text-muted">Checklist for <b class="text-ink">{mtype}</b> matters. It changes when you change the matter type.</p>'
-            f'<div class="mt-4 grid grid-cols-2 gap-3"><div class="p-3 rounded-md bg-ok-bg"><p class="text-xs font-bold text-ok">Received</p><p class="text-[28px] leading-8 font-bold text-ink tnum">{got}</p></div>'
-            f'<div class="p-3 rounded-md bg-bad-bg"><p class="text-xs font-bold text-bad">Missing</p><p class="text-[28px] leading-8 font-bold text-ink tnum">{miss}</p></div></div>'
+            f'<p class="text-sm text-muted">Checklist for <b class="text-ink">{mtype}</b> matters. It changes when you change the matter type. You can remove or add documents for this intake.</p>'
+            f'<div class="mt-4 grid grid-cols-2 gap-3"><div class="p-3 rounded-md bg-ok-bg"><p class="text-xs font-bold text-ok">Received</p><p data-req-got class="text-[28px] leading-8 font-bold text-ink tnum">{got}</p></div>'
+            f'<div class="p-3 rounded-md bg-bad-bg"><p class="text-xs font-bold text-bad">Missing</p><p data-req-miss class="text-[28px] leading-8 font-bold text-ink tnum">{miss}</p></div></div>'
             f'<div class="mt-3 flex items-center gap-3"><div class="flex-1 h-2 rounded-full bg-hover overflow-hidden" role="progressbar" aria-label="Required documents received" aria-valuemin="0" aria-valuemax="{len(docs)}" aria-valuenow="{got}">'
-            f'<div class="h-full bg-ok" style="width:{pct}%"></div></div><span class="text-xs text-muted tnum whitespace-nowrap">{got} of {len(docs)}</span></div>')
-    return card(None, head + f'<ul class="mt-4 flex flex-col gap-2">{rows}</ul><p class="mt-auto pt-3 text-xs text-muted">Missing documents carry over to the matter as a request list. You can still continue without them.</p>', extra='flex-1 flex flex-col')
+            f'<div data-req-bar class="h-full bg-ok" style="width:{pct}%"></div></div><span data-req-of class="text-xs text-muted tnum whitespace-nowrap">{got} of {len(docs)}</span></div>')
+    add = (f'<button type="button" data-dialog="dlg-req-add" aria-haspopup="dialog" class="mt-2 w-full inline-flex items-center justify-center gap-2 min-h-[44px] rounded-md border border-dashed border-line-strong '
+           f'text-sm font-bold text-accent-text hover:bg-raised hover:border-accent {FOCUS}">{ic("plus","w-4 h-4")}Add required document</button>')
+    tpl = '<template data-req-tpl>' + req_row('New document', None, False, 'Added by you · not found in the files yet') + '</template>'
+    return card(None, f'<div data-reqdocs class="flex-1 flex flex-col">' + head + f'<ul data-req-list class="mt-4 flex flex-col gap-2">{rows}</ul>{add}{tpl}'
+                '<p class="mt-auto pt-3 text-xs text-muted">Missing documents carry over to the matter as a request list. You can still continue without them.</p></div>', extra='flex-1 flex flex-col')
 
 OUT_TONE = {'Won':'ok','Settled':'info','Lost':'bad','Advice given':'neutral'}
 # Past matters of the same matter type, matched by AI (sample). id, title, forum, year, outcome, similarity, lead, duration, why, issues, laws, result, docs
@@ -320,7 +330,7 @@ def matters_board():
 
 # ---------------- Matter workspace tabs ----------------
 def kpis4(items, href):
-    return '<div class="grid gap-4 grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">' + ''.join(kpi(*x, href=href) for x in items) + '</div>'
+    return f'<div class="{KPI_GRID}">' + ''.join(kpi(*x, href=href) for x in items) + '</div>'
 
 def matter_tasks():
     pr = {'High':'bad','Medium':'warn','Low':'neutral'}
