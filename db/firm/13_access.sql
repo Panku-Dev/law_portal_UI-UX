@@ -37,12 +37,34 @@ CREATE INDEX ix_acl_grant_principal ON acl_grant (principal_type, principal_id, 
 CREATE TRIGGER acl_grant_no_delete BEFORE DELETE ON acl_grant FOR EACH ROW CALL sys_forbid_delete('acl_grant');
 
 -- ---------------------------------------------------------------------------
+-- Live roles of each user: assignment not revoked, role not archived.
+CREATE VIEW acl_v_user_live_role AS
+  SELECT ur.user_id, ur.role_id, ur.scope_type, ur.scope_id
+  FROM iam_user_role ur
+  JOIN iam_role r ON r.id = ur.role_id AND r.archived_at IS NULL
+  WHERE ur.revoked_at IS NULL;
+
+-- Live matter.read grants: the permission scope of the role together with the
+-- scope of the assignment (a role given for one matter / client / practice area
+-- reaches only that part of the firm).
+CREATE VIEW acl_v_matter_read_grant AS
+  SELECT lr.user_id, rp.scope AS perm_scope, lr.scope_type, lr.scope_id
+  FROM acl_v_user_live_role lr
+  JOIN iam_role_permission rp ON rp.role_id = lr.role_id
+  WHERE rp.permission_code = 'matter.read' AND rp.scope <> 'none';
+
+-- ---------------------------------------------------------------------------
 -- Matters a staff / external / auditor user may open.
---   user needs matter.read with scope assigned, client_owned or firm
---   restricted matter → only current team or an allow grant
---   standard matter   → scope 'firm', or team, or allow grant, or
---                       scope 'client_owned' and the user is the relationship partner
---   any deny grant    → hidden, whatever else applies
+--   any deny grant    → hidden, whatever else applies (ethical wall)
+--   otherwise a live matter.read grant whose ASSIGNMENT scope covers the matter
+--   (firm; or the same matter / client / practice area), and whose PERMISSION
+--   scope reaches it:
+--     own, assigned  → the user is on the current team (restricted matters too)
+--     firm           → any standard matter
+--     client_owned   → standard matter of a client the user is relationship partner of
+--     practice_area  → standard matter in the assignment's practice area, or in a
+--                      practice area of the user's capacity profile
+--   or an explicit allow grant (needs some live matter.read grant).
 -- The view is mergeable: callers filter it, e.g.
 --   SELECT matter_id FROM acl_v_visible_matter WHERE user_id = ?
 --   ... JOIN acl_v_visible_matter v ON v.matter_id = m.id AND v.user_id = ?
@@ -53,37 +75,39 @@ CREATE VIEW acl_v_visible_matter AS
   JOIN mat_matter m
   WHERE u.status = 'active'
     AND (u.access_expires_at IS NULL OR u.access_expires_at > NOW(6))
-    -- needs matter.read at all
-    AND EXISTS (SELECT 1 FROM iam_user_role ur
-                JOIN iam_role_permission rp ON rp.role_id = ur.role_id
-                WHERE ur.user_id = u.id AND ur.revoked_at IS NULL
-                  AND rp.permission_code = 'matter.read' AND rp.scope IN ('assigned', 'client_owned', 'firm'))
-    -- ethical wall: any live deny grant hides the matter
     AND NOT EXISTS (SELECT 1 FROM acl_grant g
                     WHERE g.resource_type = 'matter' AND g.resource_id = m.id AND g.effect = 'deny'
                       AND g.revoked_at IS NULL AND g.valid_from <= NOW(6)
                       AND (g.valid_to IS NULL OR g.valid_to > NOW(6))
                       AND ((g.principal_type = 'user' AND g.principal_id = u.id)
                         OR (g.principal_type = 'role' AND g.principal_id IN (
-                              SELECT ur.role_id FROM iam_user_role ur WHERE ur.user_id = u.id AND ur.revoked_at IS NULL))))
+                              SELECT lr.role_id FROM acl_v_user_live_role lr WHERE lr.user_id = u.id))))
     AND (
-          EXISTS (SELECT 1 FROM mat_team_member t WHERE t.matter_id = m.id AND t.user_id = u.id AND t.ended_at IS NULL)
-       OR EXISTS (SELECT 1 FROM acl_grant g
-                  WHERE g.resource_type = 'matter' AND g.resource_id = m.id AND g.effect = 'allow'
-                    AND g.revoked_at IS NULL AND g.valid_from <= NOW(6)
-                    AND (g.valid_to IS NULL OR g.valid_to > NOW(6))
-                    AND ((g.principal_type = 'user' AND g.principal_id = u.id)
-                      OR (g.principal_type = 'role' AND g.principal_id IN (
-                            SELECT ur.role_id FROM iam_user_role ur WHERE ur.user_id = u.id AND ur.revoked_at IS NULL))))
-       OR (m.confidentiality = 'standard' AND EXISTS (
-             SELECT 1 FROM iam_user_role ur JOIN iam_role_permission rp ON rp.role_id = ur.role_id
-             WHERE ur.user_id = u.id AND ur.revoked_at IS NULL
-               AND rp.permission_code = 'matter.read' AND rp.scope = 'firm'))
-       OR (m.confidentiality = 'standard'
-           AND EXISTS (SELECT 1 FROM crm_client c WHERE c.id = m.client_id AND c.relationship_partner_id = u.id)
-           AND EXISTS (SELECT 1 FROM iam_user_role ur JOIN iam_role_permission rp ON rp.role_id = ur.role_id
-                       WHERE ur.user_id = u.id AND ur.revoked_at IS NULL
-                         AND rp.permission_code = 'matter.read' AND rp.scope = 'client_owned'))
+          EXISTS (SELECT 1 FROM acl_v_matter_read_grant g
+                  WHERE g.user_id = u.id
+                    AND (g.scope_type = 'firm'
+                      OR (g.scope_type = 'matter'        AND g.scope_id = m.id)
+                      OR (g.scope_type = 'client'        AND g.scope_id = m.client_id)
+                      OR (g.scope_type = 'practice_area' AND g.scope_id = m.practice_area_id))
+                    AND (
+                          EXISTS (SELECT 1 FROM mat_team_member t
+                                  WHERE t.matter_id = m.id AND t.user_id = u.id AND t.ended_at IS NULL)
+                       OR (m.confidentiality = 'standard' AND (
+                              g.perm_scope = 'firm'
+                           OR (g.perm_scope = 'client_owned' AND EXISTS (
+                                 SELECT 1 FROM crm_client c WHERE c.id = m.client_id AND c.relationship_partner_id = u.id))
+                           OR (g.perm_scope = 'practice_area' AND (
+                                 g.scope_type = 'practice_area'
+                              OR EXISTS (SELECT 1 FROM cap_profile_practice_area pa
+                                         WHERE pa.user_id = u.id AND pa.practice_area_id = m.practice_area_id)))))))
+       OR (EXISTS (SELECT 1 FROM acl_v_matter_read_grant g WHERE g.user_id = u.id)
+           AND EXISTS (SELECT 1 FROM acl_grant g
+                       WHERE g.resource_type = 'matter' AND g.resource_id = m.id AND g.effect = 'allow'
+                         AND g.revoked_at IS NULL AND g.valid_from <= NOW(6)
+                         AND (g.valid_to IS NULL OR g.valid_to > NOW(6))
+                         AND ((g.principal_type = 'user' AND g.principal_id = u.id)
+                           OR (g.principal_type = 'role' AND g.principal_id IN (
+                                 SELECT lr.role_id FROM acl_v_user_live_role lr WHERE lr.user_id = u.id)))))
     );
 
 DELIMITER $$
@@ -100,6 +124,9 @@ END$$
 --   SET @app_user_id    = UUID_TO_BIN('<portal user uuid>');
 --   SET @app_client_id  = UUID_TO_BIN('<active organisation uuid>');
 --   SET @app_session_id = UUID_TO_BIN('<iam_session uuid>');
+--   SET @app_session_token_hash = '<SHA-256 hex of the session cookie>';
+-- The token hash proves the request carries the user's cookie: ids alone are
+-- not secret, so a portal API bug cannot act as another signed-in user.
 -- Every view and every portal procedure (15_portal_api.sql) starts from
 -- ptl_i_session_membership(): no live client-portal session + active
 -- membership = no rows. (A MySQL view cannot read @variables itself; these
@@ -116,6 +143,7 @@ BEGIN
           JOIN iam_session s ON s.user_id = u.id
           WHERE u.id = @app_user_id
             AND s.id = @app_session_id
+            AND s.token_hash = @app_session_token_hash
             AND u.status = 'active' AND u.user_type = 'client'
             AND s.portal = 'client_portal' AND s.revoked_at IS NULL
             AND s.idle_expires_at > NOW(6) AND s.absolute_expires_at > NOW(6));
@@ -183,10 +211,13 @@ CREATE VIEW ptl_v_actions AS
     AND a.status <> 'draft'
     AND (a.matter_id IS NULL OR a.matter_id IN (SELECT id FROM ptl_v_my_matters));
 
+-- Type, date, time and place only: the event title is internal text.
 CREATE VIEW ptl_v_events AS
-  SELECT e.id, e.matter_id, e.event_type, e.title, e.starts_at, e.ends_at, e.all_day, e.location, e.status
+  SELECT e.id, e.matter_id, e.event_type, COALESCE(c.label, e.event_type) AS event_label,
+         e.starts_at, e.ends_at, e.all_day, e.start_date, e.end_date, e.location, e.status
   FROM cal_event e
-  WHERE e.client_visible
+  LEFT JOIN cfg_code c ON c.list_code = 'event_type' AND c.code = e.event_type
+  WHERE e.visibility = 'client_visible'
     AND e.status <> 'cancelled'
     AND e.matter_id IN (SELECT id FROM ptl_v_my_matters);
 

@@ -1,7 +1,7 @@
 -- =============================================================================
 -- FIRM DATABASE · 12 · Notifications and business audit (shared capabilities)
 -- Both are high-volume and time-ordered → monthly range partitions.
--- Old partitions are detached, exported to cold storage and dropped by the
+-- Old partitions are sealed, exported to cold storage and dropped by the
 -- retention job (never row-by-row DELETE). Requirements: FR-112..119,
 -- NFR-015, SEC-004, SEC-013, ERR-009.
 -- =============================================================================
@@ -33,8 +33,8 @@ CREATE TABLE ntf_notification (
   CHECK (status <> 'acknowledged' OR acked_at IS NOT NULL)
 ) PARTITION BY RANGE COLUMNS (created_at) (PARTITION pmax VALUES LESS THAN (MAXVALUE));
 CREATE INDEX ix_ntf_inbox     ON ntf_notification (recipient_id, created_at DESC);
-CREATE INDEX ix_ntf_unacked   ON ntf_notification (recipient_id);
-CREATE INDEX ix_ntf_queue     ON ntf_notification (scheduled_for);
+CREATE INDEX ix_ntf_unacked   ON ntf_notification (recipient_id, severity, acked_at);   -- critical alerts not yet acknowledged
+CREATE INDEX ix_ntf_queue     ON ntf_notification (status, scheduled_for);   -- sender queue
 CREATE INDEX ix_ntf_dedupe    ON ntf_notification (dedupe_key, created_at);
 
 -- User preferences within firm policy (FR-072). Legal notices and hearing dates

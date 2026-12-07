@@ -66,6 +66,7 @@ BEGIN
       ROW('aud_event',        'client',   'client_id'),
       ROW('aud_event',        'user',     'actor_id'),
       ROW('aud_event',        'document', 'entity_id'),
+      ROW('doc_access_log',   'matter',   'matter_id'),
       ROW('doc_access_log',   'document', 'document_id'),
       ROW('doc_access_log',   'user',     'user_id'),
       ROW('iam_login_event',  'user',     'user_id'),

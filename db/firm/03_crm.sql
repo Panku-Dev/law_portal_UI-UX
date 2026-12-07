@@ -21,10 +21,8 @@ CREATE TABLE crm_client (
   email                   VARCHAR(320),
   address                 JSON,                           -- {"line1":..,"city":..,"country":"BD"}
   relationship_partner_id BINARY(16),                            -- → iam_user (soft). SRS relationship_owner
-  primary_contact_id      BINARY(16),                            -- → crm_contact
   legacy_refs             JSON          NOT NULL DEFAULT (JSON_ARRAY()), -- migrated ids (FAQ Q136)
   attrs                   JSON          NOT NULL DEFAULT (JSON_OBJECT()), -- custom fields (cfg_field_def)
-  legal_hold              BOOLEAN       NOT NULL DEFAULT false,
   created_at              DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   created_by              BINARY(16),
   updated_at              DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
@@ -60,8 +58,9 @@ CREATE TABLE crm_client_relation (
 CREATE INDEX ix_crm_relation_client  ON crm_client_relation (client_id);
 CREATE INDEX ix_crm_relation_related ON crm_client_relation (related_client_id);
 
--- Contacts. A person who is a contact at two organisations has two rows that
--- share user_id (portal "Switch organisation"). Removing = Inactive, history kept.
+-- Contacts. The primary contact is the active row with is_primary (one per client).
+-- Portal access is ptl_membership (user ↔ client, with contact_id), not a column
+-- here. Removing = Inactive, history kept.
 CREATE TABLE crm_contact (
   id              BINARY(16)    PRIMARY KEY DEFAULT (UUID_TO_BIN(UUID(), 1)),
   client_id       BINARY(16)    NOT NULL,
@@ -71,7 +70,6 @@ CREATE TABLE crm_contact (
   email           VARCHAR(320),
   phone           VARCHAR(40),
   is_primary      BOOLEAN       NOT NULL DEFAULT false,
-  user_id         BINARY(16),                                    -- → iam_user (soft) when the contact has portal access
   status          VARCHAR(64)   NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
   inactive_reason VARCHAR(1000),
   attrs           JSON          NOT NULL DEFAULT (JSON_OBJECT()),
@@ -85,13 +83,10 @@ CREATE TABLE crm_contact (
   FOREIGN KEY (client_id) REFERENCES crm_client (id)
 );
 CREATE INDEX ix_crm_contact_client ON crm_contact (client_id);
-CREATE INDEX ix_crm_contact_user   ON crm_contact (user_id);
 CREATE INDEX ix_crm_contact_email  ON crm_contact (email);
 CREATE UNIQUE INDEX ux_crm_contact_primary ON crm_contact (client_id, primary_key);   -- one active primary contact
 CREATE TRIGGER crm_contact_no_delete BEFORE DELETE ON crm_contact FOR EACH ROW CALL sys_forbid_delete('crm_contact');
 
-ALTER TABLE crm_client
-  ADD CONSTRAINT fk_crm_client_primary_contact FOREIGN KEY (primary_contact_id) REFERENCES crm_contact (id);
 
 -- Interactions: meeting, call, pasted email, portal interaction (FR-003, FAQ Q26).
 CREATE TABLE crm_interaction (
@@ -119,11 +114,12 @@ CREATE INDEX ix_crm_interaction_matter ON crm_interaction (matter_id);
 CREATE TRIGGER crm_interaction_no_delete BEFORE DELETE ON crm_interaction FOR EACH ROW CALL sys_forbid_delete('crm_interaction');
 
 CREATE TABLE crm_interaction_participant (
+  id               BINARY(16)   PRIMARY KEY DEFAULT (UUID_TO_BIN(UUID(), 1)),
   interaction_id   BINARY(16)   NOT NULL,
   participant_type VARCHAR(64)  NOT NULL CHECK (participant_type IN ('user', 'contact', 'external')),
   participant_id   BINARY(16),
   display_name     VARCHAR(300) NOT NULL,
-  PRIMARY KEY (interaction_id, participant_type, display_name),
+  UNIQUE (interaction_id, participant_type, participant_id),   -- externals (no id) may share a name
   FOREIGN KEY (interaction_id) REFERENCES crm_interaction (id)
 );
 

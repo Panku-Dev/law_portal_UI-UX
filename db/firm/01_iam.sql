@@ -187,6 +187,7 @@ CREATE TABLE iam_user_role (
 );
 CREATE UNIQUE INDEX ux_iam_user_role_active ON iam_user_role (user_id, role_id, scope_type, scope_key, active_key);
 CREATE INDEX ix_iam_user_role_user ON iam_user_role (user_id);
+CREATE TRIGGER iam_user_role_no_delete BEFORE DELETE ON iam_user_role FOR EACH ROW CALL sys_forbid_delete('iam_user_role');
 
 -- Per-user preferences: notification channel, dashboard view, AI default instructions.
 CREATE TABLE user_preference (
@@ -221,3 +222,36 @@ CREATE TABLE wf_approval_request (
 );
 CREATE INDEX ix_wf_approval_pending ON wf_approval_request (request_type, requested_at);
 CREATE INDEX ix_wf_approval_subject ON wf_approval_request (subject_type, subject_id);
+
+-- Four-eyes in the database, not only in the API: a request starts pending and
+-- is made by the signed-in user; it is decided once, by a different signed-in
+-- user, and is frozen after that. (@app_user_id is set per request by the
+-- service; the API remains responsible for authenticating that user.)
+DELIMITER $$
+CREATE TRIGGER wf_approval_request_guard_ins BEFORE INSERT ON wf_approval_request FOR EACH ROW
+BEGIN
+  IF NEW.status <> 'pending' OR NEW.decided_by IS NOT NULL OR NEW.decided_at IS NOT NULL THEN
+    SIGNAL SQLSTATE '42501' SET MESSAGE_TEXT = 'An approval request starts pending; a second person decides it';
+  END IF;
+  IF @app_user_id IS NOT NULL AND NOT (NEW.requested_by <=> @app_user_id) THEN
+    SIGNAL SQLSTATE '42501' SET MESSAGE_TEXT = 'requested_by must be the signed-in user';
+  END IF;
+END$$
+CREATE TRIGGER wf_approval_request_guard_upd BEFORE UPDATE ON wf_approval_request FOR EACH ROW
+BEGIN
+  IF OLD.status <> 'pending' THEN
+    SIGNAL SQLSTATE '42501' SET MESSAGE_TEXT = 'A decided approval request cannot change';
+  END IF;
+  IF NOT (NEW.request_type <=> OLD.request_type AND NEW.subject_type <=> OLD.subject_type
+          AND NEW.subject_id <=> OLD.subject_id AND NEW.payload <=> OLD.payload AND NEW.reason <=> OLD.reason
+          AND NEW.requested_by <=> OLD.requested_by AND NEW.requested_at <=> OLD.requested_at) THEN
+    SIGNAL SQLSTATE '42501' SET MESSAGE_TEXT = 'Only the decision of an approval request can change';
+  END IF;
+  IF NEW.status IN ('approved', 'declined') THEN
+    IF @app_user_id IS NULL OR NOT (NEW.decided_by <=> @app_user_id) THEN
+      SIGNAL SQLSTATE '42501' SET MESSAGE_TEXT = 'decided_by must be the signed-in user';
+    END IF;
+    SET NEW.decided_at = COALESCE(NEW.decided_at, NOW(6));
+  END IF;
+END$$
+DELIMITER ;

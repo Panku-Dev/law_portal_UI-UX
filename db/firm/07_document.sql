@@ -30,7 +30,6 @@ CREATE TABLE doc_document (
   verified_at        DATETIME(6),
   acl_version        INTEGER       NOT NULL DEFAULT 1,       -- bumped on visibility / access change → search reindex (FR-049)
   attrs              JSON          NOT NULL DEFAULT (JSON_OBJECT()),
-  legal_hold         BOOLEAN       NOT NULL DEFAULT false,
   retention_until    DATE,
   created_at         DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   created_by         BINARY(16),
@@ -43,6 +42,7 @@ CREATE TABLE doc_document (
   -- AI drafts are fixed to Internal (DESIGN_GUIDE §5.1). An approved text reaches the
   -- client as a new lawyer-owned document or through a client update, never by flipping this row.
   CONSTRAINT ck_doc_ai_internal CHECK (NOT is_ai_generated OR visibility = 'internal'),
+  CONSTRAINT ck_doc_ai_flag CHECK (source <> 'ai_generated' OR is_ai_generated),   -- the flag cannot be skipped
   CONSTRAINT ck_doc_quarantine_not_shared CHECK (status <> 'quarantined' OR visibility <> 'client_visible'),
   CHECK (status <> 'verified' OR verified_at IS NOT NULL),
   CHECK (status <> 'archived' OR archived_at IS NOT NULL)
@@ -50,8 +50,7 @@ CREATE TABLE doc_document (
 CREATE INDEX ix_doc_context    ON doc_document (context_type, context_id);
 CREATE INDEX ix_doc_matter     ON doc_document (matter_id, status);
 CREATE INDEX ix_doc_client     ON doc_document (client_id);
-CREATE INDEX ix_doc_awaiting   ON doc_document (created_at);
-CREATE INDEX ix_doc_client_vis ON doc_document (matter_id);
+CREATE INDEX ix_doc_awaiting   ON doc_document (status, created_at);          -- review queues
 CREATE FULLTEXT INDEX ft_doc_document ON doc_document (title);   -- document text itself lives in the search service
 CREATE TRIGGER doc_document_no_delete BEFORE DELETE ON doc_document FOR EACH ROW CALL sys_forbid_delete('doc_document');
 
@@ -83,10 +82,29 @@ CREATE TABLE doc_version (
 );
 CREATE INDEX ix_doc_version_checksum ON doc_version (checksum_sha256);
 CREATE UNIQUE INDEX ux_doc_version_storage ON doc_version (storage_ref);  -- one object, one version
-CREATE INDEX ix_doc_version_scan     ON doc_version (received_at);
+CREATE INDEX ix_doc_version_scan     ON doc_version (scan_status, received_at);   -- scanner queue
+CREATE UNIQUE INDEX ux_doc_version_doc ON doc_version (document_id, id);       -- target of the current-version FK
+CREATE TRIGGER doc_version_no_delete BEFORE DELETE ON doc_version FOR EACH ROW CALL sys_forbid_delete('doc_version');
 
+-- The stored file of a version never changes (DATA-007, FAQ Q52): a new file is
+-- a new version. Only scan, text extraction and superseded state move on.
+DELIMITER $$
+CREATE TRIGGER doc_version_keep_file BEFORE UPDATE ON doc_version FOR EACH ROW
+BEGIN
+  IF NOT (NEW.document_id <=> OLD.document_id AND NEW.version_no <=> OLD.version_no
+          AND NEW.storage_ref <=> OLD.storage_ref AND NEW.storage_region <=> OLD.storage_region
+          AND NEW.key_ref <=> OLD.key_ref AND NEW.original_filename <=> OLD.original_filename
+          AND NEW.mime_type <=> OLD.mime_type AND NEW.size_bytes <=> OLD.size_bytes
+          AND NEW.checksum_sha256 <=> OLD.checksum_sha256 AND NEW.uploaded_by <=> OLD.uploaded_by
+          AND NEW.uploader_type <=> OLD.uploader_type AND NEW.received_at <=> OLD.received_at) THEN
+    SIGNAL SQLSTATE '42501' SET MESSAGE_TEXT = 'A stored file version never changes; upload a new version';
+  END IF;
+END$$
+DELIMITER ;
+
+-- The current version must be a version of this document.
 ALTER TABLE doc_document
-  ADD CONSTRAINT fk_doc_current_version FOREIGN KEY (current_version_id) REFERENCES doc_version (id);
+  ADD CONSTRAINT fk_doc_current_version FOREIGN KEY (id, current_version_id) REFERENCES doc_version (document_id, id);
 
 -- Evidence metadata (SRS "Evidence").
 CREATE TABLE doc_evidence (
@@ -95,7 +113,7 @@ CREATE TABLE doc_evidence (
   matter_id      BINARY(16)   NOT NULL,                     -- → mat_matter (soft)
   evidence_type  VARCHAR(64)  NOT NULL,                     -- cfg_code 'evidence_type'
   relevance      VARCHAR(255) NOT NULL DEFAULT 'medium' CHECK (relevance IN ('high', 'medium', 'low')),
-  why_it_matters VARCHAR(255),
+  why_it_matters TEXT,
   status         VARCHAR(64)  NOT NULL DEFAULT 'proposed' CHECK (status IN ('proposed', 'accepted', 'excluded')),
   created_at     DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   created_by     BINARY(16),
@@ -176,6 +194,7 @@ CREATE TABLE doc_access_log (
   occurred_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   document_id BINARY(16)   NOT NULL,
   version_id  BINARY(16),
+  matter_id   BINARY(16),                                -- → mat_matter (soft): a matter legal hold covers its access log
   user_id     BINARY(16),
   user_type   VARCHAR(64)  NOT NULL CHECK (user_type IN ('staff', 'client', 'external', 'auditor', 'system')),
   action      VARCHAR(100) NOT NULL CHECK (action IN ('view', 'download', 'share', 'export', 'preview')),
@@ -185,5 +204,6 @@ CREATE TABLE doc_access_log (
 ) PARTITION BY RANGE COLUMNS (occurred_at) (PARTITION pmax VALUES LESS THAN (MAXVALUE));
 CREATE INDEX ix_doc_access_doc  ON doc_access_log (document_id, occurred_at DESC);
 CREATE INDEX ix_doc_access_user ON doc_access_log (user_id, occurred_at DESC);
+CREATE INDEX ix_doc_access_matter ON doc_access_log (matter_id, occurred_at DESC);
 CREATE TRIGGER doc_access_log_no_update BEFORE UPDATE ON doc_access_log FOR EACH ROW CALL sys_append_only('doc_access_log');
 CREATE TRIGGER doc_access_log_no_delete BEFORE DELETE ON doc_access_log FOR EACH ROW CALL sys_append_only('doc_access_log');

@@ -147,7 +147,7 @@ append-only tables have `<table>_no_update` / `_no_delete` calling `sys_append_o
 ### 5.3 Loose coupling rules (ADR-04)
 1. **Module = table prefix**: `iam_ cfg_ tpl_ crm_ int_ mat_ tsk_ cal_ doc_ ai_ kn_ cap_ ptl_ msg_ cmp_ ntf_ aud_ acl_ sys_`.
 2. **Hard FK inside a module only.** Cross-module references are BINARY(16) columns commented `-- → table (soft)`, indexed,
-   validated by the API, and checked nightly by `sys_orphan_check`. Optional guard FKs: `90_optional_cross_module_fks.sql`.
+   validated by the API, and checked nightly by `sys_orphan_check`. Optional guard FKs: `optional/90_optional_cross_module_fks.sql`.
 3. **Polymorphic context** (`context_type`, `context_id`) for things that attach to many owners: tasks, documents, notes,
    checklist items, events, AI jobs. Allowed types are a registry in code: `matter, client, intake, obligation, event, document, client_action`.
 4. **Generic link table** `record_link` for many-to-many relations that requirements keep adding
@@ -241,7 +241,7 @@ awaiting client / hearing scheduled / on hold; `confidentiality` standard / rest
 **with breakdown**), `mat_status_history` (append-only, reason required), `mat_party`, `mat_team_member` (periods + reason + source;
 virtual-column unique key = exactly one active Lead), `mat_key_date`.
 
-**Tasks & calendar (06):** `tsk_task` (never deleted: cancel needs reason; `client_visible` only through a client action), `tsk_dependency`,
+**Tasks & calendar (06):** `tsk_task` (never deleted: cancel needs reason; `visibility` client_visible only through a client action), `tsk_dependency`,
 `cal_event` (hearing, deadline, meeting, compliance, internal; court info; client visible shows date/time/place only), `cal_event_participant`,
 `cal_event_change` (reschedule/cancel/outcome history, append-only), `cal_availability` (leave, HR sync).
 
@@ -315,7 +315,8 @@ DELETE is withheld at grant level because any session can set `@app_retention_ru
 `validate.sh` checks that every view, routine and trigger has the firm owner as DEFINER and that no other account has database-level grants.
 
 **Portal API** ([`15_portal_api.sql`](../../db/firm/15_portal_api.sql)). Per request the portal API sets
-`@app_user_id`, `@app_client_id` and `@app_session_id`; every view and procedure re-checks a live, unrevoked `client_portal` session
+`@app_user_id`, `@app_client_id`, `@app_session_id` and `@app_session_token_hash`; every view and procedure re-checks a live, unrevoked `client_portal` session
+whose token hash matches
 (`iam_session`) plus an active membership, and answers “Not found, or no access” for anything else, so ids and titles never leak.
 Each procedure is its own transaction (it rolls back and re-raises on any error), returns new ids through `OUT` parameters, and takes
 id lists as JSON arrays of UUID strings. Errors use SQLSTATE `42501` (not found or no access), `22023` (invalid input), `55000`
@@ -509,3 +510,27 @@ soft references, the outbox, partitioned logs, no hard delete, append-only audit
 **Costs accepted:** no transactional migrations (more care in §9.3), no row-level security or security-barrier views (the portal boundary
 rests on DEFINER views + no table grants, which `validate.sh` tests), session variables can be set by any session (so DELETE stays
 withheld at grant level), and fuzzy duplicate search leaves the database.
+
+## Review fixes (2026-12)
+
+- **Logins:** one login per firm role (`apply.sh` refuses a second role), so `SET ROLE ALL` cannot cross firms.
+- **Matter visibility:** `acl_v_visible_matter` honours the role assignment scope (`iam_user_role.scope_type/scope_id`), ignores archived
+  roles, and applies the permission scope: `own`/`assigned` = active matter team; `client_owned` = relationship partner;
+  `practice_area` = the assignment's practice area or the user's `cap_profile_practice_area`.
+- **Four-eyes:** `wf_approval_request` is decided once, by `@app_user_id`, never the requester; `retention_run` cannot reach
+  approved/running/completed without an approved request decided by someone other than its creator; the retention role is read-only on
+  holds, approvals, policies and configuration. `legal_hold` can only be released, by `@app_user_id`, and never deleted.
+- **Records that never change:** `doc_version` stored file; `ai_assessment_version.ai_content` and decided versions;
+  `ptl_client_update` after `approved_sent` (withdraw only) and its `ai_draft`; `msg_message` edits keep the old text in
+  `msg_message_revision`. Current-version pointers are composite FKs (the version must belong to the same parent); a template's current
+  version must be approved.
+- **Matter workflow:** stage/sub-status changes must be active `cfg_status_transition` rows, need `@app_change_reason` and write
+  `mat_status_history`; `lead_user_id` follows the active Lead in `mat_team_member`. Assessment may go On Hold.
+- **Portal:** session token hash checked; approvals must send the version seen and it must still be current; profile NULL phone keeps it;
+  `ptl_v_events` shows the event-type label, not the internal title; `ptl_matter_access` keeps one row per grant period.
+- **One owner per fact:** removed `crm_client.primary_contact_id`, `crm_contact.user_id`, the `legal_hold` booleans,
+  `tenant_placement.migration_version`, `subscription.addons` (now `subscription_addon`); `int_request.current_step` is generated;
+  `tsk_task`, `cal_event`, `cmp_obligation` use `visibility` like documents.
+- **Other:** prose columns are TEXT; all-day events store `start_date/end_date`; firm-local "today" via `sys_firm_today()`;
+  `int_source.source_ref` (FR-009); `doc_access_log.matter_id` (covered by matter holds); task dependency cycles refused;
+  `int_team_member` removal kept on record; `sys_orphan_check` covers more soft references.

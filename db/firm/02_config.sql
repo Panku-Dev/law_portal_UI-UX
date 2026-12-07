@@ -31,6 +31,22 @@ CREATE TABLE firm_profile (
   row_version    INTEGER      NOT NULL DEFAULT 1
 );
 
+-- Today's date in the firm's time zone (NFR-009). Date-based states (due soon,
+-- overdue, age in days) use this, never CURRENT_DATE, which is the UTC date.
+-- Needs the server's time zone tables (mysql_tzinfo_to_sql); fails loudly without them.
+DELIMITER $$
+CREATE FUNCTION sys_firm_today() RETURNS DATE
+  NOT DETERMINISTIC READS SQL DATA SQL SECURITY DEFINER
+BEGIN
+  DECLARE v_tz VARCHAR(64) DEFAULT COALESCE((SELECT timezone FROM firm_profile), 'Asia/Dhaka');
+  DECLARE v_now DATETIME(6) DEFAULT CONVERT_TZ(UTC_TIMESTAMP(6), '+00:00', v_tz);
+  IF v_now IS NULL THEN
+    SIGNAL SQLSTATE '55000' SET MESSAGE_TEXT = 'Time zone tables are not loaded on this server (mysql_tzinfo_to_sql)';
+  END IF;
+  RETURN DATE(v_now);
+END$$
+DELIMITER ;
+
 -- Key/value settings by namespace: security, session, capacity, readiness,
 -- notifications, portal, ai, intake. New policy = new key, no migration.
 CREATE TABLE cfg_setting (
@@ -206,8 +222,19 @@ CREATE TABLE tpl_template_version (
   CHECK (status <> 'approved' OR approved_at IS NOT NULL),
   FOREIGN KEY (template_id) REFERENCES tpl_template (id)
 );
+CREATE UNIQUE INDEX ux_tpl_version_parent ON tpl_template_version (template_id, id);
+-- The current version must be an approved version of this template (FR-044).
 ALTER TABLE tpl_template
-  ADD CONSTRAINT fk_tpl_current_version FOREIGN KEY (current_version_id) REFERENCES tpl_template_version (id);
+  ADD CONSTRAINT fk_tpl_current_version FOREIGN KEY (id, current_version_id) REFERENCES tpl_template_version (template_id, id);
+DELIMITER $$
+CREATE TRIGGER tpl_template_current_approved BEFORE UPDATE ON tpl_template FOR EACH ROW
+BEGIN
+  IF NEW.current_version_id IS NOT NULL AND NOT (NEW.current_version_id <=> OLD.current_version_id)
+     AND NOT EXISTS (SELECT 1 FROM tpl_template_version v WHERE v.id = NEW.current_version_id AND v.status = 'approved') THEN
+    SIGNAL SQLSTATE '23000' SET MESSAGE_TEXT = 'Only an approved template version can be current';
+  END IF;
+END$$
+DELIMITER ;
 
 -- Reminder and escalation rules (FR-075, FR-076, FR-082, FR-083).
 CREATE TABLE cfg_alert_rule (
@@ -218,7 +245,7 @@ CREATE TABLE cfg_alert_rule (
   applies_to          VARCHAR(64)  NOT NULL DEFAULT 'any'
                       CHECK (applies_to IN ('any', 'obligation_type', 'risk', 'client', 'owner', 'priority')),
   applies_value       VARCHAR(255),                     -- code, risk level or uuid as text
-  offsets_days        JSON           ,                -- reminders: {90,60,30,14,7,1} (T-minus)
+  offsets_days        JSON,                           -- reminders: [90, 60, 30, 14, 7, 1] (T-minus days)
   escalate_after_days INTEGER,                  -- escalation: days overdue
   recipients          JSON         NOT NULL DEFAULT (JSON_ARRAY()),   -- [{"role":"owner"},{"role":"matter_lead"}]
   escalate_to         JSON,
@@ -264,6 +291,26 @@ CREATE TABLE legal_hold (
 );
 CREATE INDEX ix_legal_hold_active ON legal_hold (scope_type, scope_id);
 
+-- A hold is never deleted or rewritten; the only change is its release, once,
+-- with a reason, by the signed-in user.
+DELIMITER $$
+CREATE TRIGGER legal_hold_guard_upd BEFORE UPDATE ON legal_hold FOR EACH ROW
+BEGIN
+  IF OLD.released_at IS NOT NULL THEN
+    SIGNAL SQLSTATE '42501' SET MESSAGE_TEXT = 'A released legal hold cannot change; place a new hold';
+  END IF;
+  IF NOT (NEW.scope_type <=> OLD.scope_type AND NEW.scope_id <=> OLD.scope_id AND NEW.reason <=> OLD.reason
+          AND NEW.placed_by <=> OLD.placed_by AND NEW.placed_at <=> OLD.placed_at) THEN
+    SIGNAL SQLSTATE '42501' SET MESSAGE_TEXT = 'A legal hold can only be released';
+  END IF;
+  IF NEW.released_at IS NOT NULL
+     AND (@app_user_id IS NULL OR NOT (NEW.released_by <=> @app_user_id)) THEN
+    SIGNAL SQLSTATE '42501' SET MESSAGE_TEXT = 'released_by must be the signed-in user';
+  END IF;
+END$$
+DELIMITER ;
+CREATE TRIGGER legal_hold_no_delete BEFORE DELETE ON legal_hold FOR EACH ROW CALL sys_forbid_delete('legal_hold');
+
 CREATE TABLE retention_run (
   id              BINARY(16)   PRIMARY KEY DEFAULT (UUID_TO_BIN(UUID(), 1)),
   record_type     VARCHAR(64)  NOT NULL,
@@ -284,6 +331,35 @@ CREATE TABLE retention_run (
   row_version     INTEGER      NOT NULL DEFAULT 1
 );
 CREATE TRIGGER retention_run_no_delete BEFORE DELETE ON retention_run FOR EACH ROW CALL sys_forbid_delete('retention_run');
+
+-- Four-eyes (FR-024): a run is created as a draft and can only reach approved /
+-- running / completed through an approved wf_approval_request for this run,
+-- decided by someone other than the person who created the run. What it covers
+-- (record type, cutoff, approval) is frozen from then on.
+DELIMITER $$
+CREATE TRIGGER retention_run_guard_ins BEFORE INSERT ON retention_run FOR EACH ROW
+BEGIN
+  IF NEW.status NOT IN ('draft', 'pending_approval') THEN
+    SIGNAL SQLSTATE '42501' SET MESSAGE_TEXT = 'A retention run starts as a draft and is approved by a second person';
+  END IF;
+  SET NEW.created_by = COALESCE(@app_user_id, NEW.created_by);   -- the creator is who is signed in
+END$$
+CREATE TRIGGER retention_run_guard_upd BEFORE UPDATE ON retention_run FOR EACH ROW
+BEGIN
+  IF OLD.status IN ('approved', 'running', 'completed')
+     AND NOT (NEW.record_type <=> OLD.record_type AND NEW.cutoff <=> OLD.cutoff AND NEW.approval_id <=> OLD.approval_id) THEN
+    SIGNAL SQLSTATE '42501' SET MESSAGE_TEXT = 'An approved retention run cannot change what it covers';
+  END IF;
+  IF NEW.status IN ('approved', 'running', 'completed') AND NOT EXISTS (
+       SELECT 1 FROM wf_approval_request a
+       WHERE a.id = NEW.approval_id AND a.request_type = 'retention_run'
+         AND a.subject_type = 'retention_run' AND a.subject_id = NEW.id
+         AND a.status = 'approved'
+         AND NOT (a.decided_by <=> NEW.created_by)) THEN
+    SIGNAL SQLSTATE '42501' SET MESSAGE_TEXT = 'This retention run has no approval from a second person';
+  END IF;
+END$$
+DELIMITER ;
 
 -- Saved views and saved report views (FR-025, FR-091, FR-105, FR-125).
 CREATE TABLE saved_view (
@@ -310,7 +386,7 @@ CREATE TABLE kpi_definition (
   id              BINARY(16)   PRIMARY KEY DEFAULT (UUID_TO_BIN(UUID(), 1)),
   code            VARCHAR(64)  NOT NULL UNIQUE,
   name            VARCHAR(300) NOT NULL,
-  formula         VARCHAR(255) NOT NULL,
+  formula         TEXT         NOT NULL,
   grain           VARCHAR(255) NOT NULL,
   date_basis      VARCHAR(255) NOT NULL,
   default_filters JSON         NOT NULL DEFAULT (JSON_OBJECT()),
@@ -947,4 +1023,47 @@ CREATE TRIGGER iam_role_permission_cfg_del AFTER DELETE ON iam_role_permission F
   VALUES ('iam_role_permission', CONCAT(BIN_TO_UUID(OLD.role_id), '/', OLD.permission_code), 'DELETE',
     JSON_OBJECT('role_id', BIN_TO_UUID(OLD.role_id), 'permission_code', OLD.permission_code,
       'scope', OLD.scope),
+    @app_user_id);
+
+-- Access and hold changes are configuration history too (SEC-AUTH-006, FR-117).
+
+-- legal_hold
+CREATE TRIGGER legal_hold_cfg_ins AFTER INSERT ON legal_hold FOR EACH ROW
+  INSERT INTO cfg_change_log (table_name, record_key, operation, after_data, changed_by)
+  VALUES ('legal_hold', BIN_TO_UUID(NEW.id), 'INSERT',
+    JSON_OBJECT('id', BIN_TO_UUID(NEW.id), 'scope_type', NEW.scope_type, 'scope_id', BIN_TO_UUID(NEW.scope_id),
+      'reason', NEW.reason, 'placed_by', BIN_TO_UUID(NEW.placed_by), 'placed_at', NEW.placed_at,
+      'released_by', BIN_TO_UUID(NEW.released_by), 'released_at', NEW.released_at, 'release_reason', NEW.release_reason),
+    @app_user_id);
+CREATE TRIGGER legal_hold_cfg_upd AFTER UPDATE ON legal_hold FOR EACH ROW
+  INSERT INTO cfg_change_log (table_name, record_key, operation, before_data, after_data, changed_by)
+  VALUES ('legal_hold', BIN_TO_UUID(NEW.id), 'UPDATE',
+    JSON_OBJECT('id', BIN_TO_UUID(OLD.id), 'scope_type', OLD.scope_type, 'scope_id', BIN_TO_UUID(OLD.scope_id),
+      'reason', OLD.reason, 'placed_by', BIN_TO_UUID(OLD.placed_by), 'placed_at', OLD.placed_at,
+      'released_by', BIN_TO_UUID(OLD.released_by), 'released_at', OLD.released_at, 'release_reason', OLD.release_reason),
+    JSON_OBJECT('id', BIN_TO_UUID(NEW.id), 'scope_type', NEW.scope_type, 'scope_id', BIN_TO_UUID(NEW.scope_id),
+      'reason', NEW.reason, 'placed_by', BIN_TO_UUID(NEW.placed_by), 'placed_at', NEW.placed_at,
+      'released_by', BIN_TO_UUID(NEW.released_by), 'released_at', NEW.released_at, 'release_reason', NEW.release_reason),
+    @app_user_id);
+
+-- iam_user_role
+CREATE TRIGGER iam_user_role_cfg_ins AFTER INSERT ON iam_user_role FOR EACH ROW
+  INSERT INTO cfg_change_log (table_name, record_key, operation, after_data, changed_by)
+  VALUES ('iam_user_role', BIN_TO_UUID(NEW.id), 'INSERT',
+    JSON_OBJECT('id', BIN_TO_UUID(NEW.id), 'user_id', BIN_TO_UUID(NEW.user_id), 'role_id', BIN_TO_UUID(NEW.role_id),
+      'scope_type', NEW.scope_type, 'scope_id', BIN_TO_UUID(NEW.scope_id), 'granted_by', BIN_TO_UUID(NEW.granted_by),
+      'granted_at', NEW.granted_at, 'approval_id', BIN_TO_UUID(NEW.approval_id), 'revoked_at', NEW.revoked_at,
+      'revoked_by', BIN_TO_UUID(NEW.revoked_by), 'revoke_reason', NEW.revoke_reason),
+    @app_user_id);
+CREATE TRIGGER iam_user_role_cfg_upd AFTER UPDATE ON iam_user_role FOR EACH ROW
+  INSERT INTO cfg_change_log (table_name, record_key, operation, before_data, after_data, changed_by)
+  VALUES ('iam_user_role', BIN_TO_UUID(NEW.id), 'UPDATE',
+    JSON_OBJECT('id', BIN_TO_UUID(OLD.id), 'user_id', BIN_TO_UUID(OLD.user_id), 'role_id', BIN_TO_UUID(OLD.role_id),
+      'scope_type', OLD.scope_type, 'scope_id', BIN_TO_UUID(OLD.scope_id), 'granted_by', BIN_TO_UUID(OLD.granted_by),
+      'granted_at', OLD.granted_at, 'approval_id', BIN_TO_UUID(OLD.approval_id), 'revoked_at', OLD.revoked_at,
+      'revoked_by', BIN_TO_UUID(OLD.revoked_by), 'revoke_reason', OLD.revoke_reason),
+    JSON_OBJECT('id', BIN_TO_UUID(NEW.id), 'user_id', BIN_TO_UUID(NEW.user_id), 'role_id', BIN_TO_UUID(NEW.role_id),
+      'scope_type', NEW.scope_type, 'scope_id', BIN_TO_UUID(NEW.scope_id), 'granted_by', BIN_TO_UUID(NEW.granted_by),
+      'granted_at', NEW.granted_at, 'approval_id', BIN_TO_UUID(NEW.approval_id), 'revoked_at', NEW.revoked_at,
+      'revoked_by', BIN_TO_UUID(NEW.revoked_by), 'revoke_reason', NEW.revoke_reason),
     @app_user_id);

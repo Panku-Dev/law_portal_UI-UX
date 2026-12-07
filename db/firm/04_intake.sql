@@ -17,14 +17,13 @@ CREATE TABLE int_request (
   intake_no       VARCHAR(64)   NOT NULL UNIQUE,          -- INT-2026-0388
   status          VARCHAR(64)   NOT NULL DEFAULT 'draft'
                      CHECK (status IN ('draft', 'suggested', 'team_assigned', 'verifying', 'converted', 'rejected')),
-  current_step    SMALLINT      NOT NULL DEFAULT 1 CHECK (current_step BETWEEN 1 AND 4),
   channel         VARCHAR(64)   NOT NULL DEFAULT 'staff_capture'
                      CHECK (channel IN ('staff_capture', 'client_portal')),   -- portal requests arrive by themselves
   source_types    JSON                  NOT NULL,                 -- multi-select: whatsapp, email, phone, meeting, letter, walk_in, other
   client_id       BINARY(16),                                 -- → crm_client (soft) once matched
   client_name_raw VARCHAR(255)  NOT NULL,                 -- as typed in step 1
   matter_type_id  BINARY(16),                                 -- → cfg_matter_type; optional until step 4
-  request_html    VARCHAR(255)  NOT NULL,                 -- rich text, as typed or pasted
+  request_html    MEDIUMTEXT    NOT NULL,                 -- rich text, as typed or pasted (a pasted email can be long)
   request_text    TEXT,                                 -- plain text for search and AI
   draft           JSON          NOT NULL DEFAULT (JSON_OBJECT()),    -- title, practice area, urgency, forum, opposing party, key date, summary
   received_at     DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
@@ -33,7 +32,7 @@ CREATE TABLE int_request (
   converted_at    DATETIME(6),
   converted_by    BINARY(16),
   rejected_reason VARCHAR(1000),                                 -- cfg_code 'intake_reject_reason'
-  rejected_note   VARCHAR(255),
+  rejected_note   TEXT,
   rejected_at     DATETIME(6),
   rejected_by     BINARY(16),
   created_at      DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
@@ -44,6 +43,9 @@ CREATE TABLE int_request (
   archived_at     DATETIME(6),
   archived_by     BINARY(16),
   archive_reason  VARCHAR(1000),
+  -- The step follows from the status (one owner of the fact): 1 Source, 2 Suggestion, 3 Team, 4 Verify.
+  current_step    TINYINT       AS (CASE status WHEN 'draft' THEN 1 WHEN 'suggested' THEN 2
+                                                WHEN 'team_assigned' THEN 3 ELSE 4 END) VIRTUAL,
   CHECK (JSON_TYPE(source_types) = 'ARRAY' AND JSON_LENGTH(source_types) >= 1),
   CHECK (status <> 'converted' OR (matter_id IS NOT NULL AND converted_at IS NOT NULL)),
   CHECK (status <> 'rejected'  OR (rejected_reason IS NOT NULL AND rejected_at IS NOT NULL))
@@ -60,6 +62,8 @@ CREATE TABLE int_source (
   source_kind       VARCHAR(64) NOT NULL CHECK (source_kind IN ('whatsapp_screenshot', 'pasted_email', 'client_portal',
                                                                 'voice_note', 'manual', 'document_upload', 'letter')),
   document_id       BINARY(16),                                  -- → doc_document (soft): the original file
+  source_ref        VARCHAR(500),                                -- source identifier as received: message id, sender + time,
+                                                                 -- letter ref (FR-009); also the duplicate key (FAQ Q37, ERR-007)
   original_text     TEXT,                                  -- pasted text exactly as pasted; never updated
   extracted_text    TEXT,                                  -- AI/OCR/transcript, editable
   extraction_job_id BINARY(16),                                  -- → ai_job (soft)
@@ -71,12 +75,15 @@ CREATE TABLE int_source (
   FOREIGN KEY (intake_id) REFERENCES int_request (id)
 );
 CREATE INDEX ix_int_source_intake ON int_source (intake_id);
+CREATE INDEX ix_int_source_ref    ON int_source (source_kind, source_ref);
 
 -- Guard: original_text and the original file can never change after insert.
 DELIMITER $$
 CREATE TRIGGER int_source_keep_original BEFORE UPDATE ON int_source FOR EACH ROW
 BEGIN
-  IF NOT (NEW.original_text <=> OLD.original_text) OR NOT (NEW.document_id <=> OLD.document_id) THEN
+  IF NOT (NEW.original_text <=> OLD.original_text) OR NOT (NEW.document_id <=> OLD.document_id)
+     OR NOT (NEW.source_kind <=> OLD.source_kind)
+     OR (OLD.source_ref IS NOT NULL AND NOT (NEW.source_ref <=> OLD.source_ref)) THEN   -- a missing ref may be added once
     SIGNAL SQLSTATE '42501' SET MESSAGE_TEXT = 'The original intake source is kept unchanged; edit extracted_text instead';
   END IF;
 END$$
@@ -134,8 +141,11 @@ CREATE TABLE int_team_member (
   capacity_after  DECIMAL(5,1),
   created_at        DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   created_by        BINARY(16),
-  lead_key        TINYINT     AS (IF(role = 'lead', 1, NULL)) VIRTUAL,
-  UNIQUE (intake_id, user_id),
+  removed_at        DATETIME(6),                                 -- taken off the proposal at step 3 (kept on record)
+  removed_by        BINARY(16),
+  live_key          TINYINT     AS (IF(removed_at IS NULL, 1, NULL)) VIRTUAL,
+  lead_key          TINYINT     AS (IF(role = 'lead' AND removed_at IS NULL, 1, NULL)) VIRTUAL,
   FOREIGN KEY (intake_id) REFERENCES int_request (id)
 );
-CREATE UNIQUE INDEX ux_int_team_one_lead ON int_team_member (intake_id, lead_key);   -- exactly one Lead
+CREATE UNIQUE INDEX ux_int_team_member   ON int_team_member (intake_id, user_id, live_key);   -- once per proposal
+CREATE UNIQUE INDEX ux_int_team_one_lead ON int_team_member (intake_id, lead_key);            -- at most one Lead

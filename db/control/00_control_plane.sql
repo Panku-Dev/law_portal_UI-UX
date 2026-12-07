@@ -148,7 +148,6 @@ CREATE TABLE tenant_placement (
   portal_host        VARCHAR(255) NOT NULL UNIQUE,       -- <firm>.legalops.example
   custom_domain      VARCHAR(255) UNIQUE,
   domain_verified_at DATETIME(6),
-  migration_version  VARCHAR(64),                       -- last migration applied to this tenant
   placement_version  INTEGER      NOT NULL DEFAULT 1,    -- bumped on a move; routers re-read
   read_only          BOOLEAN      NOT NULL DEFAULT false,-- set during a move and while suspended
   moved_at           DATETIME(6),
@@ -168,7 +167,8 @@ BEGIN
 END$$
 DELIMITER ;
 
--- Migration orchestration across every firm database (DBA, §9.3).
+-- Migration orchestration across every firm database (DBA, §9.3). The one record
+-- of which version a firm is on (the latest 'done' contract / expand phase).
 CREATE TABLE tenant_migration (
   id          BINARY(16)   PRIMARY KEY DEFAULT (UUID_TO_BIN(UUID(), 1)),
   firm_id     BINARY(16)   NOT NULL,
@@ -177,7 +177,7 @@ CREATE TABLE tenant_migration (
   status      VARCHAR(64)  NOT NULL CHECK (status IN ('pending', 'running', 'done', 'failed', 'skipped')),
   started_at  DATETIME(6),
   finished_at DATETIME(6),
-  error       VARCHAR(255),
+  error       TEXT,
   UNIQUE (firm_id, version, phase),
   FOREIGN KEY (firm_id) REFERENCES firm (id)
 );
@@ -221,7 +221,6 @@ CREATE TABLE subscription (
   firm_id     BINARY(16)  NOT NULL,
   plan_id     BINARY(16)  NOT NULL,
   staff_seats INTEGER     NOT NULL,
-  addons      JSON        NOT NULL DEFAULT (JSON_ARRAY()),
   starts_on   DATE        NOT NULL,
   renews_on   DATE        NOT NULL,
   ended_on    DATE,
@@ -232,6 +231,17 @@ CREATE TABLE subscription (
   UNIQUE KEY ux_subscription_active (firm_id, active_key),
   FOREIGN KEY (firm_id) REFERENCES firm (id),
   FOREIGN KEY (plan_id) REFERENCES plan (id)
+);
+
+-- Add-ons bought with a subscription (rows, not a JSON copy of the add-on list).
+CREATE TABLE subscription_addon (
+  subscription_id BINARY(16)    NOT NULL,
+  addon_id        BINARY(16)    NOT NULL,
+  quantity        INTEGER       NOT NULL CHECK (quantity > 0),
+  unit_price      DECIMAL(12,2) NOT NULL,          -- price agreed at purchase
+  PRIMARY KEY (subscription_id, addon_id),
+  FOREIGN KEY (subscription_id) REFERENCES subscription (id),
+  FOREIGN KEY (addon_id) REFERENCES addon (id)
 );
 
 CREATE TABLE firm_module (
@@ -381,7 +391,7 @@ CREATE TABLE ticket (
   first_response_due DATETIME(6)  NOT NULL,            -- P1 1h, P2 4 business h, P3 1 business day, P4 3 business days
   first_responded_at DATETIME(6),
   resolved_at        DATETIME(6),
-  resolution_summary VARCHAR(255),
+  resolution_summary TEXT,
   closed_at          DATETIME(6),                     -- 5 days after resolve
   source_chat_id     BINARY(16),
   created_at         DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
@@ -432,7 +442,7 @@ CREATE TABLE ticket_escalation (
   id           BINARY(16)   PRIMARY KEY DEFAULT (UUID_TO_BIN(UUID(), 1)),
   ticket_id    BINARY(16)   NOT NULL,
   severity     VARCHAR(64)  NOT NULL,
-  what_needed  VARCHAR(255) NOT NULL,
+  what_needed  TEXT         NOT NULL,
   external_ref VARCHAR(255),                                  -- engineering issue id
   escalated_by BINARY(16)   NOT NULL,
   escalated_at DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
@@ -506,7 +516,7 @@ CREATE TABLE incident (
   starts_at   DATETIME(6)  NOT NULL,
   ends_at     DATETIME(6),
   status      VARCHAR(64)  NOT NULL CHECK (status IN ('scheduled', 'investigating', 'monitoring', 'resolved', 'completed')),
-  public_note VARCHAR(255),
+  public_note TEXT,
   created_by  BINARY(16)   NOT NULL,
   created_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   -- maintenance is announced at least 72 hours ahead

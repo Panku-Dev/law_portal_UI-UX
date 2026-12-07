@@ -8,8 +8,10 @@
 #                                                     $FIRM_OWNER_PASSWORD (secret manager)
 #   db/roles/apply.sh lock-owner   <code>             right after migrations
 #
-#   logins: comma list role=user, e.g. app=legalops_api,portal=legalops_portal_api
-#           (users must exist; they get the role with no default role)
+#   logins: comma list role=user, e.g. app=sna_api,portal=sna_portal_api
+#           (users must exist; they get the role with no default role).
+#           Each login holds exactly one role of one firm: apply.sh refuses a login
+#           that already holds any other role, so SET ROLE ALL cannot cross firms.
 #
 # The admin client is $MYSQL (default: mysql, using ~/.my.cnf or a login path).
 # Example against the dev container:
@@ -21,7 +23,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 MYSQL="${MYSQL:-mysql}"
 
-usage() { sed -n '4,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '4,14p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 [ $# -ge 2 ] || usage
 cmd="$1"; code="$2"; logins="${3:-}"
 [[ "$code" =~ ^[a-z][a-z0-9_]{1,30}$ ]] || { echo "firm code must match ^[a-z][a-z0-9_]{1,30}\$" >&2; exit 2; }
@@ -50,6 +52,13 @@ case "$cmd" in
         role="${p%%=*}"; user="${p#*=}"
         [[ "$role" =~ ^(app|portal|report|retention|auth)$ ]] || { echo "unknown role in logins: $role" >&2; exit 2; }
         [[ "$user" =~ ^[A-Za-z0-9_]{1,32}$ ]] || { echo "bad login name: $user" >&2; exit 2; }
+        # One login = one role of one firm. A login holding a second role (another firm's, or
+        # another role of this firm) could widen itself with SET ROLE ALL, so refuse it.
+        other="$($MYSQL -N -B -e "SELECT GROUP_CONCAT(FROM_USER) FROM mysql.role_edges
+                 WHERE TO_USER = '${user}' AND FROM_USER <> '${firm}_${role}'" 2>&1 | grep -v 'Using a password' || true)"
+        if [ -n "$other" ] && [ "$other" != "NULL" ]; then
+          echo "login $user already holds $other; give each firm role its own login" >&2; exit 2
+        fi
         sql+="GRANT '${firm}_${role}' TO '${user}'@'%'; SET DEFAULT ROLE NONE TO '${user}'@'%';"$'\n'
       done
       printf '%s' "$sql" | $MYSQL 2>&1 | { grep -v 'Using a password' || true; } | { if grep .; then exit 1; fi; }

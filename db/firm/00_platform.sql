@@ -35,7 +35,11 @@
 --     rule applies and NULL otherwise goes into the UNIQUE index (NULLs never collide).
 --   * Session context, set by the API on its pooled connection per request:
 --       @app_user_id, @app_client_id, @app_session_id (BINARY(16)),
+--       @app_session_token_hash (portal: SHA-256 hex of the session cookie),
+--       @app_change_reason (reason for a matter status change),
 --       @app_request_id, @app_retention_run ('on' only inside a retention run).
+--     Guard triggers trust @app_user_id as "the signed-in user": only the
+--     service sets it, after authenticating the request.
 --     The pool must RESET CONNECTION when a connection is returned.
 -- =============================================================================
 

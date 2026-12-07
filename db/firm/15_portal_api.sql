@@ -11,7 +11,8 @@
 -- pooled connection:
 --   SET ROLE 'firm_sna_portal';  USE firm_sna;
 --   SET @app_user_id = UUID_TO_BIN(?), @app_client_id = UUID_TO_BIN(?),
---       @app_session_id = UUID_TO_BIN(?), @app_request_id = ?;
+--       @app_session_id = UUID_TO_BIN(?), @app_session_token_hash = ?,  -- SHA-256 hex of the cookie
+--       @app_request_id = ?;
 --   CALL ptl_respond_action(UUID_TO_BIN(?), 'acknowledged', NULL, NULL, @out);  SELECT BIN_TO_UUID(@out);
 -- and RESET CONNECTION before the connection goes back to the pool.
 --
@@ -260,8 +261,13 @@ BEGIN
     SIGNAL SQLSTATE '22023' SET MESSAGE_TEXT = 'Answer the questions first';
   END IF;
   -- "The decision, the version seen and the time are recorded" (#portal-approve).
-  IF p_response IN ('approved', 'changes_requested') AND COALESCE(p_version_seen, v_subject) IS NULL THEN
-    SIGNAL SQLSTATE '22023' SET MESSAGE_TEXT = 'The version you read is missing';
+  -- The portal must send the version the client actually had on screen: the
+  -- request's subject may have changed since the page was loaded.
+  IF p_response IN ('approved', 'changes_requested') AND p_version_seen IS NULL THEN
+    SIGNAL SQLSTATE '22023' SET MESSAGE_TEXT = 'The version you read is missing; reload the page';
+  END IF;
+  IF p_response IN ('approved', 'changes_requested') AND NOT (p_version_seen <=> v_subject) THEN
+    SIGNAL SQLSTATE '55000' SET MESSAGE_TEXT = 'The document changed since you opened it; read the new version first';
   END IF;
 
   SET o_response_id = sys_uuid_v7();
@@ -619,6 +625,7 @@ END$$
 -- ---------------------------------------------------------------------------
 
 -- Name and phone only; email changes go through the firm.
+-- NULL leaves a value as it is; an empty phone clears it.
 CREATE PROCEDURE ptl_update_profile(IN p_full_name VARCHAR(300), IN p_phone VARCHAR(40))
   SQL SECURITY DEFINER
 BEGIN
@@ -634,7 +641,7 @@ BEGIN
   END IF;
   UPDATE iam_user
      SET full_name   = COALESCE(TRIM(p_full_name), full_name),
-         phone       = NULLIF(TRIM(p_phone), ''),
+         phone       = IF(p_phone IS NULL, phone, NULLIF(TRIM(p_phone), '')),
          updated_by  = v_user,
          row_version = row_version + 1
    WHERE id = v_user;
@@ -788,14 +795,13 @@ BEGIN
      AND BIN_TO_UUID(a.matter_id) MEMBER OF (v_visible)
      AND NOT (BIN_TO_UUID(a.matter_id) MEMBER OF (v_ids));
 
+  -- A new grant period for each matter without a live one; old periods stay on record.
   INSERT INTO ptl_matter_access (membership_id, matter_id, granted_by)
   SELECT DISTINCT v_t_member, UUID_TO_BIN(j.mid), v_user
   FROM JSON_TABLE(v_ids, '$[*]' COLUMNS (mid VARCHAR(36) PATH '$')) AS j
-  ON DUPLICATE KEY UPDATE
-    granted_by = IF(ptl_matter_access.revoked_at IS NULL, ptl_matter_access.granted_by, v_user),
-    granted_at = IF(ptl_matter_access.revoked_at IS NULL, ptl_matter_access.granted_at, NOW(6)),
-    revoked_by = NULL,
-    revoked_at = NULL;
+  WHERE NOT EXISTS (SELECT 1 FROM ptl_matter_access a
+                    WHERE a.membership_id = v_t_member AND a.matter_id = UUID_TO_BIN(j.mid)
+                      AND a.revoked_at IS NULL);
 
   CALL ptl_i_log(v_member, v_user, v_client, v_name, 'portal.colleague_access_changed', 'portal_membership',
                  v_t_member, NULL, CONCAT(v_name, ' changed a colleague''s matter access'),

@@ -36,13 +36,13 @@ CREATE TABLE ai_job (
   started_at      DATETIME(6),
   finished_at     DATETIME(6),
   error_code      VARCHAR(64),
-  error_message   VARCHAR(255),                                   -- safe message only, no document text
+  error_message   TEXT,                                           -- safe message only, no document text
   clarification   JSON,                                  -- missing sources and questions (AI-005, ERR-006)
   created_at      DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
 );
 CREATE INDEX ix_ai_job_context ON ai_job (context_type, context_id, created_at DESC);
 CREATE INDEX ix_ai_job_user    ON ai_job (requested_by, created_at DESC);
-CREATE INDEX ix_ai_job_active  ON ai_job (queued_at);
+CREATE INDEX ix_ai_job_active  ON ai_job (status, queued_at);   -- worker queue
 
 -- Sources the job was allowed to read. Restricted items the user could not
 -- open are counted, not named (included = false, source_id null).
@@ -91,9 +91,9 @@ CREATE TABLE ai_assessment_version (
   reviewed_at      DATETIME(6),
   approved_by      BINARY(16),
   approved_at      DATETIME(6),
-  approval_comment VARCHAR(255),
+  approval_comment TEXT,
   rejected_reason  VARCHAR(1000),
-  feedback         VARCHAR(255),
+  feedback         TEXT,
   created_at       DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   created_by       BINARY(16),
   updated_at       DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
@@ -110,9 +110,33 @@ CREATE TABLE ai_assessment_version (
 );
 CREATE INDEX ix_ai_assessment_version ON ai_assessment_version (assessment_id, version_no DESC);
 CREATE TRIGGER ai_assessment_version_no_delete BEFORE DELETE ON ai_assessment_version FOR EACH ROW CALL sys_forbid_delete('ai_assessment_version');
+CREATE UNIQUE INDEX ux_ai_assessment_version_parent ON ai_assessment_version (assessment_id, id);
 
+-- FR-036 / AI-007: the AI text is written once and never edited (lawyer edits go
+-- to human_content). A decided version (approved / rejected / superseded) is
+-- frozen; the only later change allowed is approved / rejected → superseded.
+DELIMITER $$
+CREATE TRIGGER ai_assessment_version_guard BEFORE UPDATE ON ai_assessment_version FOR EACH ROW
+BEGIN
+  IF OLD.ai_content IS NOT NULL AND NOT (NEW.ai_content <=> OLD.ai_content) THEN
+    SIGNAL SQLSTATE '42501' SET MESSAGE_TEXT = 'AI output is kept as generated; put edits in human_content';
+  END IF;
+  IF OLD.status IN ('approved', 'rejected', 'superseded') THEN
+    IF NOT (OLD.status IN ('approved', 'rejected') AND NEW.status = 'superseded') THEN
+      SIGNAL SQLSTATE '42501' SET MESSAGE_TEXT = 'A decided assessment version cannot change; create a new version';
+    END IF;
+    IF NOT (NEW.human_content <=> OLD.human_content AND NEW.approved_by <=> OLD.approved_by
+            AND NEW.approved_at <=> OLD.approved_at AND NEW.sources <=> OLD.sources
+            AND NEW.instructions <=> OLD.instructions AND NEW.rejected_reason <=> OLD.rejected_reason) THEN
+      SIGNAL SQLSTATE '42501' SET MESSAGE_TEXT = 'A decided assessment version cannot change; create a new version';
+    END IF;
+  END IF;
+END$$
+DELIMITER ;
+
+-- The current version must belong to this assessment.
 ALTER TABLE ai_assessment
-  ADD CONSTRAINT fk_ai_assessment_current FOREIGN KEY (current_version_id) REFERENCES ai_assessment_version (id);
+  ADD CONSTRAINT fk_ai_assessment_current FOREIGN KEY (id, current_version_id) REFERENCES ai_assessment_version (assessment_id, id);
 
 -- AI-derived field values stay apart from canonical fields until accepted
 -- (DATA-008). Used by intake step 2 (suggested fields with confidence circle).

@@ -19,7 +19,8 @@ CREATE TABLE tsk_task (
   status           VARCHAR(64)   NOT NULL DEFAULT 'not_started'
                    CHECK (status IN ('not_started', 'in_progress', 'blocked', 'awaiting_client',
                                      'under_review', 'completed', 'cancelled')),
-  client_visible   BOOLEAN       NOT NULL DEFAULT false,     -- shown to the client only via an approved client action
+  visibility       VARCHAR(64)   NOT NULL DEFAULT 'internal'
+                   CHECK (visibility IN ('internal', 'client_visible', 'restricted')),   -- client sees it only via an approved client action
   client_action_id BINARY(16),                                   -- → ptl_client_action (soft)
   event_id         BINARY(16),                                   -- → cal_event when it is hearing preparation
   source           VARCHAR(64)   NOT NULL DEFAULT 'manual'
@@ -41,7 +42,7 @@ CREATE TABLE tsk_task (
 CREATE INDEX ix_tsk_owner_open  ON tsk_task (owner_id, due_at);
 CREATE INDEX ix_tsk_matter      ON tsk_task (matter_id, status, due_at);
 CREATE INDEX ix_tsk_context     ON tsk_task (context_type, context_id);
-CREATE INDEX ix_tsk_overdue     ON tsk_task (due_at);
+CREATE INDEX ix_tsk_overdue     ON tsk_task (status, due_at);   -- open / overdue work
 CREATE TRIGGER tsk_task_no_delete BEFORE DELETE ON tsk_task FOR EACH ROW CALL sys_forbid_delete('tsk_task');
 
 CREATE TABLE tsk_dependency (
@@ -56,6 +57,26 @@ CREATE TABLE tsk_dependency (
 );
 CREATE INDEX ix_tsk_dependency_rev ON tsk_dependency (depends_on_task_id);
 
+-- A task can never (indirectly) wait for itself.
+DELIMITER $$
+CREATE TRIGGER tsk_dependency_no_cycle BEFORE INSERT ON tsk_dependency FOR EACH ROW
+BEGIN
+  IF EXISTS (WITH RECURSIVE upstream (id) AS (
+               SELECT NEW.depends_on_task_id
+               UNION
+               SELECT d.depends_on_task_id FROM tsk_dependency d JOIN upstream u ON d.task_id = u.id)
+             SELECT 1 FROM upstream WHERE id = NEW.task_id) THEN
+    SIGNAL SQLSTATE '22023' SET MESSAGE_TEXT = 'This dependency would make the task wait for itself';
+  END IF;
+END$$
+CREATE TRIGGER tsk_dependency_no_rewire BEFORE UPDATE ON tsk_dependency FOR EACH ROW
+BEGIN
+  IF NOT (NEW.task_id <=> OLD.task_id AND NEW.depends_on_task_id <=> OLD.depends_on_task_id) THEN
+    SIGNAL SQLSTATE '42501' SET MESSAGE_TEXT = 'Remove the dependency and add a new one';
+  END IF;
+END$$
+DELIMITER ;
+
 -- Calendar events: hearings, deadlines, meetings, compliance dates, leave.
 -- Stored in UTC; displayed in Asia/Dhaka (NFR-009).
 CREATE TABLE cal_event (
@@ -65,12 +86,15 @@ CREATE TABLE cal_event (
   context_type     VARCHAR(64),                                   -- 'matter', 'client', 'obligation' or null (internal meeting)
   context_id       BINARY(16),
   matter_id        BINARY(16),                                   -- → mat_matter (soft), denormalised for ACL
-  starts_at        DATETIME(6)   NOT NULL,
+  starts_at        DATETIME(6)   NOT NULL,                   -- UTC; for all-day events the firm-local midnight, for ordering
   ends_at          DATETIME(6),
   all_day          BOOLEAN       NOT NULL DEFAULT false,
+  start_date       DATE,                                     -- all-day events: the calendar dates themselves, in the
+  end_date         DATE,                                     -- firm's time zone (a UTC time would shift the day)
   location         VARCHAR(255),
   court_info       JSON,                                  -- court, bench, item no., judge
-  client_visible   BOOLEAN       NOT NULL DEFAULT false,     -- portal shows date, time, place only
+  visibility       VARCHAR(64)   NOT NULL DEFAULT 'internal'
+                   CHECK (visibility IN ('internal', 'client_visible', 'restricted')),   -- portal shows type, date, time, place only
   status           VARCHAR(64)   NOT NULL DEFAULT 'scheduled'
                    CHECK (status IN ('scheduled', 'rescheduled', 'held', 'cancelled')),
   outcome          VARCHAR(64),                                   -- cfg_code 'hearing_outcome'
@@ -85,6 +109,8 @@ CREATE TABLE cal_event (
   updated_by       BINARY(16),
   row_version      INTEGER       NOT NULL DEFAULT 1,
   CHECK (ends_at IS NULL OR ends_at >= starts_at),
+  CHECK (all_day = (start_date IS NOT NULL)),
+  CHECK (end_date IS NULL OR (start_date IS NOT NULL AND end_date >= start_date)),
   CHECK (status <> 'cancelled' OR cancelled_reason IS NOT NULL),
   CHECK ((context_type IS NULL) = (context_id IS NULL)),
   FOREIGN KEY (next_event_id) REFERENCES cal_event (id)
@@ -95,12 +121,13 @@ CREATE INDEX ix_cal_event_ctx    ON cal_event (context_type, context_id);
 CREATE TRIGGER cal_event_no_delete BEFORE DELETE ON cal_event FOR EACH ROW CALL sys_forbid_delete('cal_event');
 
 CREATE TABLE cal_event_participant (
+  id               BINARY(16)   PRIMARY KEY DEFAULT (UUID_TO_BIN(UUID(), 1)),
   event_id         BINARY(16)   NOT NULL,
   participant_type VARCHAR(64)  NOT NULL CHECK (participant_type IN ('user', 'contact', 'external')),
   participant_id   BINARY(16),
   display_name     VARCHAR(300) NOT NULL,
   response         VARCHAR(64)  CHECK (response IN ('pending', 'accepted', 'declined')),
-  PRIMARY KEY (event_id, participant_type, display_name),
+  UNIQUE (event_id, participant_type, participant_id),   -- known people once; externals (no id) may share a name
   FOREIGN KEY (event_id) REFERENCES cal_event (id)
 );
 CREATE INDEX ix_cal_participant_user ON cal_event_participant (participant_id);

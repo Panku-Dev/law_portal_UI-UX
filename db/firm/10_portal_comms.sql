@@ -2,7 +2,7 @@
 -- FIRM DATABASE · 10 · Client portal, client actions, client updates, messages (M6)
 -- The portal is a restricted view/action layer over the same records, not a
 -- separate database (FAQ Q91). Portal reads go through the ptl_v_* views in
--- 15_access.sql. Channels are portal and email only (no WhatsApp sending).
+-- 13_access.sql. Channels are portal and email only (no WhatsApp sending).
 -- Requirements: FR-020, FR-034, FR-038, FR-061..072, SEC-AUTH-004, SRS §6.2.
 -- =============================================================================
 
@@ -34,17 +34,21 @@ CREATE UNIQUE INDEX ux_ptl_membership ON ptl_membership (user_id, client_id, liv
 CREATE INDEX ix_ptl_membership_client ON ptl_membership (client_id);
 CREATE TRIGGER ptl_membership_no_delete BEFORE DELETE ON ptl_membership FOR EACH ROW CALL sys_forbid_delete('ptl_membership');
 
+-- One row per grant period: re-granting adds a row, so earlier periods stay on record.
 CREATE TABLE ptl_matter_access (
+  id            BINARY(16)  PRIMARY KEY DEFAULT (UUID_TO_BIN(UUID(), 1)),
   membership_id BINARY(16)  NOT NULL,
   matter_id     BINARY(16)  NOT NULL,                      -- → mat_matter (soft)
   granted_by    BINARY(16)  NOT NULL,
   granted_at    DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   revoked_at    DATETIME(6),
   revoked_by    BINARY(16),
-  PRIMARY KEY (membership_id, matter_id),
+  live_key      TINYINT     AS (IF(revoked_at IS NULL, 1, NULL)) VIRTUAL,
   FOREIGN KEY (membership_id) REFERENCES ptl_membership (id)
 );
+CREATE UNIQUE INDEX ux_ptl_matter_access_live ON ptl_matter_access (membership_id, matter_id, live_key);   -- one live grant
 CREATE INDEX ix_ptl_matter_access_matter ON ptl_matter_access (matter_id);
+CREATE TRIGGER ptl_matter_access_no_delete BEFORE DELETE ON ptl_matter_access FOR EACH ROW CALL sys_forbid_delete('ptl_matter_access');
 
 -- Client actions (SRS "Client Action", §6.2): upload, acknowledge, approve,
 -- answer. "Overdue" is derived from due_at (rpt_v_client_action_state).
@@ -81,7 +85,7 @@ CREATE TABLE ptl_client_action (
 );
 CREATE INDEX ix_ptl_action_client ON ptl_client_action (client_id, status, due_at);
 CREATE INDEX ix_ptl_action_matter ON ptl_client_action (matter_id, status);
-CREATE INDEX ix_ptl_action_open   ON ptl_client_action (due_at);
+CREATE INDEX ix_ptl_action_open   ON ptl_client_action (status, due_at);   -- open / overdue requests
 CREATE TRIGGER ptl_client_action_no_delete BEFORE DELETE ON ptl_client_action FOR EACH ROW CALL sys_forbid_delete('ptl_client_action');
 
 CREATE TABLE ptl_action_recipient (
@@ -116,7 +120,7 @@ CREATE TABLE ptl_client_update (
   matter_id     BINARY(16)   NOT NULL,
   client_id     BINARY(16)   NOT NULL,
   subject       VARCHAR(300) NOT NULL,
-  ai_draft      VARCHAR(255),                                    -- as generated; kept separately (FR-036)
+  ai_draft      MEDIUMTEXT,                                      -- as generated; written once, kept separately (FR-036)
   ai_source_ref JSON,                                   -- assessment version / ai_job
   body          TEXT         NOT NULL,                    -- lawyer-edited text
   approved_body TEXT,                                    -- frozen text the client sees
@@ -137,8 +141,28 @@ CREATE TABLE ptl_client_update (
   CHECK (status <> 'changes_requested' OR change_note IS NOT NULL)
 );
 CREATE INDEX ix_ptl_update_matter ON ptl_client_update (matter_id, created_at DESC);
-CREATE INDEX ix_ptl_update_pending ON ptl_client_update (created_at);
+CREATE INDEX ix_ptl_update_pending ON ptl_client_update (status, created_at);   -- approval queue
 CREATE TRIGGER ptl_client_update_no_delete BEFORE DELETE ON ptl_client_update FOR EACH ROW CALL sys_forbid_delete('ptl_client_update');
+
+-- FR-036 / FR-038: the AI draft is written once; what the client was sent never
+-- changes. After approved_sent the only change is withdrawing it.
+DELIMITER $$
+CREATE TRIGGER ptl_client_update_guard BEFORE UPDATE ON ptl_client_update FOR EACH ROW
+BEGIN
+  IF OLD.ai_draft IS NOT NULL AND NOT (NEW.ai_draft <=> OLD.ai_draft) THEN
+    SIGNAL SQLSTATE '42501' SET MESSAGE_TEXT = 'The AI draft is kept as generated; edit the body instead';
+  END IF;
+  IF OLD.status IN ('approved_sent', 'withdrawn') THEN
+    IF NOT (NEW.status IN (OLD.status, 'withdrawn')
+            AND NEW.subject <=> OLD.subject AND NEW.body <=> OLD.body AND NEW.approved_body <=> OLD.approved_body
+            AND NEW.matter_id <=> OLD.matter_id AND NEW.client_id <=> OLD.client_id
+            AND NEW.channels <=> OLD.channels AND NEW.approved_by <=> OLD.approved_by
+            AND NEW.approved_at <=> OLD.approved_at AND NEW.sent_at <=> OLD.sent_at) THEN
+      SIGNAL SQLSTATE '42501' SET MESSAGE_TEXT = 'A sent client update cannot change; withdraw it and send a new one';
+    END IF;
+  END IF;
+END$$
+DELIMITER ;
 
 CREATE TABLE ptl_update_delivery (
   update_id    BINARY(16)  NOT NULL,
@@ -164,6 +188,7 @@ CREATE TABLE msg_thread (
   created_by      BINARY(16)
 );
 CREATE INDEX ix_msg_thread_client ON msg_thread (client_id, last_message_at DESC);
+CREATE TRIGGER msg_thread_no_delete BEFORE DELETE ON msg_thread FOR EACH ROW CALL sys_forbid_delete('msg_thread');
 CREATE INDEX ix_msg_thread_matter ON msg_thread (matter_id);
 
 CREATE TABLE msg_participant (
@@ -176,7 +201,7 @@ CREATE TABLE msg_participant (
   FOREIGN KEY (thread_id) REFERENCES msg_thread (id)
 );
 
--- Candidate for monthly partitioning when volume grows (see design §6.4).
+-- Candidate for monthly partitioning when volume grows (design §4.4).
 CREATE TABLE msg_message (
   id           BINARY(16)   PRIMARY KEY DEFAULT (UUID_TO_BIN(UUID(), 1)),
   thread_id    BINARY(16)   NOT NULL,
@@ -190,6 +215,34 @@ CREATE TABLE msg_message (
   FOREIGN KEY (thread_id) REFERENCES msg_thread (id)
 );
 CREATE INDEX ix_msg_message_thread ON msg_message (thread_id, sent_at);
+CREATE TRIGGER msg_message_no_delete BEFORE DELETE ON msg_message FOR EACH ROW CALL sys_forbid_delete('msg_message');
+
+-- Earlier text of an edited message (FR-020: the communication record is not rewritten).
+CREATE TABLE msg_message_revision (
+  id         BINARY(16)  PRIMARY KEY DEFAULT (UUID_TO_BIN(UUID(), 1)),
+  message_id BINARY(16)  NOT NULL,
+  body       TEXT        NOT NULL,                        -- text before the edit
+  replaced_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  replaced_by BINARY(16),
+  FOREIGN KEY (message_id) REFERENCES msg_message (id)
+);
+CREATE INDEX ix_msg_message_revision ON msg_message_revision (message_id, replaced_at);
+CREATE TRIGGER msg_message_revision_no_update BEFORE UPDATE ON msg_message_revision FOR EACH ROW CALL sys_append_only('msg_message_revision');
+CREATE TRIGGER msg_message_revision_no_delete BEFORE DELETE ON msg_message_revision FOR EACH ROW CALL sys_append_only('msg_message_revision');
+
+DELIMITER $$
+CREATE TRIGGER msg_message_keep_history BEFORE UPDATE ON msg_message FOR EACH ROW
+BEGIN
+  IF NOT (NEW.thread_id <=> OLD.thread_id AND NEW.sender_id <=> OLD.sender_id
+          AND NEW.sender_side <=> OLD.sender_side AND NEW.sent_at <=> OLD.sent_at) THEN
+    SIGNAL SQLSTATE '42501' SET MESSAGE_TEXT = 'Who sent a message, where and when never changes';
+  END IF;
+  IF NOT (NEW.body <=> OLD.body) THEN
+    INSERT INTO msg_message_revision (message_id, body, replaced_by) VALUES (OLD.id, OLD.body, @app_user_id);
+    SET NEW.edited_at = NOW(6);
+  END IF;
+END$$
+DELIMITER ;
 
 CREATE TABLE msg_receipt (
   message_id BINARY(16)  NOT NULL,

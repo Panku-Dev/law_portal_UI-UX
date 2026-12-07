@@ -1,5 +1,5 @@
 -- =============================================================================
--- FIRM DATABASE · 90 · OPTIONAL cross-module foreign keys
+-- FIRM DATABASE · optional/90 · OPTIONAL cross-module foreign keys (not applied by default)
 -- While every module lives in the same firm database (MVP), the team MAY switch
 -- on these guards for extra integrity. Drop them before moving a module to its
 -- own database / service. foreign_key_checks = 0 adds them without scanning

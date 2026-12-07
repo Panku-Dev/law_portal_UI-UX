@@ -25,7 +25,7 @@ db/
 │   ├── 15_portal_api.sql          client portal: session checks, read views, write procedures
 │   ├── 16_maintenance.sql         guarded drop of expired monthly partitions (retention role only)
 │   ├── 20_seed_starter_pack.sql   sample configuration for a new firm (never data); safe to re-run
-│   └── 90_optional_cross_module_fks.sql   optional guards while modules share one database
+│   └── optional/90_optional_cross_module_fks.sql   optional guards (not in the default apply loop)
 ├── roles/
 │   ├── apply.sh                   bootstrap | grants | unlock-owner | lock-owner  (run as a MySQL admin)
 │   ├── firm_bootstrap.sql         prints: CREATE DATABASE, locked owner account, its grant
@@ -58,8 +58,14 @@ done
 mysql -u firm_sna_owner -p firm_sna -e "CALL sys_ensure_month_partitions('aud_event', CURRENT_DATE, 3)"  # and the other logs
 db/roles/apply.sh lock-owner sna
 
-db/roles/apply.sh grants sna "app=legalops_api,portal=legalops_portal_api,report=legalops_report,retention=legalops_retention,auth=legalops_auth"
+db/roles/apply.sh grants sna "app=sna_api,portal=sna_portal_api,report=sna_report,retention=sna_retention,auth=sna_auth"
 ```
+
+Each login holds exactly one role of one firm; `apply.sh` refuses a login that already holds another,
+because `SET ROLE ALL` would otherwise reach the other firm.
+
+The server needs its time zone tables (`mysql_tzinfo_to_sql /usr/share/zoneinfo | mysql -u root mysql`):
+`sys_firm_today()` works out "today" in the firm's time zone for due dates and ages, and fails loudly without them.
 
 The owner account is the DEFINER of every view, routine and trigger, and stays locked between migrations.
 DDL in MySQL is not transactional. Write migrations as expand → backfill → contract, so each step can be
@@ -72,7 +78,8 @@ database and records progress in `miaki_control.tenant_migration`.
 SET ROLE 'firm_sna_app';                  -- or _portal, _report, _retention, _auth
 USE firm_sna;
 SET @app_user_id = UUID_TO_BIN(?), @app_request_id = ?;
--- portal: also @app_client_id and @app_session_id
+-- portal: also @app_client_id, @app_session_id and @app_session_token_hash (SHA-256 hex of the cookie)
+-- matter status change: also @app_change_reason (written to mat_status_history)
 ```
 
 The connection pool must run `RESET CONNECTION` before reusing a connection, so roles and `@app_*` variables

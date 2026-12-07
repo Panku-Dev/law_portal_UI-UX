@@ -136,6 +136,7 @@ FROM (VALUES
   ROW('hearing_scheduled', 'active',            NULL),
   ROW('hearing_scheduled', 'awaiting_client',   NULL),
   ROW('hearing_scheduled', 'completed',         'matter.close'),
+  ROW('on_hold',           'assessment',        NULL),
   ROW('on_hold',           'preparation',       NULL),
   ROW('on_hold',           'active',            NULL),
   ROW('on_hold',           'completed',         'matter.close'),

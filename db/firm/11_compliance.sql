@@ -23,7 +23,8 @@ CREATE TABLE cmp_obligation (
   risk                  VARCHAR(255)  NOT NULL DEFAULT 'medium' CHECK (risk IN ('low', 'medium', 'high')),
   status                VARCHAR(64)   NOT NULL DEFAULT 'open'
                         CHECK (status IN ('open', 'awaiting_client', 'in_progress', 'completed', 'cancelled')),
-  client_visible        BOOLEAN       NOT NULL DEFAULT false,
+  visibility            VARCHAR(64)   NOT NULL DEFAULT 'internal'
+                        CHECK (visibility IN ('internal', 'client_visible', 'restricted')),
   checklist_template_id BINARY(16),                              -- → tpl_template_version (soft)
   completed_at          DATETIME(6),
   completed_by          BINARY(16),
@@ -47,7 +48,7 @@ CREATE TABLE cmp_obligation (
   CHECK (status <> 'cancelled' OR cancelled_reason IS NOT NULL),
   FOREIGN KEY (previous_id) REFERENCES cmp_obligation (id)
 );
-CREATE INDEX ix_cmp_open_due   ON cmp_obligation (due_date);
+CREATE INDEX ix_cmp_open_due   ON cmp_obligation (status, due_date);   -- due soon / overdue
 CREATE INDEX ix_cmp_client     ON cmp_obligation (client_id, due_date);
 CREATE INDEX ix_cmp_owner      ON cmp_obligation (owner_id, status);
 CREATE INDEX ix_cmp_type_risk  ON cmp_obligation (obligation_type, risk);

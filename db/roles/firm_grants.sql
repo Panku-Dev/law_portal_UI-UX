@@ -20,6 +20,7 @@
 --   firm_<code>_report     read replica: reporting / exports. No secrets.
 --   firm_<code>_retention  approved retention runs: anonymise / delete, and
 --                          drop expired partitions via sys_drop_expired_partition.
+--                          Read-only on holds, approvals, policies and configuration.
 --   firm_<code>_auth       sign-in service: credentials, MFA, sessions.
 --
 -- Why DELETE is withheld at grant level: sys_forbid_delete trusts the session
@@ -27,6 +28,8 @@
 -- role holds DELETE on business tables, so for every other role the trigger is
 -- a second wall, not the only one.
 --
+-- Each service login holds exactly ONE of these roles (apply.sh refuses a
+-- second one), so SET ROLE ALL cannot reach another firm or another role.
 -- Service logins get these roles with NO default role (apply.sh does
 -- SET DEFAULT ROLE NONE; the server runs activate_all_roles_on_login = OFF):
 -- a connection that forgets SET ROLE has no privileges at all. Each request:
@@ -70,6 +73,16 @@ WITH
     UNION ALL SELECT 'ntf_preference'          UNION ALL SELECT 'kn_item_document'
     UNION ALL SELECT 'cap_profile_practice_area' UNION ALL SELECT 'sys_idempotency'
     UNION ALL SELECT 'saved_view'
+  ),
+  -- Governance: who may see / keep / delete what. The retention role reads these
+  -- but never changes them, so it cannot release a hold, approve its own run or
+  -- shorten a policy (retention_run alone: it records progress; its trigger
+  -- refuses approval without a second person).
+  governed AS (
+    SELECT name FROM obj
+    WHERE name IN ('legal_hold', 'wf_approval_request', 'cfg_retention_policy', 'firm_profile',
+                   'iam_role', 'iam_role_permission', 'iam_user_role', 'acl_grant', 'sys_integration', 'kpi_definition')
+       OR name LIKE 'cfg\_%' OR name LIKE 'tpl\_%'
   ),
   auth_tbl AS (
     SELECT 'iam_user' AS name, 'SELECT, UPDATE' AS privs                 -- status, last_login_at, lockout
@@ -147,8 +160,8 @@ WITH
     -- 5. Retention (only inside an approved retention_run; sets @app_retention_run)
     UNION ALL
     SELECT 50, o.name, CONCAT('GRANT ',
-             CASE WHEN o.is_view OR o.append_only THEN 'SELECT'
-                  WHEN o.name IN ('aud_partition_seal') THEN 'SELECT, INSERT, UPDATE'
+             CASE WHEN o.is_view OR o.append_only OR o.name IN (SELECT name FROM governed) THEN 'SELECT'
+                  WHEN o.name IN ('aud_partition_seal', 'retention_run') THEN 'SELECT, INSERT, UPDATE'
                   ELSE 'SELECT, UPDATE, DELETE' END,
              ' ON `', @firm, '`.`', o.name, '` TO ''', r.retention, ''';')
     FROM obj o, r
