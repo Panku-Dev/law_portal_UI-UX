@@ -21,7 +21,7 @@ Legal_Ops_UI/
 ├── src/input.css                 ← CSS variables (colours, dark/light), base styles
 ├── generator/                    ← Python source that writes all HTML (edit this, then rebuild)
 │   ├── kit.py                    ← shared components: icons, Button, Badge, Card, KPI, Table, Field, AppShell
-│   ├── screens_a.py              ← dashboard, matters, matter workspace, AI assessment, intake
+│   ├── screens_a.py              ← dashboard, matters, matter workspace, Assessment (case brief), intake
 │   ├── screens_b.py              ← compliance, client 360°, team & capacity, branding, users & roles
 │   ├── screens_c.py              ← platform console, prototype bar
 │   ├── screens_d.py              ← calendar, documents, knowledge, reports
@@ -223,7 +223,7 @@ Use these consistently everywhere (they follow BRD §10 and SRS §6):
 |---|---|---|
 | Matter | Intake, Assessment, On hold, Closed/Archived, Cancelled | neutral |
 | Matter | Preparation | info |
-| Matter | Active / Execution | ok |
+| Matter | Active / Execution, Completed | ok |
 | Matter | Awaiting client / Client review | warn |
 | Matter | Hearing scheduled | accent |
 | Matter | Unassigned (exception) | bad |
@@ -234,7 +234,7 @@ Use these consistently everywhere (they follow BRD §10 and SRS §6):
 | Document visibility | Internal | neutral · Client visible = info · Restricted = bad |
 | Task | Not started, Cancelled | neutral · In progress = info · Blocked/Overdue = bad · Awaiting client = warn · Under review = ai · Completed = ok |
 | Client action | Sent/Open, Viewed | info · Responded = ai · Overdue = bad · Completed = ok |
-| AI assessment | Draft, Needs clarification | warn · Approved = ok · Rejected = bad · Superseded = neutral |
+| Assessment (case brief) versions; section labels: AI draft = ai · Edited = info · Approved = ok | Draft, Needs clarification | warn · Approved = ok · Rejected = bad · Superseded = neutral |
 | Compliance | Due in > 30 days | neutral · ≤ 30 days = warn · Overdue = bad · Completed = ok |
 | Priority | High = bad · Medium = warn · Low = neutral |
 | Capacity | > 100% = bad · 80–100% = warn · < 80% = info |
@@ -244,7 +244,22 @@ Use these consistently everywhere (they follow BRD §10 and SRS §6):
 Internal). Changing it later always goes through the **Change visibility** dialog (`dlg-visibility`): reason required, a suitability
 check for Client visible, an access list for Restricted, and an audit entry. Never change visibility with a plain dropdown.
 
-### 5.2 States every new screen needs
+### 5.2 Matter lifecycle (Dec 2026)
+
+Stages (the stepper on every matter screen, `MATTER_STAGES` in `screens_a.py`):
+**Intake → Assessment → Preparation → Active → Completed → Closed.**
+
+| Stage | Reached when | How |
+|---|---|---|
+| Active | Filed or work under way (filing, hearings, negotiation, drafting) | Change status → Active, reason required |
+| Completed | Legal work done (judgment/order received, settlement signed, deliverable accepted, withdrawn) but admin still open | `#matter-close` step 1 · Mark completed; only from Active |
+| Closed | Closing checklist done: final order uploaded, closing update approved, final bill, originals returned, tasks finished | `#matter-close` step 2 · Close matter; only from Completed. Archived and read-only; reopen needs a reason |
+
+Awaiting client, Hearing scheduled and On hold are temporary statuses inside Active. They are shown as a badge on the
+current step (`stepper` 5th tuple item), never as extra steps. Done steps link back: Intake → `#intake`, Assessment → `#ai`.
+Proposed in the UI pending confirmation against SRS §6.
+
+### 5.3 States every new screen needs
 
 Design these when you add or convert a screen (the prototype mostly shows the filled state):
 - **Loading:** skeleton rows/cards in `bg-raised`, no spinners for whole pages.
@@ -262,17 +277,17 @@ Open the round button in the prototype for the grouped list. Every link, button 
 |---|---|---|
 | Sign in | `#signin` → `#mfa` → `#dashboard`; `#forgot` | SEC-AUTH-001/002 |
 | 01 Dashboard | `#dashboard` (role view select), `#notifications`, `#search`, `#tasks` | FR-085, FR-093, FR-103, FR-112–115 |
-| 02 New matter intake | `#intake-queue` → `#intake-start` (1 source & documents) → `#intake` (2 AI extraction, WhatsApp screenshot) or `#intake-email` (2 AI extraction, pasted email) → `#intake-team` (3 assign team) → `#intake-verify` (4 details & verify, **Create matter**) → `#intake-created` | FR-004–012, FR-116 |
+| 02 New matter intake | `#intake-queue` → `#intake-start` (1 source & documents) → `#intake` (2 automation suggestion, WhatsApp screenshot) or `#intake-email` (2 automation suggestion, pasted email) → `#intake-team` (3 assign team) → `#intake-verify` (4 details & verify, **Create matter**) → back to `#intake-queue` with a success message | FR-004–012, FR-116 |
 | 03 All matters | `#matters` ↔ `#matters-board` | FR-025, FR-086 |
 | 04 Matter workspace | `#matter`, `#matter-tasks`, `#matter-docs`, `#matter-hearings`, `#ai`, `#matter-team`, `#matter-notes`, `#matter-updates`, `#matter-activity`, `#matter-close` | FR-013–024, FR-031 |
-| 05 AI legal assessment | `#ai-start` → `#ai` (approve / reject / regenerate) | FR-026–038, AI-001–012 |
+| 05 Assessment (case brief) | `#ai-start` → `#ai` (formats, generate, edit, approve / reject, export PDF) | FR-026–038, AI-001–012 |
 | 06 Team allocation | `#team` → `#team-assign` (3 steps) / `#team-member` / `#team-calendar`; rebalance dialog | FR-050–060 |
 | 07 Compliance | `#compliance` (+ add obligation, request documents, evidence & complete dialogs), `#settings-alerts` | FR-073–084 |
 | 08 Client 360° | `#clients` → `#client` (tabs: overview, matters, documents, interactions, obligations, notes) | FR-001–003, FR-097–099 |
 | 09/10 Client mobile | `#portal` (journey index) → `#portal-signin`, `-home`, `-matters`, `-matter`, `-action`, `-upload`, `-sent`, `-docs`, `-messages`, `-updates`, `-profile`, `-users`, `-help`, `-forgot` | FR-061–072 |
 | Also | `#calendar`, `#documents`, `#knowledge` → `#knowledge-record`, `#reports`, `#help` | FR-017, FR-039–049, FR-086–096 |
 | Settings | `#branding`, `#users`, `#settings-matters`, `#settings-templates`, `#settings-alerts`, `#settings-audit` | FR-100–102, FR-117–122 |
-| States | `#states`, `#denied` | §5.2, SEC-AUTH-010, ERR-004/005 |
+| States | `#states`, `#denied` | §5.3, SEC-AUTH-010, ERR-004/005 |
 | Miaki console (vendor) | `#vendor-signin`, `#platform` (overview), `#vendor-firms` → `#vendor-firm`, `#vendor-onboard`, `#vendor-plans`, `#vendor-billing`, `#vendor-support`, `#vendor-chat`, `#vendor-status`, `#vendor-team`, `#vendor-audit`; firm side `#support`, `#settings-subscription` | FAQ Q9, Q170; §6.3 |
 
 Every screen and dialog is described in **`docs/SCREENS.md`** (users, purpose, sections, rules, requirements,
@@ -285,31 +300,34 @@ The platform does not connect to WhatsApp or to any mailbox. Intake step 1 (`#in
 | Field | Control | Rule |
 |---|---|---|
 | Client name * | Text box with suggestions of existing clients (`datalist`) | New names allowed; the client record is confirmed in step 3 |
-| Source type * | Dropdown: WhatsApp, Email, Phone call, Meeting, Letter or courier, Walk-in, Other | Records where the request came from |
-| Matter type * | Dropdown from the firm's list (Settings → Matter setup) | Chosen by staff, not suggested by AI |
+| Matter type | Dropdown from the firm's list (Settings → Matter setup), starts as *Not set* | Optional at step 1; suggested in step 2 if empty; required at step 4 |
+| Source type * | Multi-select toggle chips (`kit.chip_checks`): WhatsApp, Email, Phone call, Meeting, Letter or courier, Walk-in, Other | At least one; a request can arrive through several channels |
 | Request * | Rich text (`kit.richtext`): bold, italic, underline, bulleted/numbered list, clear formatting | Type it, or paste the WhatsApp chat or email text |
 | Attachments | Multiple files (`kit.dropzone`) | WhatsApp screenshots, email attachments, letters, voice notes; originals kept unchanged |
 
 Client portal requests arrive in the queue by themselves.
 
-**Step 2 · Review AI extraction** (`#intake`, `#intake-email`), Dec 2026 layout:
-1. **AI suggestion** – summary, then *Issues* and *Laws that may apply* as checklists, all ticked by default. Only ticked
-   items go into the matter draft; staff can add items. Labelled “AI suggested · lawyer to confirm” (rule 5).
-   Below it, **Similar past matters** – closed matters of the same matter type, matched by AI (outcome badge + “% similar”).
-   Each row opens a detail dialog (`dlg-pc-<matter id>`): why AI matched it, outcome, issues, laws applied, approved
-   documents; actions “Use as reference” and “Open full record” (`#knowledge-record`). Only matters the user may see;
-   other clients' names are hidden; all Internal.
-2. **AI-extracted fields** – client match, title, matter type (from step 1, editable), practice area, urgency, forum,
-   opposing party, key date, each with a confidence level.
-3. **Required documents** – the firm's checklist for the selected matter type (Settings → Matter setup). AI matches the
-   uploaded files: received vs missing counts, progress bar, Upload per missing item. Missing items carry over to the
+**Step 2 · Automation suggestion** (no “AI” wording on this step) (`#intake`, `#intake-email`), Dec 2026 layout:
+1. **Suggested summary** – summary, then *Issues* and *Laws that may apply* as checklists, all ticked by default. Only ticked
+   items go into the matter draft; staff can add items. Labelled “Draft · lawyer to confirm” (rule 5 without the word AI).
+   Below it, **Similar past matters** – same matter type, from the **firm archive** and **published judgments** in third-party
+   databases (Manupatra, BD Law Services, Digital BLD, BD LPR, AIN BD). Each card shows the source name on the right
+   (`src_tag`: firm archive in accent, third party neutral with a globe), outcome badge and “% similar”.
+   Each row opens a detail dialog (`dlg-pc-<id>`): source, why it matched, outcome/holding, issues, laws, documents;
+   actions “Use as reference” and “Open full record” (`#knowledge-record`) or “Open in <source>”. Firm archive items are
+   access-checked, other clients' names hidden, Internal.
+2. **Suggested fields** – client match, title, matter type (optional, *Not set* allowed), practice area, urgency, forum,
+   opposing party, key date, each tagged “Suggested” with a confidence circle (`conf()`: full / half / quarter filled = high / medium / low, green/amber/red, tooltip + aria-label; `conf_legend()` explains it).
+3. **Required documents** – the firm's checklist for the selected matter type (Settings → Matter setup), matched to the
+   uploaded files automatically: received vs missing counts, progress bar, Upload per missing item. Missing items carry over to the
    matter as a request list and never block continuing.
 The original source (screenshots, pasted text) is no longer shown on this step.
-Layout: left column = AI suggestion + Similar past matters, right column = AI-extracted fields + Required documents.
+Layout: left column = Suggested summary + Similar past matters, right column = Suggested fields + Required documents.
 From 1280 px the two columns are the same height (the last card of each column stretches, its footnote sits at the bottom).
 The main button is **Assign team**.
 
 **Step 3 · Assign team** (`#intake-team`), Dec 2026:
+- Top: an **expandable matter summary** (`kit.expand_card`, native `<details>`): title, client, type, urgency; expands to summary, issues, laws, key facts and documents status.
 - Two matter roles: **Lead** (the accountable owner, exactly one) and **Support** (optional, any number).
 - *Suggested people* (AI suggested): ranked by expertise, similar past matters, client familiarity, urgency and workload;
   each row shows why, capacity, and a segmented control *Not on team / Lead / Support* (`role_pick` in `screens_e.py`).
@@ -323,10 +341,10 @@ The main button is **Assign team**.
 - AI never assigns on its own; capacity is operational, not a performance rating (rule 9).
 Step 4 shows the team read-only (“Change team” returns to step 3); the owner is no longer chosen in step 4.
 
-**Step 4 · Complete details and verify** is the final step (Dec 2026): its primary button is **Create matter** → `#intake-created`; **Reject intake** is also available.
+**Step 4 · Complete details and verify** is the final step (Dec 2026): its primary button is **Create matter** → `#intake-queue` with a success message (the Matter created page was removed, Dec 2026); **Reject intake** is also available.
 The source snapshot card was removed from this step.
 The separate “Readiness review and create” step was removed. The intake has four steps:
-Source and documents → Review AI extraction → Assign team → Complete details and verify.
+Source and documents → Automation suggestion → Assign team → Complete details and verify.
 
 **Bottom action bar** (`intake_foot` in `screens_e.py`), identical on every step: a bordered surface bar; left = Back
 (Cancel on step 1); right = Save draft, any step-specific action (Reject intake on steps 2 and 4), then the primary button
@@ -498,7 +516,7 @@ export function applyBranding(b: { accent: string; name: string; tagline?: strin
 
 ### 8.4 Conversion order
 1. Tokens + global CSS → 2. ui components → 3. AppShell → 4. Dashboard → 5. Matters + Matter workspace
-→ 6. Intake → 7. Documents → 8. Calendar → 9. AI assessment → 10. Compliance → 11. Client 360° → 12. Team
+→ 6. Intake → 7. Documents → 8. Calendar → 9. Assessment (case brief) → 10. Compliance → 11. Client 360° → 12. Team
 → 13. Knowledge → 14. Reports → 15. Settings → 16. Client portal → 17. Platform console (Phase 3).
 
 ## 9. Accessibility and quality checklist (before any screen is “done”)

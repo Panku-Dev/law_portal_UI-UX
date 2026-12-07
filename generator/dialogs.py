@@ -33,9 +33,11 @@ def all_dialogs():
     add('dlg-saveview', 'Save view', field('View name','High priority · awaiting client',id_='sv-n') + field('Share with','',kind='select',opts=['Only me','My team','Everyone allowed to see these records'],id_='sv-s'), ok('Save view','View saved to your quick views'))
     # ---- matter
     add('dlg-status', 'Change matter status', field('Current status','Preparation',id_='cs-cur') +
-        field('Move to','',kind='select',opts=['Active','Awaiting client','Hearing scheduled','On hold'],id_='cs-to',hint='Only the next steps the firm allows are listed.') +
+        field('Move to','',kind='select',opts=['Active','On hold'],id_='cs-to',hint='Only the next steps the firm allows are listed. Completed is offered once the matter is Active.') +
         field('Reason *','',ph='Why is the status changing?',kind='textarea',id_='cs-r') +
-        f'<p class="text-sm text-muted">Finishing the matter? <a href="#matter-close" data-close class="font-bold text-accent-text hover:underline">Close or archive it</a> to record the outcome.</p>',
+        '<p class="text-xs text-muted">Stages: Intake → Assessment → Preparation → Active → Completed → Closed. While Active, a matter can also be '
+        'Awaiting client, Hearing scheduled or On hold; these show as a badge on the Active step.</p>'
+        f'<p class="text-sm text-muted">Legal work done? <a href="#matter-close" data-close class="font-bold text-accent-text hover:underline">Complete and close the matter</a> to record the result and finish the admin.</p>',
         ok('Change status','Status changed · reason recorded in Activity'))
     MATTERS = ['Choose a matter','MTR-2026-0142 · Shareholder dispute · Meghna Agro','MTR-2026-0118 · Loan recovery suit · Padma Textiles',
                'MTR-2026-0097 · Land title rectification · Jamuna Holdings','MTR-2026-0131 · Employment claim · Rupsha Foods','MTR-2026-0125 · JV agreement review · Karnaphuli Shipping']
@@ -156,10 +158,14 @@ def all_dialogs():
     add('dlg-sync', 'Calendar sync', '<p class="text-sm text-muted">Connect your Outlook or Google calendar. Hearings and deadlines appear there; private legal details stay in the platform.</p>' +
         '<div class="grid gap-2">' + btn('Connect Microsoft Outlook','secondary','md','link',toast='Outlook connection requested · your administrator approves integrations',close=True) + btn('Connect Google Calendar','secondary','md','link',toast='Google connection requested · your administrator approves integrations',close=True) + '</div>')
     # ---- AI
-    add('dlg-ai-approve', 'Approve AI assessment', '<ul class="flex flex-col gap-2">' + ''.join(checkrow(t, None, False) for t in ['I have checked the sources S1–S4','Legal references are marked for verification','The summary reflects the documents']) + '</ul>' +
-        field('Comment (optional)','',kind='textarea',id_='aa-c') + '<p class="text-xs text-muted">The approved version is stored separately from the AI draft. Approval does not send anything to the client.</p>',
-        ok('Approve','Assessment v3 approved · recorded with model version','#matter'))
-    add('dlg-ai-reject', 'Reject AI assessment', field('Reason *','',kind='select',opts=['Wrong facts','Missing sources','Wrong legal area','Other'],id_='ar-r') + field('Feedback','',kind='textarea',id_='ar-f',hint='Helps the firm evaluate AI quality.'),
+    add('dlg-ai-approve', 'Approve this version', '<ul class="flex flex-col gap-2">' + ''.join(checkrow(t, None, False) for t in ['I have checked the sources S1–S4','Statute sections marked “to verify” have been checked','Each section reflects the documents and my edits']) + '</ul>' +
+        field('Comment (optional)','',kind='textarea',id_='aa-c') + '<p class="text-xs text-muted">The approved version is stored separately from the AI draft. Approval does not send anything to the client or the court: a client summary still goes through Client updates.</p>',
+        ok('Approve','Version approved · recorded with your name, the model version and your instructions'))
+    add('dlg-brief-export', 'Export as PDF', field('Format','',kind='select',opts=['Internal brief · v3','Court draft · v1','Client summary · v1'],id_='bx-f') +
+        checks('Include', ['Source list (S1–S4)','Version and approval stamp'], ['Source list (S1–S4)','Version and approval stamp'], 'bx-i', cols=1) +
+        '<p class="text-xs text-muted">Versions that are not approved carry an “AI-assisted draft · privileged” watermark. A client summary can be exported only after approval. Every export is recorded in the audit log.</p>',
+        btn('Save to Documents','secondary','md','file',toast='PDF saved to Documents & evidence · visibility Internal',close=True) + btn('Download PDF','primary','md','download',toast='PDF downloaded · export recorded in the audit log',close=True))
+    add('dlg-ai-reject', 'Reject this version', field('Reason *','',kind='select',opts=['Wrong facts','Missing sources','Wrong legal area','Other'],id_='ar-r') + field('Feedback','',kind='textarea',id_='ar-f',hint='Helps the firm evaluate AI quality.'),
         ok('Reject','Assessment rejected · feedback recorded',v='danger',icon='x'))
     add('dlg-ai-clarify', 'AI needs more information', note('No assessment was written: the sources are too thin or contradict each other. AI does not fill gaps with guesses.', 'warn', 'alert') +
         '<div><p class="mb-2 text-xs font-bold uppercase tracking-wider text-muted">What is missing or unclear</p><ul class="flex flex-col gap-2">' + ''.join(
@@ -191,7 +197,7 @@ def all_dialogs():
         g2(field('Role *','',kind='select',opts=['Support','Lead'],id_='am-r'), field('Capacity','Labiba Sultana · 35%',id_='am-c')) +
         '<p class="text-xs text-muted">Choosing Lead replaces the current Lead, who moves to Support.</p>', ok('Add to team','Labiba Sultana added as Support'))
     add('dlg-ai-item', 'Add issue or law', field('Add to','',kind='select',opts=['Issues','Laws that may apply'],id_='ai-it') + field('Text *','',ph='e.g. Companies Act 1994, section 38',id_='ai-tx') +
-        '<p class="text-xs text-muted">Items you add are marked as added by you, not by AI.</p>', ok('Add','Added to the list'))
+        '<p class="text-xs text-muted">Items you add are marked as added by you.</p>', ok('Add','Added to the list'))
     add('dlg-tag', 'Add issue tag', field('Tag','',kind='select',opts=['Minority shareholder','Limitation','Interim relief','Director duties'],id_='tg'), ok('Add tag','Tag added'))
     # ---- compliance
     add('dlg-obligation', 'Add obligation', g2(field('Obligation type *','',kind='select',opts=['Trade licence renewal','RJSC annual return','Factory licence','Agreement expiry'],id_='ob-t'), field('Client *','',kind='select',opts=['Meghna Agro Industries','Padma Textiles Ltd.'],id_='ob-c'),

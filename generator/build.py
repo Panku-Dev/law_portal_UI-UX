@@ -7,7 +7,7 @@ from kit import *
 from screens_a import dashboard, matters, matter, ai
 from screens_b import compliance, client, team, branding, users
 from screens_d import report_capacity, report_crm, report_compliance, report_risk, report_knowledge, report_portal, report_sla, calendar, documents, knowledge, reports
-from screens_e import (intake, intake_email, intake_queue, intake_start, intake_team, intake_verify, intake_created, matters_board, matter_tasks, matter_docs,
+from screens_e import (intake, intake_email, intake_queue, intake_start, intake_team, intake_verify, matters_board, matter_tasks, matter_docs,
                        matter_hearings, matter_team, matter_notes, matter_updates, matter_activity, matter_close, ai_start, tasks, knowledge_record)
 from screens_f import (portal_invite, portal_mfa, portal_actions, portal_ack, portal_approve, portal_answer, portal, portal_signin, portal_forgot, portal_home, portal_matters, portal_matter, portal_action, portal_upload, portal_sent,
                        portal_docs, portal_messages, portal_updates, portal_profile, portal_users, portal_help)
@@ -30,23 +30,22 @@ SCREENS = [  # id, title, group, description, builder
  ('support','Miaki support','Firm workspace','Tickets, live chat and phone with the platform vendor',support),
  ('intake-queue','Intake queue','Intake journey','All incoming requests by channel',intake_queue),
  ('intake-start','1 · Source and documents','Intake journey','Channel, client, files',intake_start),
- ('intake','2 · Review AI extraction (WhatsApp screenshot)','Intake journey','Screenshots, AI-read text, fields with confidence, duplicate warning',intake),
- ('intake-email','2 · Review AI extraction (pasted email)','Intake journey','Pasted email kept as-is, AI-read headers and fields',intake_email),
+ ('intake','2 · Automation suggestion (WhatsApp screenshot)','Intake journey','Suggested summary and fields with confidence, similar matters by source, duplicate warning',intake),
+ ('intake-email','2 · Automation suggestion (pasted email)','Intake journey','Pasted email kept as-is, suggested fields',intake_email),
  ('intake-team','3 · Assign team','Intake journey','AI-suggested people, Lead and Support roles',intake_team),
  ('intake-verify','4 · Complete, verify and create','Intake journey','Mandatory fields, team, checklist, Create matter',intake_verify),
- ('intake-created','Matter created','Intake journey','Next actions for the new matter',intake_created),
  ('matters','Matters portfolio','Matters','Search, filters, saved views, readiness',matters),
  ('matters-board','Matters board','Matters','Board by stage',matters_board),
  ('matter','Matter · Overview','Matter workspace','Stage, readiness, tasks, documents, hearing, team, activity',matter),
  ('matter-tasks','Matter · Tasks','Matter workspace','Tasks, dependencies, hearing prep',matter_tasks),
  ('matter-docs','Matter · Documents','Matter workspace','Versions, visibility, requests, missing',matter_docs),
  ('matter-hearings','Matter · Hearings','Matter workspace','Upcoming, past, reschedule, outcome',matter_hearings),
- ('ai','Matter · AI assessment','Matter workspace','Grounded summary, references, approval gate',ai),
+ ('ai','Matter · Assessment','Matter workspace','Case brief in internal, court and client formats: AI drafts, lawyer edits, approves and exports',ai),
  ('matter-team','Matter · Team','Matter workspace','Roles, history, access list',matter_team),
  ('matter-notes','Matter · Internal notes','Matter workspace','Scoped notes, never client-visible',matter_notes),
  ('matter-updates','Matter · Client updates','Matter workspace','Approval before sending',matter_updates),
  ('matter-activity','Matter · Activity','Matter workspace','Append-only audit trail',matter_activity),
- ('matter-close','Close or archive matter','Matter workspace','Outcome, final documents, knowledge',matter_close),
+ ('matter-close','Complete and close matter','Matter workspace','Mark completed, outcome, closing checklist, knowledge',matter_close),
  ('ai-start','AI assistant','Intelligence','Choose matter, sources, generate',ai_start),
  ('knowledge','Knowledge','Intelligence','Permission-aware search of past work',knowledge),
  ('knowledge-record','Knowledge record','Intelligence','Archived matter, approved documents',knowledge_record),
@@ -237,7 +236,7 @@ document.addEventListener('click', e => {
     if (el.dataset.go) location.hash = el.dataset.go;
     if (el.hasAttribute('data-close') && !el.dataset.dialog && opener && !el.dataset.go && !el.getAttribute('href')) { opener.focus(); opener = null; }
   }
-  const rt = e.target.closest('[data-rt]'); if (rt) { document.execCommand(rt.dataset.rt); return; }
+  const rt = e.target.closest('[data-rt]'); if (rt) { document.execCommand(rt.dataset.rt, false, rt.dataset.rtArg || null); return; }
   const sw = e.target.closest('[data-accent]'); if (sw) { brand.accent = sw.dataset.accent; apply(); }
   if (e.target.closest('#b-reset')) { brand = { ...DEF }; apply(); }
   const sw2 = e.target.closest('[role=switch]'); if (sw2) { const on = sw2.getAttribute('aria-checked') !== 'true'; sw2.setAttribute('aria-checked', String(on)); const tr = sw2.querySelector('[data-track]') || sw2; tr.classList.toggle('bg-accent', on); tr.classList.toggle('bg-line-strong', !on); tr.firstElementChild.classList.toggle('translate-x-5', on); }

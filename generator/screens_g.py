@@ -73,7 +73,7 @@ def notifications():
                          ('upload','Client uploaded board resolution','Meghna Agro · shareholder dispute · 1 h ago','Verify','info',False,'#documents'),
                          ('user','You were assigned as lead','Rupsha Foods · employment claim · 2 h ago','Assignment','accent',False,'#matter-team')]),
               ('Earlier', [('shield','Trade licence renewal overdue','Meghna Agro · escalated to management · yesterday','Needs acknowledgement','bad',True,'#compliance'),
-                           ('sparkles','AI assessment ready for review','Shareholder dispute · v3 · yesterday','Review','ai',False,'#ai'),
+                           ('sparkles','Assessment ready for review','Shareholder dispute · internal brief v3 · yesterday','Review','ai',False,'#ai'),
                            ('message','Client replied to a request','Padma Textiles · 2 days ago','Client action','info',False,'#matter-updates')])]
     html = ''.join(card(g, '<ul class="flex flex-col gap-2.5">' + ''.join(
         f'<li class="flex flex-wrap items-center gap-3 p-3 rounded-md bg-raised"><span class="text-accent">{ic(i)}</span><a href="{h}" class="flex-1 min-w-[200px] hover:underline"><span class="block text-sm font-bold text-ink">{t}</span><span class="block text-xs text-muted">{w}</span></a>{badge(s, tn)}'
@@ -269,7 +269,7 @@ def settings_capacity():
 
 def settings_audit():
     rows = [[f'<span class="whitespace-nowrap tnum">{w}</span>', person(a, n), E(ac), E(en), badge(r, tn, False)] for w, a, n, ac, en, r, tn in [
-        ('Today 09:40','NJ','Nusrat Jahan','Approved AI assessment v3','MTR-2026-0142','AI','ai'),('Today 09:02','RK','Rahman Kabir','Changed role: Mehnaz Karim → Associate','User','Access','bad'),
+        ('Today 09:40','NJ','Nusrat Jahan','Approved assessment (internal brief v3)','MTR-2026-0142','AI','ai'),('Today 09:02','RK','Rahman Kabir','Changed role: Mehnaz Karim → Associate','User','Access','bad'),
         ('Yesterday 18:12','MK','Mahbub Kabir (client)','Downloaded Hearing notice.pdf','MTR-2026-0142','Sharing','info'),('24 Nov 11:16','FA','Farhana Akter','Visibility → Client visible: Memorandum & Articles.pdf','MTR-2026-0142','Sharing','info'),
         ('24 Nov 08:30','IT','IT Administrator','Updated alert rule: Trade licence renewal','Configuration','Config','neutral'),('23 Nov 21:04','—','Unknown','Failed sign-in (3 attempts)','rahman@yourfirm.example','Security','bad')]]
     content = (f'<div class="flex flex-wrap gap-2">{filt("Actor",["Any actor","Nusrat Jahan","Rahman Kabir","Clients"],"au-a")}{filt("Entity",["Any entity","Matters","Users","Documents","Configuration"],"au-e")}{filt("Action",["Any action","Access","AI","Sharing","Security","Config"],"au-c")}{filt("Date",["Last 7 days","Last 30 days","Custom range"],"au-d")}</div>' +

@@ -42,6 +42,7 @@ IC = {
  'external':'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6 M15 3h6v6 M10 14L21 3',
  'arrow-up':'M12 19V5 M5 12l7-7 7 7','arrow-down':'M12 5v14 M19 12l-7 7-7-7',
  'pin':'M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+ 'heading':'M6 4v16 M18 4v16 M6 12h12','pilcrow':'M13 4v16 M17 4v16 M19 4H9.5a4.5 4.5 0 0 0 0 9H13',
  'trash':'M3 6h18 M8 6V4h8v2 M19 6l-1 14H6L5 6 M10 11v6 M14 11v6',
  'grid':'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z','key':'M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4',
 }
@@ -289,6 +290,27 @@ def checks(legend, opts, checked=(), name=None, locked=(), hint=None, cols=2):
     return (f'<fieldset class="flex flex-col gap-1.5 min-w-0"><legend class="text-xs font-bold text-muted mb-1.5">{E(legend)}</legend>'
             f'<div class="grid gap-x-4 {"sm:grid-cols-2" if cols == 2 else "sm:grid-cols-3"}">' + ''.join(box(o) for o in opts) + f'</div>{h}</fieldset>')
 
+def chip_checks(legend, opts, checked=(), name=None, hint=None):
+    """Multi-select toggle chips (fieldset of checkboxes). Wraps on small screens; 44 px targets on touch, 36 px from md."""
+    nm = name or 'cc-' + ''.join(ch for ch in legend.lower() if ch.isalnum())
+    h = f'<p class="text-xs text-muted">{E(hint)}</p>' if hint else ''
+    chip = lambda o: (f'<label class="inline-flex items-center gap-1.5 min-h-[44px] md:min-h-[36px] px-3.5 rounded-full border border-line bg-raised text-sm font-medium text-ink cursor-pointer select-none transition-colors '
+                      f'hover:bg-hover has-[:checked]:bg-accent-subtle has-[:checked]:border-accent has-[:checked]:text-accent-text has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">'
+                      f'<input type="checkbox" name="{nm}" value="{E(o)}" class="peer sr-only" {"checked" if o in checked else ""}>'
+                      f'<span class="hidden peer-checked:inline-flex" aria-hidden="true">{ic("check","w-3.5 h-3.5")}</span>{E(o)}</label>')
+    return (f'<fieldset class="flex flex-col gap-1.5 min-w-0"><legend class="text-xs font-bold text-muted mb-1.5">{E(legend)}</legend>'
+            f'<div class="flex flex-wrap gap-2">' + ''.join(chip(o) for o in opts) + f'</div>{h}</fieldset>')
+
+def expand_card(head, body, open_=False, label='Show matter summary'):
+    """Card that expands in place (<details>). head: always-visible row; body: revealed content. Keyboard and screen-reader native."""
+    return (f'<details class="group bg-surface border border-line rounded-lg"{" open" if open_ else ""}>'
+            f'<summary class="list-none [&::-webkit-details-marker]:hidden cursor-pointer rounded-lg p-5 {FOCUS}">'
+            f'<div class="flex flex-wrap items-center gap-4">{head}'
+            f'<span class="inline-flex items-center gap-1 min-h-[44px] md:min-h-[32px] text-xs font-bold text-accent-text whitespace-nowrap">'
+            f'<span class="group-open:hidden">{E(label)}</span><span class="hidden group-open:inline">Hide summary</span>'
+            f'<span class="transition-transform group-open:rotate-180">{ic("chev-d","w-4 h-4")}</span></span></div></summary>'
+            f'<div class="px-5 pb-5 pt-4 border-t border-line">{body}</div></details>')
+
 # Matter setup master data (sample). Shared by Settings → Matter setup and its practice-area dialogs.
 MATTER_TYPE_LIB = ['Litigation', 'Advisory', 'Transaction', 'Recovery suit', 'Compliance', 'Licensing']
 MANDATORY_FIELDS = ['Owner', 'Forum / court', 'Confidentiality', 'Claim amount', 'Authority', 'Due date', 'Jurisdiction', 'Opposing party']
@@ -380,17 +402,21 @@ def shell(sid, active, crumb, content, user=None):
 
 # ---------- Added: flow-completion helpers ----------
 def stepper(steps):
-    """steps: list of (label, state, note, href). state: done | now | ''. Done steps link back."""
+    """steps: list of (label, state, note, href, sub). state: done | now | ''. Done steps with an href link back.
+    note: accent text on the current step, a muted description on the others.
+    sub: optional badge html shown on the current step (a temporary status such as On hold inside Active)."""
     out = []
     for i, st in enumerate(steps):
-        label, state, note = st[:3]; href = st[3] if len(st) > 3 else None
+        label, state, note = st[:3]; href = st[3] if len(st) > 3 else None; sub = st[4] if len(st) > 4 else ''
         if state == 'done':
             dot = f'<span class="w-7 h-7 rounded-full bg-accent text-accent-on inline-flex items-center justify-center shrink-0">{ic("check","w-4 h-4")}</span>'
         elif state == 'now':
             dot = f'<span class="w-7 h-7 rounded-full bg-accent-subtle border border-accent text-accent-text text-xs font-bold inline-flex items-center justify-center shrink-0">{i+1}</span>'
         else:
             dot = f'<span class="w-7 h-7 rounded-full bg-raised border border-line-strong text-muted text-xs font-bold inline-flex items-center justify-center shrink-0">{i+1}</span>'
-        n = f'<span class="block text-xs text-accent-text">{note}</span>' if note else ''
+        n = f'<span class="block text-xs {"text-accent-text" if state == "now" else "text-muted"}">{note}</span>' if note else ''
+        if sub and state == 'now':
+            n += f'<span class="mt-1 block">{sub}</span>'
         lab = f'<span class="block text-sm {"font-bold text-ink" if state else "text-muted"}">{label}</span>'
         if href and state == 'done':
             lab = f'<a href="{href}" class="flex items-center min-h-[24px] text-sm font-bold text-ink hover:underline">{label}<span class="sr-only"> (completed, go back)</span></a>'
@@ -446,20 +472,20 @@ def dropzone(label='Choose files or drag them here', hint='PDF, DOCX, XLSX, JPG,
             f'<span class="text-accent">{ic("upload","w-7 h-7")}</span><span class="text-sm font-bold text-ink">{E(label)}</span><span class="text-xs text-muted">{E(hint)}</span>'
             f'<input type="file" multiple class="sr-only" id="{id_}"></label>')
 
-def richtext(label, id_, html='', hint=None, ph=''):
+def richtext(label, id_, html='', hint=None, ph='', minh='min-h-[240px]', show_label=True):
     """Rich-text box: toolbar (bold, italic, underline, lists, clear formatting) + contenteditable area. React: a Tiptap/Lexical editor."""
-    tools = [('bold','Bold','bold'),('italic','Italic','italic'),('underline','Underline','underline'),None,
+    tools = [('formatBlock','Heading','heading','h3'),('formatBlock','Normal text','pilcrow','p'),None,('bold','Bold','bold'),('italic','Italic','italic'),('underline','Underline','underline'),None,
              ('insertUnorderedList','Bulleted list','list'),('insertOrderedList','Numbered list','list-ol'),None,('removeFormat','Clear formatting','unformat')]
     tb = ''.join('<span class="hidden sm:block w-px h-6 bg-line mx-1" aria-hidden="true"></span>' if t is None else
-                 f'<button type="button" data-rt="{t[0]}" aria-label="{t[1]}" title="{t[1]}" class="w-11 h-11 md:w-9 md:h-9 inline-flex items-center justify-center rounded-md text-muted hover:bg-hover hover:text-ink">{ic(t[2],"w-4 h-4")}</button>'
+                 f'<button type="button" data-rt="{t[0]}"{f' data-rt-arg="{t[3]}"' if len(t) > 3 else ''} aria-label="{t[1]}" title="{t[1]}" class="w-11 h-11 md:w-9 md:h-9 inline-flex items-center justify-center rounded-md text-muted hover:bg-hover hover:text-ink">{ic(t[2],"w-4 h-4")}</button>'
                  for t in tools)
     h = f'<span id="{id_}-hint" class="text-xs text-muted">{E(hint)}</span>' if hint else ''
-    return (f'<div class="flex flex-col gap-1.5"><span id="{id_}-label" class="text-xs font-bold text-muted">{E(label)}</span>'
+    return (f'<div class="flex flex-col gap-1.5"><span id="{id_}-label" class="{"text-xs font-bold text-muted" if show_label else "sr-only"}">{E(label)}</span>'
             f'<div class="rounded-md bg-raised border border-line focus-within:border-accent">'
             f'<div role="toolbar" aria-label="{E(label)} formatting" aria-controls="{id_}" class="flex flex-wrap items-center sm:gap-0.5 p-1 border-b border-line">{tb}</div>'
             f'<div id="{id_}" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="{id_}-label"{f" aria-describedby={chr(34)}{id_}-hint{chr(34)}" if hint else ""} data-placeholder="{E(ph)}" '
-            f'class="min-h-[240px] max-h-[440px] overflow-y-auto px-3 py-2 text-sm leading-6 text-ink focus:outline-none empty:before:content-[attr(data-placeholder)] empty:before:text-muted '
-            f'[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p+p]:mt-2">{html}</div></div>{h}</div>')
+            f'class="{minh} {"max-h-[440px]" if minh == "min-h-[240px]" else "max-h-[75vh]"} overflow-y-auto px-3 py-2 text-sm leading-6 text-ink focus:outline-none empty:before:content-[attr(data-placeholder)] empty:before:text-muted '
+            f'[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p+p]:mt-2 [&_h3]:mt-5 [&_h3]:mb-1.5 [&_h3:first-child]:mt-0 [&_h3]:text-[15px] [&_h3]:font-bold [&_h3]:text-ink [&_ul+h3]:mt-5">{html}</div></div>{h}</div>')
 
 # ---- Screen states (DESIGN_GUIDE 5.2) ----
 def state_empty(title, text, action=''):

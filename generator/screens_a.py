@@ -161,8 +161,13 @@ def matters():
             f'<div class="flex gap-2 sm:ml-auto sm:mt-5">{btn("Save view","ghost","sm","plus",dialog="dlg-saveview")}</div></div>' + tbl)
     return shell('matters', 'Matters', 'Matters', body)
 
-MATTER_TABS = [('Overview','#matter'),('Tasks · 12','#matter-tasks'),('Documents & evidence · 18','#matter-docs'),('Hearings · 3','#matter-hearings'),('AI assessment','#ai'),
+MATTER_TABS = [('Overview','#matter'),('Tasks · 12','#matter-tasks'),('Documents & evidence · 18','#matter-docs'),('Hearings · 3','#matter-hearings'),('Assessment','#ai'),
                ('Team','#matter-team'),('Internal notes','#matter-notes'),('Client updates','#matter-updates'),('Activity','#matter-activity')]
+
+# Matter lifecycle (DESIGN_GUIDE §5.2). Awaiting client, Hearing scheduled and On hold are temporary statuses inside
+# Active, shown as a badge on the current step (5th tuple item), never as extra steps.
+MATTER_STAGES = [('Intake','done','','#intake'),('Assessment','done','','#ai'),('Preparation','now','Since 26 Nov'),
+                 ('Active','','Work under way'),('Completed','','Legal work done'),('Closed','','Archived')]
 
 def matter_head(active):
     """Shared matter header + stage + linked tabs for every matter workspace screen."""
@@ -170,8 +175,8 @@ def matter_head(active):
             '<h1 class="font-display text-[32px] leading-10 font-semibold text-ink">Shareholder dispute — share transfer validity</h1><div class="flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-muted">'
             f'<a href="#client" class="inline-flex items-center gap-1.5 min-h-[24px] hover:text-ink hover:underline">{ic("building","w-4 h-4")}Meghna Agro Industries Ltd.</a>' +
             ''.join(f'<span class="inline-flex items-center gap-1.5">{ic(i,"w-4 h-4")}{t}</span>' for i, t in [('scale','High Court Division, Company Bench'),('user','Lead: Nusrat Jahan'),('clock','Opened 12 Oct 2026')]) +
-            f'</div></div><div class="flex flex-wrap gap-2">{btn("AI assessment","secondary","md","sparkles","#ai")}{btn("Change status","secondary","md","refresh",dialog="dlg-status")}{btn("Send client update","primary","md","message","#matter-updates")}</div></div>')
-    st = stepper([('Intake','done',''),('Assessment','done',''),('Preparation','now','Current · since 26 Nov'),('Active','',''),('Completed','',''),('Closed','','')])
+            f'</div></div><div class="flex flex-wrap gap-2">{btn("Assessment","secondary","md","sparkles","#ai")}{btn("Change status","secondary","md","refresh",dialog="dlg-status")}{btn("Send client update","primary","md","message","#matter-updates")}</div></div>')
+    st = stepper(MATTER_STAGES)
     return head + st + tabs(MATTER_TABS, active)
 
 def matter_shell(sid, active, crumb, content):
@@ -213,51 +218,177 @@ def matter():
             ('Opinion: transfers to non-members without board consent','Legal opinion · 2025','Board consent point for the written statement.','Added by Farid Hossain at intake · 12 Oct')]) +
         '</ul><p class="mt-3 text-xs text-muted">Past work used as reference. Internal only: the client never sees linked knowledge. Links count towards knowledge reuse reports.</p>',
         'Search knowledge', '#knowledge')
-    feed = card('Recent activity', timeline([('AI assessment approved by Nusrat Jahan','Today, 09:40','bg-accent'),('Client viewed request: board resolution','Yesterday, 18:12','bg-accent'),('Status changed Assessment → Preparation','26 Nov · reason: assessment complete','bg-accent'),('Hearing added: 08 Dec, Company Bench','25 Nov · Farid Hossain','bg-accent')]), 'Audit trail', '#matter-activity')
+    feed = card('Recent activity', timeline([('Assessment (internal brief v3) approved by Nusrat Jahan','Today, 09:40','bg-accent'),('Client viewed request: board resolution','Yesterday, 18:12','bg-accent'),('Status changed Assessment → Preparation','26 Nov · reason: assessment complete','bg-accent'),('Hearing added: 08 Dec, Company Bench','25 Nov · Farid Hossain','bg-accent')]), 'Audit trail', '#matter-activity')
     body = f'<div class="grid gap-6 xl:grid-cols-3 items-start"><div class="xl:col-span-2 flex flex-col gap-6">{ready}{tasks}{docs}</div><div class="flex flex-col gap-6">{nxt}{act_}{team}{kn}{feed}</div></div>'
     return matter_shell('matter', 0, '', body)
 
+# ---------------- Assessment (case brief) ----------------
+# One master Internal brief; Court draft and Client summary are generated from it. Each format has its own versions.
+# AI drafts every section from the selected sources and the lawyer's instructions; lawyers edit, then approve.
+SRC_DOCS = [('S1','WhatsApp screenshots, 12 Oct (text read by AI, checked)'),('S2','Share transfer deed.pdf, v2'),('S3','Memorandum & Articles.pdf'),('S4','Voice note transcript, 12 Oct')]
+BRIEF = {
+ 'internal': dict(label='Internal brief', ver='v3', vis='Internal', status=('Draft · needs lawyer review','warn'),
+   intro='The full case brief for the matter team. Other formats are generated from it.',
+   sections=[
+    ('facts','Facts and background','edited',['S1','S2','S4'],'<p>The client, Meghna Agro Industries Ltd., challenges the transfer of 12,000 shares recorded after the March 2026 board meeting. The client says the transfer was approved without a valid board resolution (S1).</p><p>The transfer deed is signed by the transferor, but the execution date is unclear (S2). The voice note gives a different date from the deed (S4).</p>'),
+    ('parties','Parties','ai',['S1','S3'],'<ul><li><b>Client / petitioner:</b> Meghna Agro Industries Ltd., represented by Mahbub Kabir (Managing Director)</li><li><b>Respondent 1:</b> Transferee shareholder (name to confirm)</li><li><b>Respondent 2:</b> The company, through its board</li></ul>'),
+    ('issues','Issues','ok',['S1','S2','S3'],'<ol><li>Was the share transfer validly approved by the board?</li><li>Does the transfer breach the restriction in the Articles?</li><li>Should the register of members be rectified?</li></ol>'),
+    ('law','Applicable law and grounds','ai',['S3'],'<ul><li>Companies Act, 1994: provisions on transfer of shares <i>(section to verify)</i></li><li>Companies Act, 1994: rectification of the register of members <i>(section to verify)</i></li><li>Articles of Association: transfer restriction clause, board consent needed for a non-member (S3)</li></ul>'),
+    ('evidence','Evidence','ai',['S2','S3'],'<ul><li>Share transfer deed, v2 (S2): received, execution date unclear</li><li>Memorandum and Articles (S3): verified</li><li>Board meeting minutes, March 2026: <b>missing</b>, requested from the client</li><li>Register of members extract: <b>missing</b></li></ul>'),
+    ('strategy','Strategy and arguments','edited',['S1','S3'],'<p>Lead with the lack of a valid board approval: it is our strongest point. Support it with the Articles restriction. Keep settlement open, but do not signal it before the hearing.</p>'),
+    ('relief','Relief sought','ai',[],'<ul><li>Declaration that the transfer is invalid</li><li>Rectification of the register of members</li><li>Interim order restraining further dealings in the shares</li></ul>'),
+    ('risks','Risks and weaknesses','ai',['S2','S4'],'<ul><li>Two different transfer dates (S2, S4): explain before the hearing</li><li>Board minutes not yet received: the main point depends on them</li></ul>'),
+    ('next','Next steps','ai',[],'<ol><li>Collect the signed board resolution and minutes (due 03 Dec)</li><li>Obtain a certified register of members extract</li><li>Prepare the hearing note for 08 Dec</li></ol>')],
+   versions=[('v3','Draft · needs review','warn','Today 09:12 · generated for Nusrat Jahan','Sources S1–S4 · instructions saved',True),
+             ('v2','Rejected','bad','25 Nov · rejected by Nusrat Jahan','Reason: wrong transfer date',False),
+             ('v1','Needs clarification','warn','22 Nov · not enough sources','Asked for the deed and board minutes',False)]),
+ 'court': dict(label='Court draft', ver='v1', vis='Internal', status=('AI draft · not filed','warn'),
+   intro='A court-ready draft (written arguments) generated from the internal brief v3. It never includes internal strategy, risks or other matters.',
+   sections=[
+    ('cause','Cause title and parties','ai',['S1'],'<p><b>In the Supreme Court of Bangladesh, High Court Division (Company Bench)</b></p><p>Meghna Agro Industries Ltd. … Petitioner<br>versus<br>[Transferee shareholder] and another … Respondents</p>'),
+    ('facts','Statement of facts','ai',['S1','S2'],'<p>1. The petitioner is a company incorporated under the Companies Act, 1994.</p><p>2. On or about March 2026, 12,000 shares were recorded as transferred without a resolution of the board.</p>'),
+    ('grounds','Grounds','ai',['S3'],'<ol><li>The transfer was not approved by a valid board resolution.</li><li>The transfer breaches the restriction in the Articles of Association.</li></ol>'),
+    ('submissions','Legal submissions','ai',['S3'],'<p>The petitioner submits that the register of members should be rectified under the Companies Act, 1994 <i>(section to verify)</i>.</p>'),
+    ('docs','Documents relied on','ai',['S2','S3'],'<ul><li>Annexure A: Share transfer deed</li><li>Annexure B: Memorandum and Articles of Association</li></ul>'),
+    ('prayer','Prayer','ai',[],'<p>The petitioner prays for a declaration that the transfer is invalid, rectification of the register, and an interim order restraining further dealings in the shares.</p>')],
+   versions=[('v1','AI draft','ai','Today 09:30 · from internal brief v3','Instructions: formal, numbered paragraphs',True)]),
+ 'client': dict(label='Client summary', ver='v1', vis='Client visible', status=('Draft · needs lawyer approval','warn'),
+   intro='Plain-language summary for the client, generated from the internal brief v3. It is sent through Client updates after a lawyer approves it.',
+   sections=[
+    ('stands','Where your matter stands','ai',[],'<p>We are preparing for the hearing on 8 December at the High Court Division. Our main point is that the share transfer was not approved by the board as required.</p>'),
+    ('doing','What we are doing','ai',[],'<ul><li>Preparing the hearing documents</li><li>Checking the company records</li></ul>'),
+    ('need','What we need from you','ai',[],'<ol><li>The signed board resolution and minutes from March 2026 (by 3 December)</li><li>A certified copy of the register of members</li></ol>'),
+    ('dates','Key dates','ai',[],'<ul><li>3 December: documents due</li><li>8 December, 10:30: hearing</li></ul>')],
+   versions=[('v1','Draft · needs approval','warn','Today 09:34 · from internal brief v3','Instructions: plain language, short',True)]),
+}
+
+def src_chip(s):
+    return f'<a href="#matter-docs" class="inline-flex items-center justify-center min-w-[28px] min-h-[28px] px-1.5 rounded bg-info-bg text-info text-xs font-bold hover:underline {FOCUS}" aria-label="Source {s}, open document">{s}</a>'
+
+def brief_doc(fmt, b):
+    """The case brief: ONE rich-text document the lawyer writes in. AI pre-fills it with the ticked headings; every word stays editable."""
+    sid = f'cb-{fmt}-doc'
+    html = ''.join(f'<h3>{E(t)}</h3>{h}' for _, t, _, _, h in b['sections'])
+    srcs = sorted({x for *_, sr, _ in b['sections'] for x in sr})
+    chips = ''.join(src_chip(x) for x in srcs)
+    edited = 'Edited by Nusrat Jahan · today 10:05' if fmt == 'internal' else 'AI draft · not edited yet'
+    return (f'<section class="bg-surface border border-line rounded-xl p-4 sm:p-5 flex flex-col gap-3" aria-labelledby="{sid}-h">'
+            f'<div class="flex flex-wrap items-center gap-x-3 gap-y-2"><h3 id="{sid}-h" class="text-base font-bold text-ink">Case brief</h3>'
+            f'{badge("AI draft, edited" if fmt == "internal" else "AI draft", "info" if fmt == "internal" else "ai", False)}<span class="text-xs text-muted">{edited}</span>'
+            f'<span class="ml-auto">{btn("Save","secondary","sm","check",toast="Saved · your edits are kept separately from the AI text")}</span></div>'
+            + (f'<div class="flex flex-wrap items-center gap-1.5"><span class="text-xs text-muted mr-1">Sources in this brief</span>{chips}</div>' if chips else '') +
+            richtext('Case brief', sid, html, hint='Write the case story here. AI text is a starting point: change, add or delete anything. (S1)–(S4) refer to the sources.',
+                     minh='min-h-[520px]', show_label=False) + '</section>')
+
+def chip_check(name, label, on=True, disabled=False, title=None):
+    """Toggle chip = a real checkbox with a visible label; a check mark shows the selected state (not colour alone)."""
+    t = f' title="{E(title)}"' if title else ''
+    if disabled:
+        return (f'<span class="inline-flex items-center gap-1.5 min-h-[44px] md:min-h-[32px] px-3 rounded-full border border-dashed border-line text-xs text-muted opacity-70"{t}>'
+                f'{ic("lock","w-3.5 h-3.5")}{E(label)}<span class="sr-only"> (not used for this format)</span></span>')
+    return (f'<label class="group/chip inline-flex items-center gap-1.5 min-h-[44px] md:min-h-[32px] px-3 rounded-full border border-line bg-raised text-xs font-medium text-muted cursor-pointer select-none '
+            f'hover:border-line-strong has-[:checked]:border-accent has-[:checked]:bg-accent-subtle has-[:checked]:text-accent-text has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent"{t}>'
+            f'<input type="checkbox" name="{name}" class="sr-only" {"checked" if on else ""}>'
+            f'<span class="hidden group-has-[:checked]/chip:inline-flex">{ic("check","w-3.5 h-3.5")}</span>{E(label)}</label>')
+
+def mini_select(label, opts, id_):
+    return (f'<label for="{id_}" class="inline-flex items-center gap-2 text-xs font-bold text-muted">{E(label)}'
+            f'<span class="relative inline-flex items-center"><select id="{id_}" class="h-11 md:h-9 pl-3 pr-8 rounded-md bg-raised border border-line text-sm font-medium text-ink appearance-none cursor-pointer hover:border-line-strong">'
+            + ''.join(f'<option>{E(o)}</option>' for o in opts) + f'</select><span class="pointer-events-none absolute right-2 text-muted">{ic("chev-d","w-4 h-4")}</span></span></label>')
+
+def brief_generate(fmt, b):
+    """Compact, collapsible "Generate with AI" panel: instructions first, sources and headings as toggle chips, one action row."""
+    is_int = fmt == 'internal'
+    nxt = f'{b["ver"][0]}{int(b["ver"][1:]) + 1}'
+    srcs = ([('Internal brief v3', True, True, 'Always the base for court and client formats')] if not is_int else []) + [
+        ('Matter details', True, False, 'Client, parties, matter type, dates, intake answers'),
+        ('Documents · S1–S4', True, False, 'Only documents you are allowed to open'),
+        ('Hearings and orders', True, False, '3 hearings, 1 interim order'),
+        ('Internal notes', True, not is_int, 'Matter team notes'),
+        ('Similar matters · 2', True, not is_int, 'MTR-2024-0087, opinion on board consent')]
+    src_chips = ''.join(
+        (f'<span class="inline-flex items-center gap-1.5 min-h-[44px] md:min-h-[32px] px-3 rounded-full border border-accent bg-accent-subtle text-xs font-medium text-accent-text" title="{E(d)}">{ic("lock","w-3.5 h-3.5")}{E(n)}<span class="sr-only"> (always used)</span></span>'
+         if (dis and on and n.startswith('Internal brief')) else chip_check(f'cb-{fmt}-src', n, on, dis, d)) for n, on, dis, d in srcs)
+    heads = [t for _, t, *_ in b['sections']]
+    head_chips = ''.join(chip_check(f'cb-{fmt}-heads', t) for t in heads)
+    default_prompt = {'internal': 'Focus on the board-approval point. Formal tone. Mark every statute section “to verify”. Keep risks honest.',
+                      'court': 'Formal court language, numbered paragraphs, no internal strategy or risks. Bangladesh High Court style.',
+                      'client': 'Plain language for a non-lawyer, short sentences, no legal citations, no internal strategy.'}[fmt]
+    group = lambda title, chips, note='': (f'<fieldset class="min-w-0"><legend class="mb-2 text-xs font-bold text-muted">{title}</legend>'
+                                          f'<div class="flex flex-wrap gap-2">{chips}</div>{note}</fieldset>')
+    note = '' if is_int else '<p class="mt-2 text-xs text-muted">Internal notes and similar matters are used for the internal brief only.</p>'
+    summary = f'{len([1 for s in srcs if s[1] and not (s[2] and not s[0].startswith("Internal brief"))])} sources · {len(heads)} headings · Detailed · English'
+    return (f'<details open class="group bg-surface border border-line rounded-xl">'
+            f'<summary class="flex items-center gap-3 px-4 py-3 min-h-[56px] cursor-pointer list-none [&::-webkit-details-marker]:hidden rounded-xl {FOCUS}">'
+            f'<span class="tint-chip tint-ai inline-flex items-center justify-center w-9 h-9 rounded-lg shrink-0">{ic("sparkles","w-4 h-4")}</span>'
+            f'<span class="flex-1 min-w-0"><span class="block text-sm font-bold text-ink">Generate with AI</span><span class="block text-xs text-muted truncate">{summary}</span></span>'
+            f'<span class="text-muted transition-transform group-open:rotate-180">{ic("chev-d","w-5 h-5")}</span></summary>'
+            f'<div class="flex flex-col gap-4 px-4 pb-4 pt-4 border-t border-line">'
+            f'<div class="flex flex-col gap-1.5"><label for="cb-{fmt}-prompt" class="text-xs font-bold text-muted">Instructions for AI</label>'
+            f'<textarea id="cb-{fmt}-prompt" rows="3" aria-describedby="cb-{fmt}-prompt-h" class="w-full rounded-md bg-raised border border-line px-3 py-2 text-sm leading-6 text-ink focus:border-accent">{E(default_prompt)}</textarea>'
+            f'<span id="cb-{fmt}-prompt-h" class="text-xs text-muted">Saved with the version for audit.</span></div>'
+            + group('Sources', src_chips, note) + group('Headings AI writes', head_chips) +
+            f'<div class="flex flex-wrap items-center gap-x-4 gap-y-3 pt-3 border-t border-line">{mini_select("Detail", ["Detailed","Standard","Short"], f"cb-{fmt}-detail")}{mini_select("Language", ["English","Bangla"], f"cb-{fmt}-lang")}'
+            f'<label class="inline-flex items-center gap-2 min-h-[44px] md:min-h-[36px] text-xs text-muted cursor-pointer"><input type="checkbox" class="w-4 h-4 accent-[var(--accent)]">Save as my default</label>'
+            f'<span class="sm:ml-auto w-full sm:w-auto">' + btn('Generate brief', 'primary', 'md', 'sparkles', extra='w-full sm:w-auto',
+                toast=f'Generating {b["label"].lower()} {nxt} · your current text is kept in version history') + '</span></div></div></details>')
+
+def brief_versions(b):
+    return card('Version history', '<ol class="flex flex-col gap-3">' + ''.join(
+        f'<li class="p-3 rounded-md {"bg-accent-subtle border border-accent" if cur else "bg-raised"} flex flex-col gap-1.5"><div class="flex flex-wrap items-center gap-2"><span class="text-sm font-bold text-ink mr-auto">{v}{" · current" if cur else ""}</span>{badge(s, tn)}</div>'
+        f'<span class="text-xs text-muted">{w}</span><span class="text-xs text-muted">{why}</span>' + ('' if cur else f'<span>{btn(f"Compare with {b["ver"]}","ghost","sm","refresh",dialog="dlg-ai-compare")}</span>') + '</li>'
+        for v, s, tn, w, why, cur in b['versions']) + '</ol><p class="mt-3 text-xs text-muted">Every version keeps its sources, instructions, reviewer and status. Human edits are stored separately from the AI text.</p>')
+
 def ai():
-    src = lambda s: f'<a href="#matter-docs" class="inline-flex items-center justify-center min-w-[24px] min-h-[24px] px-1.5 rounded bg-info-bg text-info text-xs font-bold no-underline" aria-label="Source {s}, open document">{s}</a>'
-    head = page_head('AI legal assessment', 'Shareholder dispute — share transfer validity · MTR-2026-0142 · Version 3, generated today at 09:12',
-                     badge('Draft · needs lawyer review','warn') + btn('Regenerate','secondary','md','refresh','#ai-start') + btn('Reject','secondary','md','x',dialog='dlg-ai-reject') + btn('Approve assessment','primary','md','check',dialog='dlg-ai-approve'))
-    nt = note('AI-assisted draft, built only from documents you are allowed to open. It is not legal advice and the client cannot see it. Check every source before you rely on it.')
-    summary = card('Matter summary', f'<p class="text-[15px] leading-7 text-ink">The client challenges the transfer of 12,000 shares recorded after the March 2026 board meeting, stating it was approved without a valid board resolution {src("S1")}. The transfer deed is signed by the transferor but the execution date is unclear {src("S2")}. The Articles restrict transfers to non-members without board consent {src("S3")}.</p>'
-                   f'<div class="mt-4 flex flex-wrap gap-2">{badge("Issue: validity of share transfer","ai",False)}{badge("Issue: board authority","ai",False)}{badge("Issue: rectification of register","ai",False)}{badge("Practice: Corporate litigation","neutral",False)}{badge("Urgency: high, hearing in 9 days","bad",False)}</div>', 'Edit summary', dialog='dlg-ai-edit')
-    refs = card('Suggested legal references', '<ul class="flex flex-col gap-3">' + ''.join(
-        f'<li class="p-3 rounded-md bg-raised flex flex-wrap gap-3 items-start"><span class="flex-1 min-w-[200px]"><span class="block text-sm font-bold text-ink">{r}</span><span class="block text-[13px] text-muted">{w}</span></span>{badge(s,tn,False)}</li>'
-        for r, w, s, tn in [('Companies Act, 1994 — provisions on transfer of shares (section to verify)','Governs how a transfer is registered and when the company may refuse it.','Firm reference list','info'),
-                            ('Companies Act, 1994 — rectification of the register of members (section to verify)','Relevant if the client asks the court to reverse the recorded transfer.','Firm reference list','info'),
-                            ('Articles of Association — transfer restriction clause','Board consent is required for a transfer to a non-member.','Matter document S3','neutral')]) +
-        '</ul><p class="mt-3 text-xs text-muted">Suggestions for research only. A lawyer confirms the current, applicable provision.</p>', 'Search knowledge', '#knowledge')
-    nxt = card('Prepare next step', f'<div class="grid gap-4 md:grid-cols-[220px_1fr]">{field("Draft type","",kind="select",opts=["Client information request","Matter brief","Hearing note","Internal summary","Client update"],id_="ai-type")}'
-               f'{field("Draft","Dear Mr. Kabir,\n\nTo prepare for the hearing on 8 December, please share: (1) the signed board resolution of March 2026, (2) a certified extract of the register of members, and (3) the 2025 trade licence. You can upload them in your client portal.",kind="textarea",id_="ai-draft")}</div>'
-               f'<div class="mt-4 flex flex-wrap items-center gap-2 justify-end"><p class="flex-1 text-xs text-muted min-w-[220px]">Client-facing drafts are sent only after an authorised lawyer approves them.</p>{btn("Save draft","secondary",toast="Draft saved as AI version 3 · not visible to the client")}{btn("Send for approval","primary","md","arrow-r","#matter-updates",toast="Sent to Nusrat Jahan for approval")}</div>')
-    miss = card('Missing information', '<ul class="flex flex-col gap-3">' + ''.join(
+    fmts = list(BRIEF)
+    seg = ('<fieldset class="min-w-0"><legend class="sr-only">Brief format</legend><div class="scroll relative"><div class="inline-flex w-max gap-1 p-1 rounded-lg bg-raised border border-line">' + ''.join(
+        f'<label class="shrink-0 inline-flex items-center gap-2 min-h-[44px] md:min-h-[40px] px-3 rounded-md text-sm whitespace-nowrap cursor-pointer text-muted hover:text-ink has-[:checked]:bg-accent has-[:checked]:text-accent-on has-[:checked]:font-bold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">'
+        f'<input type="radio" name="cb-fmt" value="{k}" data-panel class="sr-only" {"checked" if k == "internal" else ""}>{ic(i,"w-4 h-4")}{BRIEF[k]["label"]} · {BRIEF[k]["ver"]}</label>'
+        for k, i in zip(fmts, ['lock', 'scale', 'user'])) + '</div></div></fieldset>')
+    missing = card('Missing information', '<ul class="flex flex-col gap-3">' + ''.join(
         f'<li class="flex gap-2.5 items-start"><span class="{c}">{ic(i,"w-4 h-4")}</span><span><span class="block text-sm font-medium text-ink">{t}</span><span class="block text-xs text-muted">{s}</span></span></li>'
         for t, s, i, c in [('Signed board resolution (March 2026)','Requested from client · due 03 Dec','clock','text-warn'),('Register of members extract','Not received','alert','text-bad'),
                            ('Transfer deed execution date','Unclear in source S2','alert','text-warn'),('Memorandum & Articles','Verified','check','text-ok')]) +
         f'</ul><div class="mt-4">{btn("Add to client request","secondary","sm","plus",dialog="dlg-request")}</div>')
     risk = card('Risk and urgency signals', f'<div class="flex flex-col items-start gap-2">{badge("Hearing in 9 days, evidence incomplete","bad")}{badge("Deed execution date unclear","warn")}{badge("Two different transfer dates (S2, S4)","warn")}</div>')
-    srcs = card('Sources used', '<ul class="flex flex-col gap-2">' + ''.join(f'<li class="flex items-center gap-2 text-[13px] text-ink">{src(s)}{n}</li>' for s, n in [('S1','WhatsApp screenshots, 12 Oct (text read by AI, checked)'),('S2','Share transfer deed.pdf, v2'),('S3','Memorandum & Articles.pdf'),('S4','Voice note transcript, 12 Oct')]) +
+    srcs = card('Sources used', '<ul class="flex flex-col gap-2">' + ''.join(f'<li class="flex items-center gap-2 text-[13px] text-ink">{src_chip(s)}{n}</li>' for s, n in SRC_DOCS) +
                 '</ul><p class="mt-3 text-xs text-muted">Model and version are recorded for audit. Client data is not used to train models.</p>')
-    sim = card('Similar past matters', '<ul class="flex flex-col gap-3">' + ''.join(f'<li><a href="#knowledge" class="inline-flex items-center min-h-[24px] text-sm font-bold text-accent-text hover:underline">{t}</a><span class="block text-xs text-muted">{s}</span></li>'
-               for t, s in [('MTR-2024-0087 · Share transfer dispute','Matches issue tags, Company Bench, transfer restriction'),('Opinion: transfers without board consent','Knowledge library · 2025 · Corporate')]) + '</ul><p class="mt-3 text-xs text-muted">Match strength is a search signal, not a legal outcome.</p>')
-    vers = card('Version history', '<ol class="flex flex-col gap-3">' + ''.join(
-        f'<li class="p-3 rounded-md {"bg-accent-subtle border border-accent" if cur else "bg-raised"} flex flex-col gap-1.5"><div class="flex flex-wrap items-center gap-2"><span class="text-sm font-bold text-ink mr-auto">{v}{" · current" if cur else ""}</span>{badge(s, tn)}</div>'
-        f'<span class="text-xs text-muted">{w}</span><span class="text-xs text-muted">{why}</span>' + ('' if cur else f'<span>{btn("Compare with v3","ghost","sm","refresh",dialog="dlg-ai-compare")}</span>') + '</li>'
-        for v, s, tn, w, why, cur in [
-            ('v3','Draft · needs review','warn','Today 09:12 · generated for Nusrat Jahan','Sources S1–S4 · model recorded',True),
-            ('v2','Rejected','bad','25 Nov · rejected by Nusrat Jahan','Reason: wrong transfer date · sources S1–S3',False),
-            ('v1','Needs clarification','warn','22 Nov · not enough sources','Asked for the share transfer deed and board minutes',False)]) +
-        '</ol><p class="mt-3 text-xs text-muted">Every version keeps its sources, reviewer and status. Human edits are stored separately from the AI text.</p>')
-    body = (head + tabs(MATTER_TABS, 4) + nt + f'<div class="grid gap-6 xl:grid-cols-3 items-start"><div class="xl:col-span-2 flex flex-col gap-6">{summary}{refs}{nxt}</div><div class="flex flex-col gap-6">{vers}{miss}{risk}{srcs}{sim}</div></div>')
-    return shell('ai', 'AI Assistant', '<a href="#matters" class="hover:text-ink hover:underline">Matters</a> &nbsp;/&nbsp; <a href="#matter" class="hover:text-ink hover:underline">MTR-2026-0142</a> &nbsp;/&nbsp; AI assessment', body)
+    sim = card('Similar past matters', '<ul class="flex flex-col gap-3">' + ''.join(f'<li><a href="#knowledge-record" class="inline-flex items-center min-h-[24px] text-sm font-bold text-accent-text hover:underline">{t}</a><span class="block text-xs text-muted">{s}</span></li>'
+               for t, s in [('MTR-2024-0087 · Share transfer dispute','Same transfer restriction and remedy · settled 2024'),('Opinion: transfers without board consent','Knowledge library · 2025 · Corporate')]) +
+               '</ul><p class="mt-3 text-xs text-muted">Used for the internal brief only. Never copied into court or client text. Match strength is a search signal, not a legal outcome.</p>', 'Link more', '#knowledge')
 
-INTAKE_STEPS = ['Source and documents','Review AI extraction','Assign team','Complete details and verify']
+    def pane(fmt):
+        b = BRIEF[fmt]
+        extra = (btn('Send as client update','secondary','md','message','#matter-updates',toast='Client summary added to Client updates · a lawyer approves it before the client sees it') if fmt == 'client' else '')
+        head = (f'<div class="flex flex-wrap items-start gap-3"><div class="flex-1 min-w-[240px]"><div class="flex flex-wrap items-center gap-2"><h2 class="font-display text-[22px] leading-7 font-semibold text-ink">{b["label"]} · {b["ver"]}</h2>'
+                f'{badge(*b["status"])}{vis_badge(b["vis"])}</div><p class="mt-1 text-sm text-muted max-w-2xl">{b["intro"]}</p></div>'
+                f'<div class="flex flex-wrap gap-2">{btn("Reject","secondary","md","x",dialog="dlg-ai-reject")}{extra}{btn("Export PDF","secondary","md","download",dialog="dlg-brief-export")}{btn("Approve","primary","md","check",dialog="dlg-ai-approve")}</div></div>')
+        secs = brief_doc(fmt, b)
+        side = brief_versions(b) + missing + (risk + sim if fmt == 'internal' else '') + srcs
+        return (f'<div data-panel-of="cb-fmt" data-panel-key="{fmt}" {"" if fmt == "internal" else "hidden"} class="flex flex-col gap-6">{head}'
+                f'<div class="grid gap-6 xl:grid-cols-3 items-start"><div class="xl:col-span-2 flex flex-col gap-4">{brief_generate(fmt, b)}'
+                f'{secs}</div>'
+                f'<div class="flex flex-col gap-6">{side}</div></div></div>')
+
+    nt = note('AI-assisted drafts built only from documents you are allowed to open. They are not legal advice and nothing reaches the client or the court until a lawyer approves it. Check every source before you rely on it.')
+    body = nt + seg + ''.join(pane(f) for f in fmts)
+    return matter_shell('ai', 4, 'Assessment', body)
+
+INTAKE_STEPS = ['Source and documents','Automation suggestion','Assign team','Complete details and verify']
 INTAKE_HREF = ['#intake-start','#intake','#intake-team','#intake-verify']
 def intake_steps(now, note_=''):
     return stepper([(l, 'done' if i < now else 'now' if i == now else '', note_ if i == now else '', INTAKE_HREF[i]) for i, l in enumerate(INTAKE_STEPS)])
 
-def conf(level):
-    return badge(f'{level} confidence', {'High':'ok','Medium':'warn','Low':'bad'}[level], False)
+CONF = {'High':('<circle cx="8" cy="8" r="6.5" fill="currentColor"/>','text-ok'),
+        'Medium':('<path d="M8 8V1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/>','text-warn'),
+        'Low':('<path d="M8 8V1.5a6.5 6.5 0 0 1 6.5 6.5z" fill="currentColor"/>','text-bad')}
+
+def conf(level, size='w-4 h-4'):
+    """Confidence as a filled circle (Harvey ball): full = high, half = medium, quarter = low, so it never relies on colour alone."""
+    fill, tone = CONF[level]
+    return (f'<span role="img" aria-label="{level} confidence" title="{level} confidence" class="inline-flex {tone}">'
+            f'<svg viewBox="0 0 16 16" class="{size}" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/>{fill}</svg></span>')
+
+def conf_legend():
+    return ('<p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted"><span>Confidence:</span>' +
+            ''.join(f'<span class="inline-flex items-center gap-1.5">{conf(l, "w-3 h-3")}<span aria-hidden="true">{l}</span></span>' for l in CONF) + '</p>')
