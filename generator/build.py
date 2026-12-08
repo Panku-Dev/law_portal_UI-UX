@@ -47,8 +47,8 @@ SCREENS = [  # id, title, group, description, builder
  ('matter-activity','Matter · Activity','Matter workspace','Append-only audit trail',matter_activity),
  ('matter-close','Complete and close matter','Matter workspace','Mark completed, outcome, closing checklist, knowledge',matter_close),
  ('ai-start','AI assistant','Intelligence','Choose matter, sources, generate',ai_start),
- ('knowledge','Knowledge','Intelligence','Permission-aware search of past work',knowledge),
- ('knowledge-record','Knowledge record','Intelligence','Archived matter, approved documents',knowledge_record),
+ ('knowledge','Archive','Intelligence','Permission-aware search of past work',knowledge),
+ ('knowledge-record','Archive record','Intelligence','Archived matter, approved documents',knowledge_record),
  ('clients','Clients','Clients and CRM','CRM index, add client with duplicate check',clients),
  ('client','Client 360°','Clients and CRM','Matters, documents, interactions, obligations, notes',client),
  ('calendar','Calendar','Operations','Hearings, deadlines, meetings, compliance, leave',calendar),
@@ -270,6 +270,20 @@ document.addEventListener('click', e => {
     toast(v + ' added to required documents · marked Missing'); li.querySelector('[data-req-remove]').focus(); }
 });
 document.addEventListener('input', e => { if (e.target.id === 'rq-doc-name' && e.target.value.trim()) { e.target.removeAttribute('aria-invalid'); document.getElementById('rq-doc-err').hidden = true; } });
+// Client form: repeatable contact persons (name + phone). The last row cannot be removed; labels name each row for screen readers.
+const cpSync = box => { const rows = [...box.querySelectorAll('[data-cp-row]')];
+  rows.forEach((r, i) => { const b = r.querySelector('[data-cp-remove]'); b.hidden = rows.length === 1; b.setAttribute('aria-label', 'Remove contact person ' + (i + 1)); }); };
+document.querySelectorAll('[data-cp]').forEach(cpSync);
+let cpSeq = 100;
+document.addEventListener('click', e => {
+  const add = e.target.closest('[data-cp-add]');
+  if (add) { const box = add.closest('[data-cp]'), list = box.querySelector('[data-cp-list]'), w = document.createElement('div');
+    w.innerHTML = box.querySelector('template[data-cp-tpl]').innerHTML.split('__N__').join(String(++cpSeq));
+    const row = w.firstElementChild; list.appendChild(row); cpSync(box); row.querySelector('input').focus(); return; }
+  const rm = e.target.closest('[data-cp-remove]');
+  if (rm) { const row = rm.closest('[data-cp-row]'), box = row.closest('[data-cp]'), next = row.nextElementSibling || row.previousElementSibling;
+    row.remove(); cpSync(box); (next ? next.querySelector('input') : box.querySelector('[data-cp-add]')).focus(); }
+});
 }
 </script>
 ''' % json.dumps([s[0] for s in SCREENS])

@@ -227,25 +227,37 @@ def all_dialogs():
     # ---- team
     add('dlg-rebalance', 'Rebalance work', dl([('Matter','Supply agreement renewal · Meghna Agro'),('From','Nusrat Jahan · 112% → 101%'),('To','Mehnaz Karim · 71% → 82%')], '70px') +
         field('Reason *','Reduce load before the 08 Dec hearing.',kind='textarea',id_='rb-r') + '<p class="text-xs text-muted">Both lawyers and the client contact (if visible) are informed. History keeps both periods.</p>', ok('Confirm reassignment','Reassigned · reason recorded'))
-    add('dlg-rec-reject', 'Reject recommendation', field('Reason *','',kind='select',opts=['Conflict of interest','Person unavailable (leave or other commitments)','Needs more senior counsel','Client asked for someone else','Other'],id_='rr-r') +
-        field('Note','',kind='textarea',id_='rr-n') + '<p class="text-xs text-muted">The decision and reason are recorded in the audit log and used to improve future recommendations. The matter stays unassigned until you choose a team.</p>',
-        ok('Reject','Recommendation rejected · reason recorded',icon='x'), sub='Employment termination claim · Rupsha Foods')
     add('dlg-skills', 'Edit skills profile', g2(field('Practice areas','Corporate, Banking',id_='sk-p'), field('Seniority *','',kind='select',opts=['Senior Counsel','Counsel','Senior Associate','Associate','Researcher'],id_='sk-s'),field('Years of practice','12',id_='sk-y'), field('Courts and forums','High Court Division, Company Bench',id_='sk-c')) + field('Expertise','Company Bench, shareholder disputes',kind='textarea',id_='sk-e') +field('Prior experience','Ten years at the firm; earlier in-house counsel at a listed bank (2010–2014).',kind='textarea',id_='sk-x',hint='Past roles and notable matter types. Past matters at the firm are added automatically.') +'<p class="text-xs text-muted">Maintained by the lawyer and the practice head. Used for team recommendations, never as a performance rating.</p>', ok('Save','Skills profile updated'), wide=True)
     # ---- clients
+    def contact_persons(p, people=()):
+        """Repeatable contact person rows (name + phone) with Add / Remove. JS: data-cp* handlers in build.py."""
+        inp = lambda id_, val, ph, lbl: (f'<div class="flex flex-col gap-1.5 min-w-0"><label for="{id_}" class="text-xs font-bold text-muted">{lbl}</label>'
+            f'<input id="{id_}" value="{E(val)}" placeholder="{E(ph)}" class="h-10 w-full rounded-md bg-raised border border-line px-3 text-sm text-ink placeholder:text-muted"></div>')
+        row = lambda n, name='', phone='': (f'<li data-cp-row class="grid gap-3 sm:grid-cols-[1fr_1fr_auto] items-end p-3 rounded-md border border-line">'
+            + inp(f'{p}-cpn-{n}', name, 'e.g. Mahbub Kabir', 'Name') + inp(f'{p}-cpp-{n}', phone, '+880 …', 'Phone') +
+            f'<button type="button" data-cp-remove aria-label="Remove contact person" class="inline-flex items-center justify-center gap-2 h-11 sm:h-10 sm:w-10 rounded-md border border-line text-muted hover:text-bad hover:border-bad">'
+            f'{ic("trash","w-4 h-4")}<span class="sm:hidden text-sm font-bold">Remove</span></button></li>')
+        rows = [row(i + 1, *pp) for i, pp in enumerate(people)] or [row(1)]
+        return (f'<fieldset data-cp data-cp-prefix="{p}" class="flex flex-col gap-2 min-w-0"><legend class="text-xs font-bold text-muted mb-1.5">Contact persons</legend>'
+                f'<ul data-cp-list class="flex flex-col gap-2">{"".join(rows)}</ul>'
+                f'<template data-cp-tpl>{row("__N__")}</template>'
+                f'<div>{btn("Add contact person","secondary","md","plus",attrs="data-cp-add")}</div>'
+                '<span class="text-xs text-muted">Add as many people as needed. Full contact details and portal access are managed in the client’s Contacts.</span></fieldset>')
     def client_form(p, v=None):
         """Client master fields (SRS FR-001). v = current values when editing."""
         v = v or {}
         g = lambda k: v.get(k, '')
         own = ['Sadia Rahman · Relationship Partner','Rahman Kabir · Managing Partner']; st = ['Active','Prospect']
         return (g2(field('Client name *',g('name'),id_=f'{p}-n'), field('Type','',kind='select',opts=['Organisation','Person'],id_=f'{p}-t'),
-                   field('Industry',g('ind'),id_=f'{p}-i'), field('Registration no.',g('reg'),ph='e.g. RJSC C-12345',id_=f'{p}-r'),
-                   field('Phone',g('phone'),ph='+880 …',id_=f'{p}-ph'), field('Email',g('email'),ph='name@company.example',id_=f'{p}-em')) +
+                   field('Industry',g('ind'),id_=f'{p}-i'), field('Email',g('email'),ph='name@company.example',id_=f'{p}-em')) +
+                contact_persons(p, v.get('people', ())) +
                 field('Registered address',g('addr'),ph='House/road, area, city, postcode',kind='textarea',id_=f'{p}-a') +
                 g2(field('Relationship partner *','',kind='select',opts=own,id_=f'{p}-p',hint='Active users with the Relationship Partner or Management role (Settings → Users).'), field('Status','',kind='select',opts=st,id_=f'{p}-s')) +
                 field('Related entities',g('rel'),ph='Parent, sister or subsidiary companies',id_=f'{p}-re',hint='Separate with commas, e.g. Parent: Meghna Group.'))
-    add('dlg-client', 'Add client', note('Possible match: “Meghna Agro Industries Ltd.” (CL-0412) has the same registration number. <a href="#client" data-close class="underline font-bold">Open it</a> instead of creating a duplicate.') +
+    add('dlg-client', 'Add client', note('Possible match: “Meghna Agro Industries Ltd.” (CL-0412) has a similar name and the same phone number. <a href="#client" data-close class="underline font-bold">Open it</a> instead of creating a duplicate.') +
         client_form('cl'), ok('Create client','Client created','#client'), wide=True)
-    add('dlg-client-edit', 'Edit client profile', client_form('ce', dict(name='Meghna Agro Industries Ltd.', ind='Agro-processing', reg='RJSC C-48213', phone='+880 2 5503 1180',
+    add('dlg-client-edit', 'Edit client profile', client_form('ce', dict(name='Meghna Agro Industries Ltd.', ind='Agro-processing',
+        people=CLIENT_PEOPLE,
         email='legal@meghnaagro.example', addr='Plot 14, Tejgaon Industrial Area, Dhaka 1208', rel='Parent: Meghna Group, Sister: Meghna Feeds Ltd., Subsidiary: MA Logistics')) +
         '<p class="text-xs text-muted">The client ID (CL-0412) never changes. Every edit is recorded in the audit log.</p>',
         ok('Save changes','Client profile updated · recorded in the audit log'), sub='CL-0412', wide=True)
@@ -281,7 +293,7 @@ def all_dialogs():
     add('dlg-unlink', 'Remove knowledge link?', '<p class="text-sm text-ink">The item stays in the knowledge library. It is only removed from this matter’s <strong>Linked knowledge</strong> list.</p>' +
         '<p class="text-xs text-muted">The removal is recorded in the matter activity with your name. Past reuse counts are not changed.</p>',
         ok('Remove link','Link removed · recorded in matter activity',icon='x'), sub='MTR-2026-0142 · Shareholder dispute', dismiss='Keep link')
-    add('dlg-knowledge', 'Submit to knowledge', field('Item','',kind='select',opts=['Written arguments — MTR-2024-0087','Opinion: transfers without consent'],id_='kn-i') + field('Tags','Share transfer, Corporate',id_='kn-t') +
+    add('dlg-knowledge', 'Submit to Archive', field('Item','',kind='select',opts=['Written arguments — MTR-2024-0087','Opinion: transfers without consent'],id_='kn-i') + field('Tags','Share transfer, Corporate',id_='kn-t') +
         field('Confidentiality','',kind='select',opts=['Firm-wide','Practice group','Restricted'],id_='kn-c',hint='Client names are hidden in search for restricted items.'), ok('Submit for review','Submitted · knowledge team reviews before it is searchable'))
     add('dlg-kpi', 'KPI definitions', table([('KPI',''),('Formula',''),('Grain',''),('Date basis',''),('Filters','')], [[t1(a), E(f), E(g), E(d), E(fl)] for a, f, g, d, fl in [
         ('Active matters','Matters with status not Closed, Cancelled or Archived','Matter','Today','Practice, lead, client, priority'),

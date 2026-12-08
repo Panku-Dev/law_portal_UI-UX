@@ -341,8 +341,10 @@ def put_first(x, xs):
     """xs with x moved to the top, so it is the selected option of a <select>."""
     return [x] + [y for y in xs if y != x]
 
-NAV = [('Workspace',[('home','Dashboard','dashboard'),('inbox','Intake','intake-queue'),('briefcase','Matters','matters'),('check','Tasks','tasks'),('users','Clients','clients'),('calendar','Calendar','calendar'),('file','Documents','documents')]),
-       ('Intelligence',[('sparkles','AI Assistant','ai-start'),('book','Knowledge','knowledge')]),
+# Sample contact persons of Meghna Agro (client profile + Edit client form)
+CLIENT_PEOPLE = [('Mahbub Kabir','+880 1711 000 412'),('Nusrat Rahman','+880 1819 220 145')]
+
+NAV = [('Workspace',[('home','Dashboard','dashboard'),('inbox','Intake','intake-queue'),('briefcase','Matters','matters'),('check','Tasks','tasks'),('users','Clients','clients'),('calendar','Calendar','calendar'),('file','Documents','documents'),('book','Archive','knowledge')]),
        ('Operations',[('shield','Compliance','compliance'),('user','Team & Capacity','team'),('chart','Reports','reports')])]
 BOTTOM = [('settings','Settings','branding'),('help','Help & Support','help')]
 

@@ -145,6 +145,8 @@ Never go below 12 px. Use `tnum` (tabular numbers) for figures in tables and KPI
 ### 4.4 Layout and breakpoints
 
 - Desktop shell: sidebar 248 px + content (max 1320 px). Sidebar shows at `lg` (≥1024 px).
+- Sidebar groups (`kit.NAV`): Workspace (Dashboard, Intake, Matters, Tasks, Clients, Calendar, Documents, Archive → `#knowledge`),
+  Operations (Compliance, Team & Capacity, Reports). The AI assistant (`#ai-start`) is not in the menu; open it from the dashboard banner or Help & Support.
 - Below 1024 px: sidebar becomes a dark sticky header with a hamburger (44 px, `aria-label="Open menu"`) that opens the full
   grouped nav as a left drawer (`kit.nav_drawer()`, native `<dialog>`): focus moves to Close, Escape / backdrop / any link closes it,
   focus returns to the hamburger. The vendor console uses the same drawer. Never use a horizontally scrolling nav row.
@@ -280,12 +282,12 @@ Open the round button in the prototype for the grouped list. Every link, button 
 | 02 New matter intake | `#intake-queue` → `#intake-start` (1 source & documents) → `#intake` (2 automation suggestion, WhatsApp screenshot) or `#intake-email` (2 automation suggestion, pasted email) → `#intake-team` (3 assign team) → `#intake-verify` (4 details & verify, **Create matter**) → back to `#intake-queue` with a success message | FR-004–012, FR-116 |
 | 03 All matters | `#matters` ↔ `#matters-board` | FR-025, FR-086 |
 | 04 Matter workspace | `#matter`, `#matter-tasks`, `#matter-docs`, `#matter-hearings`, `#ai`, `#matter-team`, `#matter-notes`, `#matter-updates`, `#matter-activity`, `#matter-close` | FR-013–024, FR-031 |
-| 05 Assessment (case brief) | `#ai-start` → `#ai` (formats, generate, edit, approve / reject, export PDF) | FR-026–038, AI-001–012 |
+| 05 Assessment (case brief) | `#ai-start` (from the dashboard banner, not the menu) → `#ai` (formats, generate, edit, approve / reject, export PDF) | FR-026–038, AI-001–012 |
 | 06 Team allocation | `#team` → `#team-assign` (3 steps) / `#team-member` / `#team-calendar`; rebalance dialog | FR-050–060 |
 | 07 Compliance | `#compliance` (+ add obligation, request documents, evidence & complete dialogs), `#settings-alerts` | FR-073–084 |
 | 08 Client 360° | `#clients` → `#client` (tabs: overview, matters, documents, interactions, obligations, notes) | FR-001–003, FR-097–099 |
 | 09/10 Client mobile | `#portal` (journey index) → `#portal-signin`, `-home`, `-matters`, `-matter`, `-action`, `-upload`, `-sent`, `-docs`, `-messages`, `-updates`, `-profile`, `-users`, `-help`, `-forgot` | FR-061–072 |
-| Also | `#calendar`, `#documents`, `#knowledge` → `#knowledge-record`, `#reports`, `#help` | FR-017, FR-039–049, FR-086–096 |
+| Also | `#calendar`, `#documents`, `#knowledge` (Archive) → `#knowledge-record` (Archive record), `#reports`, `#help` | FR-017, FR-039–049, FR-086–096 |
 | Settings | `#branding`, `#users`, `#settings-matters`, `#settings-templates`, `#settings-alerts`, `#settings-audit` | FR-100–102, FR-117–122 |
 | States | `#states`, `#denied` | §5.3, SEC-AUTH-010, ERR-004/005 |
 | Miaki console (vendor) | `#vendor-signin`, `#platform` (overview), `#vendor-firms` → `#vendor-firm`, `#vendor-onboard`, `#vendor-plans`, `#vendor-billing`, `#vendor-support`, `#vendor-chat`, `#vendor-status`, `#vendor-team`, `#vendor-audit`; firm side `#support`, `#settings-subscription` | FAQ Q9, Q170; §6.3 |
@@ -517,7 +519,7 @@ export function applyBranding(b: { accent: string; name: string; tagline?: strin
 ### 8.4 Conversion order
 1. Tokens + global CSS → 2. ui components → 3. AppShell → 4. Dashboard → 5. Matters + Matter workspace
 → 6. Intake → 7. Documents → 8. Calendar → 9. Assessment (case brief) → 10. Compliance → 11. Client 360° → 12. Team
-→ 13. Knowledge → 14. Reports → 15. Settings → 16. Client portal → 17. Platform console (Phase 3).
+→ 13. Archive → 14. Reports → 15. Settings → 16. Client portal → 17. Platform console (Phase 3).
 
 ## 9. Accessibility and quality checklist (before any screen is “done”)
 

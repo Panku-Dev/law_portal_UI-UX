@@ -88,10 +88,10 @@ def search():
            ('Clients', [('Meghna Agro Industries Ltd.','CL-0412 · Agro-processing','#client')]),
            ('Documents', [('Share transfer deed.pdf','Shareholder dispute · v2 · Internal','#matter-docs'),('Board_resolution_signed.pdf','Shareholder dispute · Received','#documents')]),
            ('Obligations', [('Trade licence renewal','Meghna Agro · overdue 2 days','#compliance')]),
-           ('Knowledge', [('MTR-2024-0087 · Share transfer dispute','Archived matter · settled','#knowledge-record')])]
+           ('Archive', [('MTR-2024-0087 · Share transfer dispute','Archived matter · settled','#knowledge-record')])]
     html = ''.join(card(f'{g} · {len(it)}', '<ul class="flex flex-col gap-2">' + ''.join(f'<li><a href="{h}" class="flex flex-col p-3 rounded-md bg-raised hover:bg-hover"><span class="text-sm font-bold text-ink">{t}</span><span class="text-xs text-muted">{d}</span></a></li>' for t, d, h in it) + '</ul>') for g, it in grp)
     body = (page_head('Search results', '7 results for “share transfer”. Results only include records you are allowed to open.') +
-            f'<div class="flex flex-wrap gap-2">{pills(["All · 7","Matters · 1","Clients · 1","Documents · 2","Obligations · 1","Knowledge · 1"])}{filt("Sort",["Most relevant","Newest first"],"s-sort")}</div>' +
+            f'<div class="flex flex-wrap gap-2">{pills(["All · 7","Matters · 1","Clients · 1","Documents · 2","Obligations · 1","Archive · 1"])}{filt("Sort",["Most relevant","Newest first"],"s-sort")}</div>' +
             f'<div class="grid gap-6 xl:grid-cols-2 items-start">{html}</div>')
     return shell('search', 'Dashboard', 'Search', body)
 
@@ -182,7 +182,7 @@ def team_member_for(key):
         [f'<a href="#matter" class="hover:underline">{t2(m, c)}</a>', r, d, badge(st, tn)] for m, c, r, d, st, tn in p['matters']], '560px'), f'All {p["load"][0][1]}', '#matters')
     exp = card('Relevant past matters', '<ul class="flex flex-col gap-3">' + ''.join(
         f'<li class="p-3 rounded-md bg-raised"><a href="#knowledge-record" class="text-sm font-bold text-ink hover:underline">{E(t)}</a><span class="block text-xs text-muted">{E(s)}</span></li>' for t, s in p['exp']) + '</ul>'
-        '<p class="mt-3 text-xs text-muted">Closed matters you may see. Experience only, not a quality score.</p>', 'Knowledge', '#knowledge')
+        '<p class="mt-3 text-xs text-muted">Closed matters you may see. Experience only, not a quality score.</p>', 'Archive', '#knowledge')
     bgs = {'Hearing':'bg-accent-subtle','Client meeting':'bg-info-bg','Leave':'bg-warn-bg'}
     wk = card('This week', '<div class="grid grid-cols-5 gap-2 text-center">' + ''.join(f'<div class="p-2 rounded-md {bgs.get(t,"bg-raised")}"><p class="text-xs font-bold text-ink">{d}</p><p class="text-xs text-muted">{t}</p></div>' for d, t in zip(
         ['Mon','Tue','Wed','Thu','Fri'], p['week'])) + '</div>', 'Team calendar', '#team-calendar')

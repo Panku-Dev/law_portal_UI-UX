@@ -214,7 +214,7 @@ def matter():
         f'<div class="flex flex-wrap gap-1.5">{badge(k,"neutral",False)}{badge("Internal")}</div>'
         f'<p class="text-[13px] text-ink">“{E(why)}”</p><p class="text-xs text-muted">{E(who)}</p></div>{unlink(t)}</li>'
         for t, k, why, who in [
-            ('MTR-2024-0087 · Share transfer dispute','Archived matter · Settled 2024','Same transfer restriction and remedy.','Linked by Nusrat Jahan · 28 Nov · from Knowledge'),
+            ('MTR-2024-0087 · Share transfer dispute','Archived matter · Settled 2024','Same transfer restriction and remedy.','Linked by Nusrat Jahan · 28 Nov · from Archive'),
             ('Opinion: transfers to non-members without board consent','Legal opinion · 2025','Board consent point for the written statement.','Added by Farid Hossain at intake · 12 Oct')]) +
         '</ul><p class="mt-3 text-xs text-muted">Past work used as reference. Internal only: the client never sees linked knowledge. Links count towards knowledge reuse reports.</p>',
         'Search knowledge', '#knowledge')

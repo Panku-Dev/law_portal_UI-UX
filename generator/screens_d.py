@@ -243,9 +243,9 @@ def knowledge():
             '<div><p class="mb-1 text-xs font-bold uppercase tracking-wider text-muted">Permitted excerpt</p><p class="text-sm text-muted leading-6 border-l-2 border-line-strong pl-3">“The board’s consent is a precondition to registering a transfer to a non-member; a transfer recorded without it is liable to be rectified…”</p></div>'
             f'<div class="flex flex-wrap gap-2">{btn("Link to current matter","primary","sm","link",dialog="dlg-link")}{btn("Open full record","secondary","sm","arrow-r","#knowledge-record")}</div>'
             '<p class="text-xs text-muted">Match strength is a search signal, not a legal outcome. Opening and linking are recorded for knowledge reports.</p></section>')
-    body = (page_head('Knowledge','Approved past matters, opinions, research, hearing notes and templates, searchable by everyone who is allowed to see them.', btn('Template library','secondary','md','book','#settings-templates') + btn('Submit to knowledge','primary','md','plus',dialog='dlg-knowledge')) +
+    body = (page_head('Archive','Approved past matters, opinions, research, hearing notes and templates, searchable by everyone who is allowed to see them.', btn('Template library','secondary','md','book','#settings-templates') + btn('Submit to Archive','primary','md','plus',dialog='dlg-knowledge')) +
             tabpanels('kn', [('Search', search + f'<div class="grid gap-6 xl:grid-cols-[1fr_380px] items-start">{results}{prev}</div>'), ('Review submissions · 3', kn_review())]))
-    return shell('knowledge', 'Knowledge', 'Knowledge', body)
+    return shell('knowledge', 'Archive', 'Archive', body)
 
 # ---------------- Reports ----------------
 def hbar(label, val, maxv, tone='bg-accent', suffix='', href=None):
@@ -352,8 +352,8 @@ def report_knowledge():
     srch = card('Searches by month', colchart([('Jul',210),('Aug',244),('Sep',268),('Oct',301),('Nov',336)], 360, '#knowledge', 'Knowledge searches per month', hi='Nov'))
     reuse = card('Most reused items · last 90 days', table([('Item',''),('Type',''),('Reused',''),('Opened','')], [
         [f'<a href="#knowledge-record" class="hover:underline">{t1(i)}</a>', E(t), f'<span class="tnum">{r}</span>', f'<span class="tnum">{o}</span>'] for i, t, r, o in [
-        ('Notice to company re invalid transfer','Template','14','31'),('MTR-2024-0087 · Share transfer dispute','Matter','6','22'),('Opinion: transfers without board consent','Opinion','5','18')]], '560px'), 'Knowledge', '#knowledge')
-    tags = card('Searches by practice', hbars([('Corporate',128),('Banking',84),('Employment',61),('Regulatory',38)], 140, '#knowledge'), 'Knowledge', '#knowledge')
+        ('Notice to company re invalid transfer','Template','14','31'),('MTR-2024-0087 · Share transfer dispute','Matter','6','22'),('Opinion: transfers without board consent','Opinion','5','18')]], '560px'), 'Archive', '#knowledge')
+    tags = card('Searches by practice', hbars([('Corporate',128),('Banking',84),('Employment',61),('Regulatory',38)], 140, '#knowledge'), 'Archive', '#knowledge')
     fb = card('Review and feedback', hbars([('Submitted',18,'bg-info'),('Approved',14,'bg-ok'),('Returned',3,'bg-warn'),('Marked “not useful”',6,'bg-line-strong')], 20, '#knowledge'), 'Review queue', '#knowledge')
     return report_page('report-knowledge', 'Knowledge usage', 'REP-06 · searches, reused items, similarity opens, tags and feedback',
         PERIOD('rk-per') + filt('Type',['All types','Matters','Opinions','Templates'],'rk-type'),

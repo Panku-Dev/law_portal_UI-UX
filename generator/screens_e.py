@@ -167,7 +167,7 @@ def past_cases(kind):
     head = (f'<div class="flex flex-wrap items-center gap-2 mb-1"><span class="text-muted">{ic("book")}</span><h2 class="text-base font-bold text-ink mr-auto">Similar past matters</h2>{badge("Auto-matched","ai",False)}</div>'
             f'<p class="text-sm text-muted"><b class="text-ink">{mtype}</b> matters like this one · {len(cases)} found: {ours} from the firm archive, {len(cases) - ours} published judgments from legal databases. Open one to see the details.</p>')
     foot = (f'<div class="mt-auto pt-4 flex flex-wrap items-center justify-between gap-2"><p class="text-xs text-muted flex-1 min-w-[200px]">Firm archive: only matters you are allowed to see; other clients’ names are hidden. Third-party sources: published judgments.</p>'
-            f'{btn("Search Knowledge","ghost","sm","search","#knowledge")}</div>')
+            f'{btn("Search Archive","ghost","sm","search","#knowledge")}</div>')
     return card(None, head + f'<ul class="mt-4 flex flex-col gap-2">{rows}</ul>' + foot, extra='flex-1 flex flex-col')
 
 def past_case_dialogs():
@@ -489,7 +489,7 @@ def matter_close():
                  '<div class="mt-4">' + field('Outcome summary','',ph='What happened and what the client should know',kind='textarea',id_='mc-sum') + '</div>') +
             card('Closing checklist', '<ul class="flex flex-col gap-3">' + ''.join(checkrow(t, s, d) for t, s, d in [('Final order or judgment uploaded','Required',False),('Closing letter to client approved','Goes through client update approval',False),('Final bill issued','From the billing record',False),('Original documents returned to the client','Record how and when',False),('All tasks completed or cancelled','2 open tasks',False)]) + '</ul>') +
             '</div><div class="flex flex-col gap-6">' +
-            card('Knowledge', '<ul class="flex flex-col gap-3">' + checkrow('Submit to knowledge library','Reviewed before others can search it',True) + '</ul><div class="mt-3 flex flex-wrap gap-2">' + ''.join(badge(t,'neutral',False) for t in ['Share transfer','Rectification','Company Bench']) + '</div>') +
+            card('Archive', '<ul class="flex flex-col gap-3">' + checkrow('Submit to Archive','Reviewed before others can search it',True) + '</ul><div class="mt-3 flex flex-wrap gap-2">' + ''.join(badge(t,'neutral',False) for t in ['Share transfer','Rectification','Company Bench']) + '</div>') +
             card('After closing', '<p class="text-sm text-muted">Closing is available once the matter is Completed and the checklist is done. Status becomes Closed and the matter is archived and read-only. The client sees the outcome only after you approve the closing update. You can reopen with a reason.</p>' +
                  f'<div class="mt-4 flex flex-col gap-2">{btn("Close matter","primary","md","check","#matter",toast="Matter closed · outcome recorded",extra="w-full")}{btn("Archive without outcome","secondary","md",None,"#matters",toast="Matter archived",extra="w-full")}{btn("Cancel","ghost","md",None,"#matter",extra="w-full")}</div>') + '</div></div>')
     return shell('matter-close', 'Matters', '<a href="#matters" class="hover:text-ink hover:underline">Matters</a> &nbsp;/&nbsp; <a href="#matter" class="hover:text-ink hover:underline">MTR-2026-0142</a> &nbsp;/&nbsp; Close', body)
@@ -537,4 +537,4 @@ def knowledge_record():
                  f'<li class="flex items-center gap-3 text-sm text-muted">{ic("lock","w-4 h-4")}<span>2 documents are restricted and not shown.</span></li></ul>') +
             '</div><div class="flex flex-col gap-6">' + card('Record', dl([('Lead','Nusrat Jahan'),('Closed','14 Aug 2024'),('Tags','Share transfer · Rectification'),('Reused','6 times'),('Retention','Kept until Aug 2034 (10 years after closing, firm policy)'),('Index','Searchable · re-checked when access changes')], '90px') + '<p class="mt-3 text-xs text-muted">If the matter’s access or retention changes, this record is re-indexed or removed from search automatically.</p>') +
             card(None, '<p class="text-xs text-muted">Opening and linking are recorded for knowledge reports. Similarity is a search signal, not a legal outcome.</p>') + '</div></div>')
-    return shell('knowledge-record', 'Knowledge', '<a href="#knowledge" class="hover:text-ink hover:underline">Knowledge</a> &nbsp;/&nbsp; MTR-2024-0087', body)
+    return shell('knowledge-record', 'Archive', '<a href="#knowledge" class="hover:text-ink hover:underline">Archive</a> &nbsp;/&nbsp; MTR-2024-0087', body)
