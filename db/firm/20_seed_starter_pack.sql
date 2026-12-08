@@ -152,8 +152,11 @@ ON DUPLICATE KEY UPDATE workflow_code = workflow_code;
 INSERT INTO cfg_setting (namespace, setting_key, value, description) VALUES
   ('security', 'mfa_required_staff',       'true',  'MFA for all staff unless SSO'),
   ('security', 'mfa_required_client_admin','true',  'Two-step sign-in for client administrators'),
-  ('security', 'lockout',                  '{"attempts":5,"minutes":15}', 'Lock after repeated failures'),
-  ('security', 'session',                  '{"idle_minutes":30,"absolute_hours":12}', 'SEC-AUTH-007'),
+  ('security', 'lockout',                  '{"attempts":5,"minutes":30,"unlock":"timer"}', 'Lock after repeated failures; unlock after the minutes or by an admin ("timer"), or by an admin only ("admin")'),
+  ('security', 'session',                  '{"idle_minutes":30,"absolute_hours":12,"keep_signed_in_days":14}', 'SEC-AUTH-007; keep_signed_in_days 0 = not allowed'),
+  ('security', 'password',                 '{"min_length":12}', 'Minimum password length; leaked passwords are always refused'),
+  ('security', 'backup_codes_allowed',     'true',  '10 single-use backup codes per person'),
+  ('security', 'trusted_device_days',      '30',    'Client portal: skip the two-step check on a trusted device'),
   ('security', 'invite_valid_days',        '7',     'Invite links: 7 days, single use'),
   ('security', 'reset_link_minutes',       '30',    'Password reset link lifetime'),
   ('capacity', 'weights',                  '{"lead_matter":3,"support_matter":1.5,"open_task":0.25,"hearing":2,"meeting":0.5}', 'Workload weights (FR-060)'),

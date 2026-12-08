@@ -87,6 +87,7 @@ CREATE TABLE iam_session (
   portal              VARCHAR(64)   NOT NULL DEFAULT 'workspace' CHECK (portal IN ('workspace', 'client_portal')),
   created_at          DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   mfa_verified_at     DATETIME(6),
+  persistent          BOOLEAN       NOT NULL DEFAULT false,  -- "keep me signed in": no idle timeout, lives until absolute_expires_at
   last_seen_at        DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   idle_expires_at     DATETIME(6)   NOT NULL,           -- SEC-AUTH-007
   absolute_expires_at DATETIME(6)   NOT NULL,
