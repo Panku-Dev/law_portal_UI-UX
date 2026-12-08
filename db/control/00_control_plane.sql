@@ -128,7 +128,7 @@ CREATE TABLE firm_setup_flag (
 -- ---------------------------------------------------------------------------
 CREATE TABLE db_cluster (
   id            BINARY(16)   PRIMARY KEY DEFAULT (UUID_TO_BIN(UUID(), 1)),
-  code          VARCHAR(64)  NOT NULL UNIQUE,           -- 'bd-dhaka-pool-01', 'sg-ent-sna'
+  code          VARCHAR(64)  NOT NULL UNIQUE,           -- 'bd-dhaka-pool-01', 'sg-ent-acme'
   region        VARCHAR(64)  NOT NULL,
   tier          VARCHAR(64)  NOT NULL CHECK (tier IN ('shared', 'dedicated')),
   engine        VARCHAR(64)  NOT NULL DEFAULT 'mysql-8.4', -- a cell: one MySQL cluster (primary + replicas)
@@ -575,3 +575,26 @@ CREATE TRIGGER audit_event_no_update BEFORE UPDATE ON audit_event
   FOR EACH ROW CALL ctl_append_only('audit_event');
 CREATE TRIGGER audit_event_no_delete BEFORE DELETE ON audit_event
   FOR EACH ROW CALL ctl_append_only('audit_event');
+
+-- ---------------------------------------------------------------------------
+-- Provisioning jobs (executed asynchronously by the separate provisioner
+-- worker, the only process holding MySQL admin credentials).
+-- ---------------------------------------------------------------------------
+CREATE TABLE provision_job (
+  id           BINARY(16)    PRIMARY KEY DEFAULT (UUID_TO_BIN(UUID(), 1)),
+  firm_id      BINARY(16)    NOT NULL,
+  kind         VARCHAR(64)   NOT NULL CHECK (kind IN ('create_firm')),
+  status       VARCHAR(64)   NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'done', 'failed')),
+  steps_done   JSON          NOT NULL DEFAULT (JSON_ARRAY()),          -- names of finished steps, so a retry resumes safely
+  attempts     INTEGER       NOT NULL DEFAULT 0,
+  last_error   VARCHAR(1000),                                          -- short safe summary; never secrets
+  requested_by BINARY(16)    NOT NULL,
+  created_at   DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  started_at   DATETIME(6),
+  finished_at  DATETIME(6),
+  active_key   TINYINT AS (IF(status IN ('pending', 'running'), 1, NULL)) VIRTUAL,   -- one active job per firm and kind
+  UNIQUE KEY ux_provision_job_active (firm_id, kind, active_key),
+  FOREIGN KEY (firm_id) REFERENCES firm (id),
+  FOREIGN KEY (requested_by) REFERENCES staff (id)
+);
+CREATE INDEX ix_provision_job_queue ON provision_job (status, created_at);

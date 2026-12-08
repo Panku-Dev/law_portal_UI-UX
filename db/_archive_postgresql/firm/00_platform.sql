@@ -1,10 +1,10 @@
 -- =============================================================================
 -- FIRM SCHEMA · 00 · Platform kernel (shared by every module)
 -- -----------------------------------------------------------------------------
--- One PostgreSQL schema per law firm (tenant), e.g. firm_sna. Every file in
+-- One PostgreSQL schema per law firm (tenant), e.g. firm_acme. Every file in
 -- db/firm/ is applied, in order, to each firm schema:
 --
---   SET search_path TO firm_sna, public;
+--   SET search_path TO firm_acme, public;
 --   \i db/firm/00_platform.sql  ... \i db/firm/20_seed_starter_pack.sql
 --
 -- Target: PostgreSQL 18+ (uuidv7()), optional Citus 12+ schema-based sharding.

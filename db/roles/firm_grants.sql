@@ -33,7 +33,7 @@
 -- Service logins get these roles with NO default role (apply.sh does
 -- SET DEFAULT ROLE NONE; the server runs activate_all_roles_on_login = OFF):
 -- a connection that forgets SET ROLE has no privileges at all. Each request:
---   SET ROLE 'firm_sna_app';  USE firm_sna;
+--   SET ROLE 'firm_acme_app';  USE firm_acme;
 --   SET @app_user_id = UUID_TO_BIN(?, 1), @app_request_id = ?;
 --   (portal: also @app_client_id, @app_session_id)
 -- and the pool runs RESET CONNECTION (mysql_reset_connection) before reuse.

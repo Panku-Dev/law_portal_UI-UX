@@ -2,11 +2,11 @@
 -- FIRM DATABASE · 00 · Platform kernel (shared by every module)
 -- -----------------------------------------------------------------------------
 -- Target: MySQL 8.4 LTS, InnoDB, utf8mb4. One DATABASE per law firm (tenant),
--- e.g. firm_sna. Every file in db/firm/ is applied, in order, to each firm
+-- e.g. firm_acme. Every file in db/firm/ is applied, in order, to each firm
 -- database by that firm's owner account, so it becomes the DEFINER of every
 -- view, routine and trigger (db/roles/apply.sh bootstrap creates the account):
 --
---   mysql -u firm_sna_owner -p firm_sna < db/firm/00_platform.sql   ... and so on
+--   mysql -u firm_acme_owner -p firm_acme < db/firm/00_platform.sql   ... and so on
 --
 -- Server settings the platform needs (my.cnf / parameter group):
 --   default_time_zone = '+00:00'          all DATETIME values are UTC

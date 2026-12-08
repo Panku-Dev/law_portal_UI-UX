@@ -5,7 +5,9 @@ The earlier PostgreSQL 18 version is kept for reference in `_archive_postgresql/
 
 ```
 db/
-├── control/00_control_plane.sql   Miaki control plane (database miaki_control). No firm content, ever.
+├── control/
+│   ├── 00_control_plane.sql       Miaki control plane (database miaki_control). No firm content, ever.
+│   └── 10_seed_plans.sql          Sample plans, plan modules and add-ons; safe to re-run
 ├── firm/                          Applied, in order, to EVERY firm database (firm_<code>) by its owner account
 │   ├── 00_platform.sql            kernel: delete guard, UUIDv7, counters, monthly partitions, outbox, links, notes, checklists
 │   ├── 01_iam.sql                 users, sessions, MFA, invites, roles, four-eyes approvals
@@ -27,7 +29,8 @@ db/
 │   ├── 20_seed_starter_pack.sql   sample configuration for a new firm (never data); safe to re-run
 │   └── optional/90_optional_cross_module_fks.sql   optional guards (not in the default apply loop)
 ├── roles/
-│   ├── apply.sh                   bootstrap | grants | unlock-owner | lock-owner  (run as a MySQL admin)
+│   ├── apply.sh                   bootstrap | grants | unlock-owner | lock-owner | control-grants  (run as a MySQL admin)
+│   ├── control_grants.sql         prints: miaki_control roles (miaki_router, miaki_console_app) and grants
 │   ├── firm_bootstrap.sql         prints: CREATE DATABASE, locked owner account, its grant
 │   └── firm_grants.sql            prints: per-firm roles and every grant; re-run after every migration
 └── validate.sh                    applies everything to a throwaway mysql:8.4 container and runs the smoke tests
@@ -49,16 +52,16 @@ Always connect with `--default-character-set=utf8mb4` (every file also starts wi
 
 ```bash
 export MYSQL="mysql --login-path=cell_admin"                 # a MySQL admin on the firm's cell
-db/roles/apply.sh bootstrap sna                              # firm_sna + locked firm_sna_owner
+db/roles/apply.sh bootstrap acme                              # firm_acme + locked firm_acme_owner
 
-FIRM_OWNER_PASSWORD="$(secret get …)" db/roles/apply.sh unlock-owner sna
+FIRM_OWNER_PASSWORD="$(secret get …)" db/roles/apply.sh unlock-owner acme
 for f in db/firm/[0-9]*.sql; do
-  mysql --default-character-set=utf8mb4 -u firm_sna_owner -p firm_sna < "$f"
+  mysql --default-character-set=utf8mb4 -u firm_acme_owner -p firm_acme < "$f"
 done
-mysql -u firm_sna_owner -p firm_sna -e "CALL sys_ensure_month_partitions('aud_event', CURRENT_DATE, 3)"  # and the other logs
-db/roles/apply.sh lock-owner sna
+mysql -u firm_acme_owner -p firm_acme -e "CALL sys_ensure_month_partitions('aud_event', CURRENT_DATE, 3)"  # and the other logs
+db/roles/apply.sh lock-owner acme
 
-db/roles/apply.sh grants sna "app=sna_api,portal=sna_portal_api,report=sna_report,retention=sna_retention,auth=sna_auth"
+db/roles/apply.sh grants acme "app=acme_api,portal=acme_portal_api,report=acme_report,retention=acme_retention,auth=acme_auth"
 ```
 
 Each login holds exactly one role of one firm; `apply.sh` refuses a login that already holds another,
@@ -75,8 +78,8 @@ database and records progress in `miaki_control.tenant_migration`.
 ## Each request from a service
 
 ```sql
-SET ROLE 'firm_sna_app';                  -- or _portal, _report, _retention, _auth
-USE firm_sna;
+SET ROLE 'firm_acme_app';                  -- or _portal, _report, _retention, _auth
+USE firm_acme;
 SET @app_user_id = UUID_TO_BIN(?), @app_request_id = ?;
 -- portal: also @app_client_id, @app_session_id and @app_session_token_hash (SHA-256 hex of the cookie)
 -- matter status change: also @app_change_reason (written to mat_status_history)

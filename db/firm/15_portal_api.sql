@@ -9,7 +9,7 @@
 --
 -- Per request the portal API, after authenticating the cookie, runs on its
 -- pooled connection:
---   SET ROLE 'firm_sna_portal';  USE firm_sna;
+--   SET ROLE 'firm_acme_portal';  USE firm_acme;
 --   SET @app_user_id = UUID_TO_BIN(?), @app_client_id = UUID_TO_BIN(?),
 --       @app_session_id = UUID_TO_BIN(?), @app_session_token_hash = ?,  -- SHA-256 hex of the cookie
 --       @app_request_id = ?;

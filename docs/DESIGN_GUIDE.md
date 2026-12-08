@@ -1,10 +1,10 @@
 # Legal Ops Platform — Design Guide (MVP)
 
-A white-label legal operations platform for law firms. The first customer is SN&A, and the
-platform must work for any firm. This guide explains the design so you, your team and the
+A white-label legal operations platform for law firms. It must work for any firm,
+with no firm built in. This guide explains the design so you, your team and the
 Claude extension in VS Code can extend it consistently, and later turn it into React + Tailwind.
 
-> Requirement sources: BRD v1.0, SRS v1.0, FAQ v1.0, the SN&A concept walkthrough, and the
+> Requirement sources: BRD v1.0, SRS v1.0, FAQ v1.0, the concept walkthrough, and the
 > Business Logic Questionnaire + Addendum. Where this guide and the SRS disagree, the SRS wins.
 
 ---
@@ -70,7 +70,7 @@ Legal_Ops_UI/
 | Decision | Value | Why |
 |---|---|---|
 | Style | Trust & Authority + Minimal, case-management dashboard | UI UX Pro Max recommendation for legal services |
-| Theme | Dark navy ground, gold accent (SN&A concept) | Client’s chosen look; light mode tokens also exist |
+| Theme | Dark navy ground, gold accent (concept walkthrough) | Client’s chosen look; light mode tokens also exist |
 | Headings | Inter 600 (`font-display`, tracking −0.02em) | Clean and neutral; page/section titles and big numbers |
 | Body | Inter 400/500/700 | Very readable at small sizes in dense tables; tabular numbers (`tnum`) |
 | Icons | Lucide-style line icons, 1.75 stroke, 16/20/22 px | One style everywhere; no emoji |
@@ -272,7 +272,7 @@ Design these when you add or convert a screen (the prototype mostly shows the fi
 
 ## 6. Screen inventory
 
-64 screens, checked against the SN&A concept walkthrough (10 modules, 54 concept screens) and the SRS.
+64 screens, checked against the concept walkthrough (10 modules, 54 concept screens) and the SRS.
 Open the round button in the prototype for the grouped list. Every link, button and dialog leads somewhere.
 
 | Journey (walkthrough module) | Screens (hash) | Key requirements |

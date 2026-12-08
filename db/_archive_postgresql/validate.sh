@@ -23,7 +23,7 @@ psql -d miaki_control -f /db/control/00_control_plane.sql
 echo "== firm schema (two tenants, to prove schema-per-firm isolation)"
 psql -c "CREATE DATABASE legalops_cell;"
 psql -d legalops_cell -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;"
-for tenant in firm_sna firm_demo; do
+for tenant in firm_acme firm_demo; do
   echo "-- $tenant"
   {
     echo "CREATE SCHEMA $tenant;"
@@ -39,7 +39,7 @@ done
 
 echo "== smoke checks"
 psql -d legalops_cell <<'SQL'
-SET search_path TO firm_sna, public;
+SET search_path TO firm_acme, public;
 -- hard delete is blocked
 DO $$ BEGIN
   INSERT INTO cfg_practice_area (code, name) VALUES ('corp', 'Corporate');
@@ -63,9 +63,9 @@ SELECT count(*) AS cfg_changes_logged FROM cfg_change_log;
 SELECT count(*) AS matter_transitions FROM cfg_status_transition WHERE workflow_code = 'matter';
 SQL
 
-echo "== portal sample data (sample only, firm_sna)"
+echo "== portal sample data (sample only, firm_acme)"
 psql -d legalops_cell <<'SQL'
-SET search_path TO firm_sna, public;
+SET search_path TO firm_acme, public;
 INSERT INTO cfg_practice_area (id, code, name) VALUES ('00000000-0000-7000-8000-0000000000a1', 'lit', 'Litigation');
 INSERT INTO cfg_matter_type (id, code, name) VALUES ('00000000-0000-7000-8000-0000000000a2', 'civil_suit', 'Civil suit');
 INSERT INTO iam_user (id, user_type, status, full_name, email) VALUES
@@ -100,17 +100,17 @@ VALUES ('00000000-0000-7000-8000-000000000040', 'Trade licence', 'staff', 'reque
         '00000000-0000-7000-8000-000000000051');
 SQL
 
-echo "== roles and grants (firm_sna twice: the script must be idempotent)"
+echo "== roles and grants (firm_acme twice: the script must be idempotent)"
 psql -c "CREATE ROLE legalops_api LOGIN;"
-for tenant in firm_sna firm_demo firm_sna; do
+for tenant in firm_acme firm_demo firm_acme; do
   psql -d legalops_cell -v firm="$tenant" -v logins="app=legalops_api" -f /db/roles/firm_roles.sql
 done
 
 echo "== portal role: only views and portal functions"
 psql -d legalops_cell <<'SQL'
 BEGIN;
-SET LOCAL ROLE firm_sna_portal;
-SET LOCAL search_path = firm_sna, public, pg_temp;
+SET LOCAL ROLE firm_acme_portal;
+SET LOCAL search_path = firm_acme, public, pg_temp;
 SET LOCAL app.user_id    = '00000000-0000-7000-8000-000000000002';
 SET LOCAL app.client_id  = '00000000-0000-7000-8000-000000000010';
 SET LOCAL app.session_id = '00000000-0000-7000-8000-000000000030';
@@ -129,16 +129,16 @@ BEGIN
   PERFORM ptl_respond_action('00000000-0000-7000-8000-000000000050', 'acknowledged');
 
   d1 := ptl_submit_upload('00000000-0000-7000-8000-000000000051', NULL, 'Trade licence', 'quarantine/smoke/1',
-                          'ap-south-1', 'kms/firm_sna/v1', 'licence.pdf', 'application/pdf', 1024, repeat('ab', 32));
+                          'ap-south-1', 'kms/firm_acme/v1', 'licence.pdf', 'application/pdf', 1024, repeat('ab', 32));
   d2 := ptl_submit_upload('00000000-0000-7000-8000-000000000051', NULL, 'Trade licence', 'quarantine/smoke/1',
-                          'ap-south-1', 'kms/firm_sna/v1', 'licence.pdf', 'application/pdf', 1024, repeat('ab', 32));
+                          'ap-south-1', 'kms/firm_acme/v1', 'licence.pdf', 'application/pdf', 1024, repeat('ab', 32));
   IF d1 <> d2 THEN RAISE EXCEPTION 'upload retry created a second document'; END IF;
   SELECT count(*) INTO n FROM ptl_v_documents WHERE id = d1;
   IF n <> 1 THEN RAISE EXCEPTION 'client cannot see their own upload'; END IF;
 
   BEGIN
     PERFORM ptl_submit_upload('00000000-0000-7000-8000-000000000051', NULL, 'x', 'quarantine/smoke/2',
-                              'ap-south-1', 'kms/firm_sna/v1', 'run.exe', 'application/octet-stream', 10, repeat('cd', 32));
+                              'ap-south-1', 'kms/firm_acme/v1', 'run.exe', 'application/octet-stream', 10, repeat('cd', 32));
     RAISE EXCEPTION 'an .exe upload was accepted';
   EXCEPTION WHEN invalid_parameter_value THEN NULL;
   END;
@@ -175,7 +175,7 @@ BEGIN
 END $$;
 COMMIT;
 
-SET search_path TO firm_sna, public;
+SET search_path TO firm_acme, public;
 DO $$
 BEGIN
   IF (SELECT status FROM ptl_client_action WHERE id = '00000000-0000-7000-8000-000000000050') <> 'completed' THEN
@@ -206,8 +206,8 @@ SQL
 echo "== app role: no hard delete, no secrets"
 psql -d legalops_cell <<'SQL'
 BEGIN;
-SET LOCAL ROLE firm_sna_app;
-SET LOCAL search_path = firm_sna, public, pg_temp;
+SET LOCAL ROLE firm_acme_app;
+SET LOCAL search_path = firm_acme, public, pg_temp;
 DO $$
 BEGIN
   PERFORM set_config('app.retention_run', 'on', true);   -- any role can set the GUC ...
@@ -239,29 +239,29 @@ DECLARE
 BEGIN
   SELECT string_agg(c.relname, ', ') INTO bad
   FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-  WHERE n.nspname = 'firm_sna' AND c.relkind IN ('r', 'p', 'v', 'm', 'S')
-    AND c.relowner <> 'firm_sna_owner'::regrole;
-  IF bad IS NOT NULL THEN RAISE EXCEPTION 'not owned by firm_sna_owner: %', bad; END IF;
+  WHERE n.nspname = 'firm_acme' AND c.relkind IN ('r', 'p', 'v', 'm', 'S')
+    AND c.relowner <> 'firm_acme_owner'::regrole;
+  IF bad IS NOT NULL THEN RAISE EXCEPTION 'not owned by firm_acme_owner: %', bad; END IF;
 
   SELECT string_agg(p.proname, ', ') INTO bad
   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-  WHERE n.nspname = 'firm_sna' AND p.prosecdef
-    AND (p.proowner <> 'firm_sna_owner'::regrole
+  WHERE n.nspname = 'firm_acme' AND p.prosecdef
+    AND (p.proowner <> 'firm_acme_owner'::regrole
          OR NOT EXISTS (SELECT 1 FROM unnest(p.proconfig) AS c (s)
                         WHERE c.s LIKE 'search_path=%' AND c.s LIKE '%pg_temp'));
   IF bad IS NOT NULL THEN RAISE EXCEPTION 'unsafe SECURITY DEFINER functions: %', bad; END IF;
 
   SELECT string_agg(p.proname, ', ') INTO bad
   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-  WHERE n.nspname = 'firm_sna' AND has_function_privilege('public', p.oid, 'EXECUTE');
+  WHERE n.nspname = 'firm_acme' AND has_function_privilege('public', p.oid, 'EXECUTE');
   IF bad IS NOT NULL THEN RAISE EXCEPTION 'PUBLIC can execute: %', bad; END IF;
 END $$;
 SQL
 
 echo "== retention: drop an expired partition, never under legal hold"
 psql -d legalops_cell <<'SQL'
-SET search_path TO firm_sna, public;
-SET ROLE firm_sna_owner;                                   -- partitions are created as the owner
+SET search_path TO firm_acme, public;
+SET ROLE firm_acme_owner;                                   -- partitions are created as the owner
 SELECT sys_ensure_month_partitions('kn_usage_event', date '2024-01-01', 1);
 RESET ROLE;
 INSERT INTO kn_usage_event (occurred_at, user_id, event_type)
@@ -273,8 +273,8 @@ INSERT INTO retention_run (id, record_type, cutoff, status)
 VALUES ('00000000-0000-7000-8000-000000000070', 'kn_usage_event', now(), 'approved');
 
 BEGIN;
-SET LOCAL ROLE firm_sna_retention;
-SET LOCAL search_path = firm_sna, public, pg_temp;
+SET LOCAL ROLE firm_acme_retention;
+SET LOCAL search_path = firm_acme, public, pg_temp;
 DO $$
 BEGIN
   BEGIN
@@ -297,12 +297,12 @@ UPDATE legal_hold SET released_at = now(), released_by = '00000000-0000-7000-800
 WHERE id = '00000000-0000-7000-8000-000000000060';
 
 BEGIN;
-SET LOCAL ROLE firm_sna_retention;
-SET LOCAL search_path = firm_sna, public, pg_temp;
+SET LOCAL ROLE firm_acme_retention;
+SET LOCAL search_path = firm_acme, public, pg_temp;
 SELECT sys_drop_expired_partition('kn_usage_event_p202401', '00000000-0000-7000-8000-000000000070') AS dropped;
 COMMIT;
 DO $$ BEGIN
-  IF to_regclass('firm_sna.kn_usage_event_p202401') IS NOT NULL THEN RAISE EXCEPTION 'partition still there'; END IF;
+  IF to_regclass('firm_acme.kn_usage_event_p202401') IS NOT NULL THEN RAISE EXCEPTION 'partition still there'; END IF;
 END $$;
 SQL
 

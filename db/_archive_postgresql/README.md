@@ -33,8 +33,8 @@ db/
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS pg_trgm;          -- once per database
-CREATE SCHEMA firm_sna;
-SET search_path TO firm_sna, public;
+CREATE SCHEMA firm_acme;
+SET search_path TO firm_acme, public;
 \i db/firm/00_platform.sql
 -- … every numbered file in order …
 SELECT sys_ensure_month_partitions('aud_event', current_date, 3);   -- and the other partitioned tables
@@ -43,7 +43,7 @@ SELECT sys_ensure_month_partitions('aud_event', current_date, 3);   -- and the o
 Then, as a database admin (after every migration):
 
 ```bash
-psql -d legalops_cell -v firm=firm_sna \
+psql -d legalops_cell -v firm=firm_acme \
      -v logins='app=legalops_api,portal=legalops_portal_api,auth=legalops_auth' \
      -f db/roles/firm_roles.sql
 ```

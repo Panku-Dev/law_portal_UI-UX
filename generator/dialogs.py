@@ -348,7 +348,7 @@ def all_dialogs():
     # ---- vendor console (Miaki) — rendered with the vendor accent
     def vadd(*a, **k):
         d.append(modal(*a, **k).replace('class="w-[min(', 'class="vendor w-[min(', 1))
-    FIRMS_ = ['Chowdhury Law Chambers','SN&A Legal','Rahman & Partners','Dhaka Corporate Counsel','Karim Associates']
+    FIRMS_ = ['Chowdhury Law Chambers','Acme Legal','Rahman & Partners','Dhaka Corporate Counsel','Karim Associates']
     vadd('dlg-v-account', 'Farhana Urmi', '<ul class="flex flex-col">' + ''.join(f'<li><a href="{h}" data-close class="flex items-center gap-3 min-h-[44px] px-2 rounded-md text-sm text-ink hover:bg-raised">{ic(i,"w-4 h-4")}{t}</a></li>' for i, t, h in [
         ('inbox','My tickets','#vendor-support'),('users','Miaki team','#vendor-team'),('lock','Sign out','#vendor-signin')]) + '</ul>', sub='Support lead · Miaki · MFA on')
     vadd('dlg-v-ticket', 'New support ticket', field('Firm *','',kind='select',opts=FIRMS_,id_='vt-f') + g2(field('Channel','',kind='select',opts=['Phone','Ticket','Live chat'],id_='vt-c'), field('Priority *','',kind='select',opts=[p for p, *_ in SLA],id_='vt-p')) +
@@ -374,7 +374,7 @@ def all_dialogs():
          '<p class="text-xs text-muted">Needs approval from an Owner. Both actions are audited.</p>', ok('Send for Owner approval','Suspension sent for Owner approval', v='danger', icon='lock'))
     vadd('dlg-v-offboard', 'Start offboarding', note('The firm admin gets 30 days to download a full export from inside their portal. After that, data and backups are deleted within 30 days and a deletion certificate is issued.', 'warn') +
          field('Reason *','',kind='select',opts=['Contract ended','Firm request','Non-payment'],id_='vo-r') + field('Type the firm code to confirm','',ph='CLC',id_='vo-c'), ok('Start offboarding','Offboarding started · 30-day export window open', v='danger', icon='download'))
-    vadd('dlg-v-invoice', 'Invoice INV-2026-0132', dl([('Firm','SN&A Legal'),('Period','Q4 2026'),('Lines','60 Enterprise seats × 3 months'),('Amount','BDT 6,30,000'),('Paid','02 Oct · bank transfer')], '80px'), btn('Download PDF','secondary','md','download',toast='Invoice PDF downloaded',close=True))
+    vadd('dlg-v-invoice', 'Invoice INV-2026-0132', dl([('Firm','Acme Legal'),('Period','Q4 2026'),('Lines','60 Enterprise seats × 3 months'),('Amount','BDT 6,30,000'),('Paid','02 Oct · bank transfer')], '80px'), btn('Download PDF','secondary','md','download',toast='Invoice PDF downloaded',close=True))
     vadd('dlg-v-payment', 'Record payment', field('Invoice','',kind='select',opts=['INV-2026-0118 · Karim Associates','INV-2026-0141 · Chowdhury Law Chambers'],id_='vy-i') + g2(field('Amount','BDT 22,500',id_='vy-a'), field('Method','',kind='select',opts=['Bank transfer','Card','Cheque'],id_='vy-m')) +
          field('Reference','',id_='vy-r'), ok('Record payment','Payment recorded · invoice marked Paid'))
     vadd('dlg-v-incident', 'Update component status', g2(field('Component','',kind='select',opts=['AI services','Firm workspaces','Client portals','Email notifications','File storage and scanning'],id_='vi-c'), field('Status','',kind='select',opts=['Degraded','Partial outage','Major outage','Operational'],id_='vi-s')) +

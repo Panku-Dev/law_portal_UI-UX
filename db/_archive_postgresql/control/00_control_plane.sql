@@ -83,7 +83,7 @@ CREATE TABLE firm_setup_flag (
 -- ---------------------------------------------------------------------------
 CREATE TABLE db_cluster (
   id            uuid        PRIMARY KEY DEFAULT uuidv7(),
-  code          text        NOT NULL UNIQUE,           -- 'bd-dhaka-pool-01', 'sg-ent-sna'
+  code          text        NOT NULL UNIQUE,           -- 'bd-dhaka-pool-01', 'sg-ent-acme'
   region        text        NOT NULL,
   tier          text        NOT NULL CHECK (tier IN ('shared', 'dedicated')),
   engine        text        NOT NULL DEFAULT 'postgresql-18',

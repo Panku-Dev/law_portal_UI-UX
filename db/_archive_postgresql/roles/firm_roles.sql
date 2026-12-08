@@ -2,8 +2,8 @@
 -- Per-firm database roles and grants (DATABASE_DESIGN §7.1)
 -- -----------------------------------------------------------------------------
 -- Usage (as a database admin, after every migration of that firm's schema):
---   psql -d legalops_cell -v firm=firm_sna -f db/roles/firm_roles.sql
---   psql ... -v firm=firm_sna -v logins='app=legalops_api,portal=legalops_portal_api' -f ...
+--   psql -d legalops_cell -v firm=firm_acme -f db/roles/firm_roles.sql
+--   psql ... -v firm=firm_acme -v logins='app=legalops_api,portal=legalops_portal_api' -f ...
 --
 -- Idempotent: creates missing roles, puts every object under the owner role,
 -- revokes everything, then grants from scratch inside one transaction. Run it
@@ -31,8 +31,8 @@
 -- Login users are granted these roles WITH INHERIT FALSE, SET TRUE (PG16+):
 -- a connection that forgets SET LOCAL ROLE has no privileges at all.
 -- Each transaction from a service then runs:
---   SET LOCAL ROLE firm_sna_app;
---   SET LOCAL search_path = firm_sna, public, pg_temp;
+--   SET LOCAL ROLE firm_acme_app;
+--   SET LOCAL search_path = firm_acme, public, pg_temp;
 --   SET LOCAL app.user_id = '...';  (portal: also app.client_id, app.session_id)
 -- =============================================================================
 
@@ -47,7 +47,7 @@ SELECT (:'firm' ~ '^firm_[a-z][a-z0-9_]{1,40}$'
         AND EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = :'firm')) AS firm_ok \gset
 \if :firm_ok
 \else
-  \echo 'firm must name an existing schema like firm_sna'
+  \echo 'firm must name an existing schema like firm_acme'
   \quit
 \endif
 

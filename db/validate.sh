@@ -30,7 +30,7 @@ docker exec -e MYSQL_PWD="$ROOTPW" "$NAME" sh -c 'mysql_tzinfo_to_sql /usr/share
 as()   { local u="$1" p="$2"; shift 2
          docker exec -i -e MYSQL_PWD="$p" "$NAME" mysql --default-character-set=utf8mb4 -u"$u" "$@"; }
 root() { as root "$ROOTPW" "$@"; }
-q()    { root -N -B firm_sna -e "$1"; }                     # one value, as root
+q()    { root -N -B firm_acme -e "$1"; }                     # one value, as root
 fail() { echo "FAIL: $*" >&2; exit 1; }
 expect() {                                                    # expect <want> <label> <command...>
   local want="$1" label="$2" got; shift 2
@@ -50,13 +50,60 @@ export MYSQL="docker exec -i -e MYSQL_PWD=$ROOTPW $NAME mysql --default-characte
 echo "== control plane (miaki_control)"
 root -e "CREATE DATABASE miaki_control CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
 root miaki_control < "$HERE/control/00_control_plane.sql"
+root miaki_control < "$HERE/control/10_seed_plans.sql"
+ctl_before="$(root -N -B miaki_control -e "SELECT (SELECT COUNT(*) FROM plan), (SELECT COUNT(*) FROM plan_module), (SELECT COUNT(*) FROM addon)")"
+root miaki_control < "$HERE/control/10_seed_plans.sql"
+ctl_after="$(root -N -B miaki_control -e "SELECT (SELECT COUNT(*) FROM plan), (SELECT COUNT(*) FROM plan_module), (SELECT COUNT(*) FROM addon)")"
+[ "$ctl_before" = "$ctl_after" ] || fail "control plan seed is not idempotent: $ctl_before vs $ctl_after"
+expect "3	21	2" "control plan seed counts" echo "$ctl_after"
 root miaki_control -e "CALL ctl_ensure_month_partitions('audit_event', CURRENT_DATE, 3);
   INSERT INTO audit_event (action, entity_type, summary) VALUES ('smoke.test', 'firm', 'smoke test')"
 must_fail "append-only" "console audit update" root miaki_control -e "UPDATE audit_event SET summary = 'changed'"
 
+# Control roles and grants (twice: must be idempotent)
+root -e "CREATE USER miaki_router_api IDENTIFIED BY 'router-check-pw';
+         CREATE USER miaki_console_api IDENTIFIED BY 'console-check-pw';"
+"$HERE/roles/apply.sh" control-grants "router=miaki_router_api,console=miaki_console_api"
+"$HERE/roles/apply.sh" control-grants "router=miaki_router_api,console=miaki_console_api" >/dev/null
+must_fail "already holds" "one control login, two roles" "$HERE/roles/apply.sh" control-grants "console=miaki_router_api"
+
+# Router role: read-only on firm, tenant_placement, firm_setup_flag
+must_fail "denied" "router without SET ROLE" as miaki_router_api router-check-pw -e "SELECT 1 FROM miaki_control.firm LIMIT 1"
+RTR="SET ROLE 'miaki_router'; USE miaki_control;"
+rtr() { as miaki_router_api router-check-pw -N -B -e "$RTR $1"; }
+expect 0 "router reads firm" rtr "SELECT COUNT(*) FROM firm"
+must_fail "denied" "router inserts into firm" rtr "INSERT INTO firm (firm_code, legal_name, display_name) VALUES ('bad', 'Bad', 'Bad')"
+must_fail "denied" "router reads staff" rtr "SELECT COUNT(*) FROM staff"
+
+# Console role: SELECT/INSERT/UPDATE, no UPDATE on append-only, no DELETE anywhere
+must_fail "denied" "console without SET ROLE" as miaki_console_api console-check-pw -e "SELECT 1 FROM miaki_control.firm LIMIT 1"
+CTL="SET ROLE 'miaki_console_app'; USE miaki_control;"
+ctl() { as miaki_console_api console-check-pw -N -B -e "$CTL $1"; }
+ctl "INSERT INTO staff (id, email, full_name, status) VALUES ($(id 500), 'smoke@miaki.test', 'Smoke Staff', 'active');
+     INSERT INTO firm (id, firm_code, legal_name, display_name) VALUES ($(id 501), 'smoke', 'Smoke Law', 'Smoke');
+     INSERT INTO audit_event (action, entity_type, summary) VALUES ('smoke.console', 'firm', 'console audit')" \
+  || fail "console insert failed"
+must_fail "denied" "console updates audit_event" ctl "UPDATE audit_event SET summary = 'x'"
+must_fail "denied" "console deletes from firm" ctl "DELETE FROM firm WHERE id = $(id 501)"
+
+# provision_job: at most one active (pending/running) job per firm + kind
+ctl "INSERT INTO provision_job (id, firm_id, kind, status, requested_by)
+     VALUES ($(id 510), $(id 501), 'create_firm', 'pending', $(id 500))" || fail "first provision_job insert"
+must_fail "Duplicate entry" "second pending provision_job for same firm" \
+  ctl "INSERT INTO provision_job (id, firm_id, kind, status, requested_by)
+       VALUES ($(id 511), $(id 501), 'create_firm', 'pending', $(id 500))"
+ctl "UPDATE provision_job SET status = 'running' WHERE id = $(id 510)" || fail "mark provision_job running"
+must_fail "Duplicate entry" "pending provision_job while one is running" \
+  ctl "INSERT INTO provision_job (id, firm_id, kind, status, requested_by)
+       VALUES ($(id 512), $(id 501), 'create_firm', 'pending', $(id 500))"
+ctl "UPDATE provision_job SET status = 'failed', last_error = 'boom' WHERE id = $(id 510)" || fail "mark provision_job failed"
+ctl "INSERT INTO provision_job (id, firm_id, kind, status, requested_by)
+     VALUES ($(id 513), $(id 501), 'create_firm', 'pending', $(id 500))" || fail "new provision_job after failure"
+must_fail "denied" "console deletes provision_job" ctl "DELETE FROM provision_job WHERE id = $(id 510)"
+
 # ---------------------------------------------------------------------------
 echo "== firm databases (two tenants, to prove database-per-firm isolation)"
-for code in sna demo; do
+for code in acme demo; do
   firm="firm_$code"
   echo "-- $firm"
   "$HERE/roles/apply.sh" bootstrap "$code"
@@ -80,19 +127,19 @@ expect "MTR-2026-0001" "sys_next_ref" q "SELECT sys_next_ref('MTR', '2026', 4)"
 
 # ---------------------------------------------------------------------------
 echo "== smoke checks"
-must_fail "Hard delete is not allowed" "hard delete" root firm_sna -e "
+must_fail "Hard delete is not allowed" "hard delete" root firm_acme -e "
   INSERT INTO cfg_practice_area (code, name) VALUES ('corp', 'Corporate');
   DELETE FROM cfg_practice_area WHERE code = 'corp'"
-root firm_sna -e "INSERT INTO aud_event (category, action, actor_type, entity_type, summary)
+root firm_acme -e "INSERT INTO aud_event (category, action, actor_type, entity_type, summary)
                   VALUES ('business', 'test.created', 'system', 'test', 'smoke test')"
-must_fail "append-only" "audit update" root firm_sna -e "UPDATE aud_event SET summary = 'changed'"
-must_fail "append-only" "audit delete" root firm_sna -e "DELETE FROM aud_event"
+must_fail "append-only" "audit update" root firm_acme -e "UPDATE aud_event SET summary = 'changed'"
+must_fail "append-only" "audit delete" root firm_acme -e "DELETE FROM aud_event"
 [ "$(q "SELECT COUNT(*) > 0 FROM cfg_change_log")" = 1 ] || fail "config changes were not logged"
 [ "$(q "SELECT COUNT(*) > 0 FROM cfg_status_transition WHERE workflow_code = 'matter'")" = 1 ] || fail "no matter workflow"
 
 # ---------------------------------------------------------------------------
-echo "== portal sample data (sample only, firm_sna)"
-root firm_sna <<SQL
+echo "== portal sample data (sample only, firm_acme)"
+root firm_acme <<SQL
 INSERT INTO cfg_practice_area (id, code, name) VALUES ($(id 161), 'lit', 'Litigation');
 INSERT INTO cfg_matter_type (id, code, name) VALUES ($(id 162), 'civil_suit', 'Civil suit');
 INSERT INTO iam_user (id, user_type, status, full_name, email) VALUES
@@ -124,29 +171,29 @@ VALUES ($(id 80), 'action.requested', $(id 2), 'client', 'in_app', 'New request 
 SQL
 
 # ---------------------------------------------------------------------------
-echo "== roles and grants (firm_sna twice: the script must be idempotent)"
+echo "== roles and grants (firm_acme twice: the script must be idempotent)"
 # One login per firm role: a login never holds two roles, so SET ROLE ALL cannot cross firms.
 root -e "CREATE USER legalops_api IDENTIFIED BY 'api-check-pw';
          CREATE USER legalops_portal_api IDENTIFIED BY 'portal-check-pw';
          CREATE USER legalops_retention IDENTIFIED BY 'retention-check-pw';
          CREATE USER demo_api IDENTIFIED BY 'demo-check-pw';
          CREATE USER demo_portal_api IDENTIFIED BY 'demo-portal-check-pw';"
-"$HERE/roles/apply.sh" grants sna "app=legalops_api,portal=legalops_portal_api,retention=legalops_retention"
+"$HERE/roles/apply.sh" grants acme "app=legalops_api,portal=legalops_portal_api,retention=legalops_retention"
 "$HERE/roles/apply.sh" grants demo "app=demo_api,portal=demo_portal_api"
-"$HERE/roles/apply.sh" grants sna "app=legalops_api,portal=legalops_portal_api,retention=legalops_retention"
+"$HERE/roles/apply.sh" grants acme "app=legalops_api,portal=legalops_portal_api,retention=legalops_retention"
 must_fail "already holds" "one login, two firms" "$HERE/roles/apply.sh" grants demo "app=legalops_api"
-must_fail "already holds" "one login, two roles" "$HERE/roles/apply.sh" grants sna "portal=legalops_api"
+must_fail "already holds" "one login, two roles" "$HERE/roles/apply.sh" grants acme "portal=legalops_api"
 must_fail "denied" "SET ROLE ALL stays in its firm" \
   as legalops_api api-check-pw -e "SET ROLE ALL; SELECT 1 FROM firm_demo.iam_role LIMIT 1"
 
 # ---------------------------------------------------------------------------
 echo "== portal role: only views and portal procedures"
-CTX="SET ROLE 'firm_sna_portal'; USE firm_sna;
+CTX="SET ROLE 'firm_acme_portal'; USE firm_acme;
      SET @app_user_id = $(id 2), @app_client_id = $(id 10), @app_session_id = $(id 30),
          @app_session_token_hash = 'smoke-token-hash', @app_request_id = 'smoke';"
 portal() { as legalops_portal_api portal-check-pw -N -B -e "$CTX $1"; }
 
-must_fail "denied" "login without SET ROLE" as legalops_portal_api portal-check-pw -e "SELECT 1 FROM firm_sna.ptl_v_my_matters"
+must_fail "denied" "login without SET ROLE" as legalops_portal_api portal-check-pw -e "SELECT 1 FROM firm_acme.ptl_v_my_matters"
 expect 2 "my matters" portal "SELECT COUNT(*) FROM ptl_v_my_matters"
 expect 0 "session ids without the cookie's token hash" portal "SET @app_session_token_hash = 'guessed';
   SELECT COUNT(*) FROM ptl_v_my_matters"
@@ -154,13 +201,13 @@ expect 3 "my actions" portal "SELECT COUNT(*) FROM ptl_v_actions"
 expect 1 "acknowledge" portal "CALL ptl_mark_action_viewed($(id 50));
   CALL ptl_respond_action($(id 50), 'acknowledged', NULL, NULL, @r); SELECT @r IS NOT NULL"
 expect "1	1" "upload + retry" portal "
-  CALL ptl_submit_upload($(id 51), NULL, 'Trade licence', 'quarantine/smoke/1', 'ap-south-1', 'kms/firm_sna/v1',
+  CALL ptl_submit_upload($(id 51), NULL, 'Trade licence', 'quarantine/smoke/1', 'ap-south-1', 'kms/firm_acme/v1',
                          'licence.pdf', 'application/pdf', 1024, REPEAT('ab', 32), NULL, @d1);
-  CALL ptl_submit_upload($(id 51), NULL, 'Trade licence', 'quarantine/smoke/1', 'ap-south-1', 'kms/firm_sna/v1',
+  CALL ptl_submit_upload($(id 51), NULL, 'Trade licence', 'quarantine/smoke/1', 'ap-south-1', 'kms/firm_acme/v1',
                          'licence.pdf', 'application/pdf', 1024, REPEAT('ab', 32), NULL, @d2);
   SELECT @d1 = @d2, (SELECT COUNT(*) FROM ptl_v_documents WHERE id = @d1)"
 must_fail "(22023)" ".exe upload" portal "
-  CALL ptl_submit_upload($(id 51), NULL, 'x', 'quarantine/smoke/2', 'ap-south-1', 'kms/firm_sna/v1',
+  CALL ptl_submit_upload($(id 51), NULL, 'x', 'quarantine/smoke/2', 'ap-south-1', 'kms/firm_acme/v1',
                          'run.exe', 'application/octet-stream', 10, REPEAT('cd', 32), NULL, @d3)"
 expect 1 "message" portal "CALL ptl_send_message(NULL, 'When is the next hearing?', NULL, $(id 40), 'Next hearing', @m);
   SELECT COUNT(*) FROM ptl_v_messages"
@@ -183,7 +230,7 @@ expect "+8801700000000" "update profile" portal "CALL ptl_update_profile('Sample
 expect 1 "notification preference (twice)" portal "
   CALL ptl_set_notification_preference('action.requested', 'in_app', FALSE);
   CALL ptl_set_notification_preference('action.requested', 'in_app', TRUE);
-  SELECT COUNT(*) FROM firm_sna.ptl_v_preferences WHERE event_type = 'action.requested' AND channel = 'in_app' AND enabled"
+  SELECT COUNT(*) FROM firm_acme.ptl_v_preferences WHERE event_type = 'action.requested' AND channel = 'in_app' AND enabled"
 must_fail "(22023)" "notification channel" portal "CALL ptl_set_notification_preference('action.requested', 'sms', TRUE)"
 COLLEAGUE="SELECT membership_id INTO @c FROM ptl_v_colleagues WHERE email = 'colleague@client.example.test';"
 must_fail "(22023)" "approve without the version seen" portal "CALL ptl_respond_action($(id 52), 'approved', NULL, NULL, @r)"
@@ -218,9 +265,9 @@ expect 1 "portal writes raise outbox events" q "SELECT COUNT(*) >= 4 FROM sys_ou
 
 # ---------------------------------------------------------------------------
 echo "== app role: no hard delete, no secrets"
-APP="SET ROLE 'firm_sna_app'; USE firm_sna; SET @app_user_id = $(id 1);"
+APP="SET ROLE 'firm_acme_app'; USE firm_acme; SET @app_user_id = $(id 1);"
 app() { as legalops_api api-check-pw -N -B -e "$APP $1"; }
-must_fail "denied" "login without SET ROLE" as legalops_api api-check-pw -e "SELECT 1 FROM firm_sna.mat_matter"
+must_fail "denied" "login without SET ROLE" as legalops_api api-check-pw -e "SELECT 1 FROM firm_acme.mat_matter"
 must_fail "denied" "app hard delete" app "SET @app_retention_run = 'on'; DELETE FROM mat_matter"
 must_fail "denied" "app reads credentials" app "SELECT 1 FROM iam_credential LIMIT 1"
 must_fail "denied" "app reads token hashes" app "SELECT token_hash FROM iam_session LIMIT 1"
@@ -231,7 +278,7 @@ must_fail "denied" "app runs maintenance" app "CALL sys_drop_expired_partition('
 
 # ---------------------------------------------------------------------------
 echo "== access: role assignment scope, archived roles"
-root firm_sna <<SQL
+root firm_acme <<SQL
 INSERT INTO iam_user (id, user_type, status, full_name, email) VALUES ($(id 4), 'staff', 'active', 'Scoped Reviewer', 'scoped@example.test');
 INSERT INTO iam_user_role (user_id, role_id, scope_type, scope_id)
 SELECT $(id 4), id, 'matter', $(id 40) FROM iam_role WHERE code = 'management';
@@ -240,19 +287,19 @@ SQL
 expect 0 "no role, no matters" q "SELECT COUNT(*) FROM acl_v_visible_matter WHERE user_id = $(id 3)"
 expect 1 "a role given for one matter reaches only that matter" q "SELECT COUNT(*) FROM acl_v_visible_matter WHERE user_id = $(id 4)"
 expect 1 "assigned scope: lead sees only the matter they lead" q "SELECT COUNT(*) FROM acl_v_visible_matter WHERE user_id = $(id 1)"
-root firm_sna -e "SET @app_user_id = $(id 3); UPDATE iam_role SET archived_at = NOW(6), archive_reason = 'test' WHERE code = 'management'"
+root firm_acme -e "SET @app_user_id = $(id 3); UPDATE iam_role SET archived_at = NOW(6), archive_reason = 'test' WHERE code = 'management'"
 expect 0 "an archived role grants nothing" q "SELECT COUNT(*) FROM acl_v_visible_matter WHERE user_id = $(id 4)"
-root firm_sna -e "SET @app_user_id = $(id 3); UPDATE iam_role SET archived_at = NULL, archive_reason = NULL WHERE code = 'management'"
+root firm_acme -e "SET @app_user_id = $(id 3); UPDATE iam_role SET archived_at = NULL, archive_reason = NULL WHERE code = 'management'"
 
 # ---------------------------------------------------------------------------
 echo "== records that never change"
 must_fail "never changes" "app swaps a stored file" app "UPDATE doc_version SET storage_ref = 'other/x' WHERE uploader_type = 'client'"
 app "UPDATE doc_version SET scan_status = 'clean', scanned_at = NOW(6) WHERE uploader_type = 'client'" || fail "scan result cannot be recorded"
-must_fail "Cannot add or update a child row" "current version of another document" root firm_sna -e "
+must_fail "Cannot add or update a child row" "current version of another document" root firm_acme -e "
   INSERT INTO doc_document (id, title, context_type, context_id, matter_id, visibility, status, source)
   VALUES ($(id 95), 'Other', 'matter', $(id 40), $(id 40), 'internal', 'received', 'staff_upload');
   UPDATE doc_document SET current_version_id = (SELECT id FROM doc_version LIMIT 1) WHERE id = $(id 95)"
-must_fail "Check constraint" "AI document without the AI flag" root firm_sna -e "
+must_fail "Check constraint" "AI document without the AI flag" root firm_acme -e "
   INSERT INTO doc_document (title, context_type, context_id, visibility, status, source, is_ai_generated)
   VALUES ('Draft', 'matter', $(id 40), 'client_visible', 'received', 'ai_generated', false)"
 app "INSERT INTO ptl_client_update (id, matter_id, client_id, subject, ai_draft, body, approved_body, status, prepared_by, approved_by, approved_at, sent_at)
@@ -280,12 +327,12 @@ must_fail "wait for itself" "task dependency cycle" app "INSERT INTO tsk_depende
 app "INSERT INTO int_request (intake_no, source_types, client_name_raw, request_html) VALUES ('INT-2026-0001', JSON_ARRAY('email'), 'x', REPEAT('a', 5000))" \
   || fail "a long pasted request could not be stored"
 expect "$(TZ=Asia/Dhaka date +%F)" "today in the firm's time zone" q "SELECT sys_firm_today()"
-must_fail "Check constraint" "all-day event without its date" root firm_sna -e "
+must_fail "Check constraint" "all-day event without its date" root firm_acme -e "
   INSERT INTO cal_event (event_type, title, starts_at, all_day) VALUES ('deadline', 'x', NOW(6), true)"
 
 # ---------------------------------------------------------------------------
 echo "== definer and privilege hygiene"
-for firm in firm_sna firm_demo; do
+for firm in firm_acme firm_demo; do
   bad="$(root -N -B -e "
     SELECT CONCAT('routine ', ROUTINE_NAME) FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = '$firm' AND DEFINER <> '${firm}_owner@%'
     UNION ALL SELECT CONCAT('view ', TABLE_NAME) FROM information_schema.VIEWS WHERE TABLE_SCHEMA = '$firm' AND DEFINER <> '${firm}_owner@%'
@@ -296,7 +343,7 @@ done
 
 # ---------------------------------------------------------------------------
 echo "== retention: drop an expired partition, never under legal hold"
-root firm_sna <<SQL
+root firm_acme <<SQL
 INSERT INTO kn_usage_event (occurred_at, user_id, event_type) VALUES ('2024-01-15', $(id 1), 'search');
 INSERT INTO legal_hold (id, scope_type, scope_id, reason, placed_by) VALUES ($(id 60), 'user', $(id 1), 'Sample hold', $(id 1));
 SQL
@@ -311,11 +358,11 @@ must_fail "signed-in user" "approval decided in someone else's name" app "
   UPDATE wf_approval_request SET status = 'approved', decided_by = $(id 3) WHERE id = $(id 72)"
 must_fail "(42501)\|Check constraint" "self-approval" app "
   UPDATE wf_approval_request SET status = 'approved', decided_by = $(id 1) WHERE id = $(id 72)"
-as legalops_api api-check-pw -e "SET ROLE 'firm_sna_app'; USE firm_sna; SET @app_user_id = $(id 3);
+as legalops_api api-check-pw -e "SET ROLE 'firm_acme_app'; USE firm_acme; SET @app_user_id = $(id 3);
   UPDATE wf_approval_request SET status = 'approved', decided_by = $(id 3) WHERE id = $(id 72);
   UPDATE retention_run SET status = 'approved', approval_id = $(id 72) WHERE id = $(id 70)" || fail "second person could not approve"
 must_fail "cannot change" "decided approval reopened" app "UPDATE wf_approval_request SET status = 'pending' WHERE id = $(id 72)"
-RET="SET ROLE 'firm_sna_retention'; USE firm_sna; SET @app_retention_run = 'on';"
+RET="SET ROLE 'firm_acme_retention'; USE firm_acme; SET @app_retention_run = 'on';"
 ret() { as legalops_retention retention-check-pw -N -B -e "$RET $1"; }
 must_fail "legal hold" "drop under legal hold" ret "CALL sys_drop_expired_partition('kn_usage_event', 'p202401', $(id 70))"
 must_fail "pmax"       "drop pmax"             ret "CALL sys_drop_expired_partition('kn_usage_event', 'pmax', $(id 70))"
@@ -329,7 +376,7 @@ must_fail "only be released" "hold rewritten" app "UPDATE legal_hold SET scope_i
 app "UPDATE legal_hold SET released_at = NOW(6), released_by = $(id 1), release_reason = 'Sample release' WHERE id = $(id 60)" \
   || fail "hold could not be released"
 ret "CALL sys_drop_expired_partition('kn_usage_event', 'p202401', $(id 70))" || fail "expired partition was not dropped"
-expect 0 "partition gone" q "SELECT COUNT(*) FROM information_schema.PARTITIONS WHERE TABLE_SCHEMA = 'firm_sna' AND TABLE_NAME = 'kn_usage_event' AND PARTITION_NAME = 'p202401'"
+expect 0 "partition gone" q "SELECT COUNT(*) FROM information_schema.PARTITIONS WHERE TABLE_SCHEMA = 'firm_acme' AND TABLE_NAME = 'kn_usage_event' AND PARTITION_NAME = 'p202401'"
 expect running "run marked running" q "SELECT status FROM retention_run WHERE id = $(id 70)"
 expect 1 "drop audited" q "SELECT COUNT(*) FROM aud_event WHERE action = 'retention.partition_dropped'"
 

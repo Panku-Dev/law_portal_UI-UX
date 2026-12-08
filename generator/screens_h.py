@@ -44,7 +44,7 @@ def vshell(sid, active, crumb, content):
 VC = lambda *parts: ' &nbsp;/&nbsp; '.join(parts)
 FIRM_STATUS = {'Live':'ok','Onboarding':'warn','Trial':'info','Past due':'bad','Suspended':'bad','Offboarding':'neutral','Closed':'neutral'}
 FIRMS = [  # name, code, address, status, plan, seats used/limit, storage GB, region, since, owner
-    ('SN&A Legal','SNA','sna.legalops.example','Live','Enterprise','48 / 60','182','Bangladesh','Mar 2026','Farhana Urmi'),
+    ('Acme Legal','ACME','acme.legalops.example','Live','Enterprise','48 / 60','182','Bangladesh','Mar 2026','Farhana Urmi'),
     ('Rahman & Partners','RNP','rahman.legalops.example','Live','Professional','31 / 35','64','Bangladesh','Jun 2026','Imran Hossain'),
     ('Chowdhury Law Chambers','CLC','chowdhury.legalops.example','Onboarding','Core','6 / 15','1','Bangladesh','Nov 2026','Imran Hossain'),
     ('Dhaka Corporate Counsel','DCC','dcc.legalops.example','Trial','Professional','12 / 20','4','Singapore','Nov 2026','Farhana Urmi'),
@@ -177,7 +177,7 @@ def vendor_billing():
     rows = [[t1(i), f'<a href="#vendor-firm" class="hover:underline">{E(f)}</a>', E(p), f'<span class="tnum">{a}</span>', badge(s, t), f'<span class="whitespace-nowrap">{d}</span>',
              btn('Remind','secondary','sm','bell',toast=f'Reminder sent to {f} billing contact') if s in ('Due','Past due') else btn('View','ghost','sm','eye',dialog='dlg-v-invoice')]
             for i, f, p, a, s, t, d in [('INV-2026-0118','Karim Associates','Nov 2026','BDT 22,500','Past due','bad','22 Nov'),('INV-2026-0141','Chowdhury Law Chambers','24 Nov – 23 Dec','BDT 15,000','Due','warn','01 Dec'),
-                                        ('INV-2026-0139','Rahman & Partners','Dec 2026','BDT 1,08,500','Due','warn','05 Dec'),('INV-2026-0132','SN&A Legal','Q4 2026','BDT 6,30,000','Paid','ok','02 Oct'),('INV-2026-0120','Rahman & Partners','Nov 2026','BDT 1,05,000','Paid','ok','05 Nov')]]
+                                        ('INV-2026-0139','Rahman & Partners','Dec 2026','BDT 1,08,500','Due','warn','05 Dec'),('INV-2026-0132','Acme Legal','Q4 2026','BDT 6,30,000','Paid','ok','02 Oct'),('INV-2026-0120','Rahman & Partners','Nov 2026','BDT 1,05,000','Paid','ok','05 Nov')]]
     body = (page_head('Billing', 'Subscriptions and invoices for each firm. Miaki bills the firm, never the firm’s clients.', btn('Record payment','secondary','md','check',dialog='dlg-v-payment') + btn('Export','secondary','md','download',dialog='dlg-export')) + k +
             card(None, table([('Invoice',''),('Firm',''),('Period',''),('Amount',''),('Status',''),('Due',''),('','')], rows, '980px'), pad='p-4') +
             card('Collection rules', '<ul class="list-disc pl-5 flex flex-col gap-1.5 text-sm text-muted"><li>Reminder emails to the billing contact on the due date, day 3 and day 7.</li><li>Day 15: suspension review. Suspension needs an Owner’s approval and is never automatic.</li><li>Suspended portals stay readable so firms can keep serving clients and export data.</li></ul>'))
@@ -198,7 +198,7 @@ APPROVALS = [  # what, firm/person, requested by, when, reason, risk tone, kind
     ('Suspend firm portal','Karim Associates','Imran Hossain (Billing)','Today 09:10','Invoice INV-2026-0118 unpaid for 15 days; 3 reminders sent; no reply from billing contact.','bad','Suspension'),
     ('Change role: Nabila Rahman → Support lead','Miaki team','Farhana Urmi (Support lead)','Yesterday 17:40','Covers the support lead rota from January.','warn','Role change'),
     ('Start offboarding','Old Town Legal','Imran Hossain (Onboarding)','28 Nov','Firm gave written notice; contract ends 31 Dec. 30-day export window will open.','warn','Offboarding'),
-    ('Send audit entries to the firm','SN&A Legal','Farhana Urmi (Support lead)','27 Nov','Firm admin requested all console entries about their account for an internal review.','info','Firm request'),
+    ('Send audit entries to the firm','Acme Legal','Farhana Urmi (Support lead)','27 Nov','Firm admin requested all console entries about their account for an internal review.','info','Firm request'),
 ]
 
 def vendor_approvals():
@@ -224,8 +224,8 @@ TICKETS = [
     dict(id='TCK-2047', s='Client portal upload fails for large PDFs', f='Rahman & Partners', who='Farzana Islam, firm admin', c='Phone', p=('P2 · High','warn'), st=('Open','info'), due='in 35 min', near=True, a='Farhana U.', opened='10:20 by phone',
          thread=[('Rahman & Partners · Farzana Islam','Phone call · 10:20','Client uploads over 20 MB fail with error reference ERR-UPL-413. Smaller files work.'),('Farhana Urmi · Miaki','Note to firm · 10:31','Thanks — we can reproduce with the reference. No need to send the file itself. We will update you within the hour.')],
          diag=[('Error reference','ERR-UPL-413'),('Module','Client portal · upload'),('When','Today 09:58–10:15, 4 times'),('Browser','Chrome 131, Android')]),
-    dict(id='TCK-2045', s='AI drafts are slow today', f='SN&A Legal', who='Rahman Kabir, managing partner', c='Ticket', p=('P2 · High','warn'), st=('Escalated','ai'), due='in 2 h', near=False, a='Engineering', opened='08:05 by ticket',
-         thread=[('SN&A Legal · Rahman Kabir','Ticket · 08:05','AI assessments take more than 5 minutes this morning.'),('Farhana Urmi · Miaki','Note to firm · 08:20','We see slower AI responses across the platform and have escalated to engineering. Status page updated.')],
+    dict(id='TCK-2045', s='AI drafts are slow today', f='Acme Legal', who='Rahman Kabir, managing partner', c='Ticket', p=('P2 · High','warn'), st=('Escalated','ai'), due='in 2 h', near=False, a='Engineering', opened='08:05 by ticket',
+         thread=[('Acme Legal · Rahman Kabir','Ticket · 08:05','AI assessments take more than 5 minutes this morning.'),('Farhana Urmi · Miaki','Note to firm · 08:20','We see slower AI responses across the platform and have escalated to engineering. Status page updated.')],
          diag=[('Error reference','—'),('Module','AI services'),('When','Since 07:40'),('Related incident','AI services degraded')]),
     dict(id='CHT-0881', s='How do we add a new practice area?', f='Dhaka Corporate Counsel', who='Sabrina Huq, firm admin', c='Live chat', p=('P3 · Normal','info'), st=('Open','info'), due='in 5 h', near=False, a='Nabila R.', opened='11:02 from live chat',
          thread=[('Dhaka Corporate Counsel · Sabrina Huq','Chat · 11:02','Where do we add “Intellectual property” as a practice area?'),('Nabila Rahman · Miaki','Chat · 11:04','Settings → Matter setup → Add practice area. I have sent the guide link.')],
@@ -268,7 +268,7 @@ def vendor_support():
 
 def vendor_chat():
     chats = ''.join(f'<li><button type="button" aria-pressed="{"true" if a else "false"}" class="w-full flex items-start gap-3 p-3 rounded-md text-left min-h-[44px] {"bg-accent-subtle" if a else "hover:bg-raised"}">{avatar(i)}<span class="flex-1 min-w-0"><span class="block text-sm font-bold text-ink">{f}</span><span class="block text-xs text-muted truncate">{n} · {w}</span></span>{badge(s, t)}</button></li>'
-                    for i, f, n, w, s, t, a in [('DC','Dhaka Corporate Counsel','Mehreen Ali','2 min','Active','ok',True),('KA','Karim Associates','Sohel Karim','waiting 1 min','Waiting','warn',False),('SN','SN&A Legal','Farid Hossain','ended 10:05','Ended','neutral',False)])
+                    for i, f, n, w, s, t, a in [('DC','Dhaka Corporate Counsel','Mehreen Ali','2 min','Active','ok',True),('KA','Karim Associates','Sohel Karim','waiting 1 min','Waiting','warn',False),('SN','Acme Legal','Farid Hossain','ended 10:05','Ended','neutral',False)])
     msgs = [('them','Mehreen Ali · Dhaka Corporate Counsel','11:02','Hi, how do we add a new practice area for tax work?'),
             ('me','Nabila Rahman · Miaki','11:03','Hi Mehreen! A firm admin can add it in Settings → Matter setup → Add practice area. Would you like the step-by-step guide?'),
             ('them','Mehreen Ali · Dhaka Corporate Counsel','11:04','Yes please. I am the admin.')]
@@ -321,7 +321,7 @@ def vendor_audit():
         ('Yesterday 16:12','IH','Imran Hossain','Created portal chowdhury.legalops.example','Chowdhury Law Chambers','Onboarding','accent'),('Yesterday 15:02','MA','Huzaifa Ahmed','Changed plan Core → Professional (trial)','Dhaka Corporate Counsel','Plans','neutral'),
         ('28 Nov 09:00','TB','Tahmid Bari','Sent payment reminder INV-2026-0118','Karim Associates','Billing','neutral'),('27 Nov 21:14','—','Unknown','Failed console sign-in (3 attempts)','Console','Security','bad')]]
     body = (page_head('Audit log', 'Everything Miaki staff do in this console. Append-only. Each firm can request the entries about its account.', btn('Export','secondary','md','download',dialog='dlg-export')) +
-            f'<div class="flex flex-wrap gap-2">{filt("Staff",["Anyone","Farhana Urmi","Imran Hossain","Huzaifa Ahmed"],"va-s")}{filt("Firm",["Any firm","SN&A Legal","Rahman & Partners","Chowdhury Law Chambers"],"va-f")}{filt("Category",["Any category","Onboarding","Plans","Billing","Support","Status","Security"],"va-c")}</div>' +
+            f'<div class="flex flex-wrap gap-2">{filt("Staff",["Anyone","Farhana Urmi","Imran Hossain","Huzaifa Ahmed"],"va-s")}{filt("Firm",["Any firm","Acme Legal","Rahman & Partners","Chowdhury Law Chambers"],"va-f")}{filt("Category",["Any category","Onboarding","Plans","Billing","Support","Status","Security"],"va-c")}</div>' +
             card(None, table([('When',''),('Staff',''),('Action',''),('Firm',''),('Category','')], rows, '900px'), pad='p-4'))
     return vshell('vendor-audit', 'vendor-audit', VC('Miaki console','Audit log'), body)
 
@@ -352,7 +352,7 @@ def settings_subscription():
     usage = ''.join(f'<li><div class="flex items-baseline gap-2 mb-1.5"><span class="text-sm font-bold text-ink flex-1">{l}</span><span class="text-xs text-muted tnum">{v}</span></div>{bar(p, "bg-warn" if p >= 80 else "bg-info")}</li>' for l, v, p in [
         ('Staff seats','48 of 60',80),('Storage','182 GB of 500 GB',36),('AI credits this month','6,800 of 10,000',68)])
     content = (f'<div class="grid gap-6 xl:grid-cols-2 items-start">' +
-               card('Plan', dl([('Plan','Enterprise · annual'),('Modules','All 8'),('Renews','01 Mar 2027'),('Portal address','sna.legalops.example'),('Data region','Bangladesh')], '110px') +
+               card('Plan', dl([('Plan','Enterprise · annual'),('Modules','All 8'),('Renews','01 Mar 2027'),('Portal address','acme.legalops.example'),('Data region','Bangladesh')], '110px') +
                     f'<div class="mt-4 flex flex-wrap gap-2">{btn("Request a change","secondary","sm","edit",dialog="dlg-ticket")}{btn("Add seats","secondary","sm","plus",dialog="dlg-ticket")}</div>') +
                card('Usage', f'<ul class="flex flex-col gap-4">{usage}</ul>') + '</div>' +
                card('Invoices', table([('Invoice',''),('Period',''),('Amount',''),('Status','')], [[t1('INV-2026-0132'),'Q4 2026','<span class="tnum">BDT 6,30,000</span>',badge('Paid','ok')],[t1('INV-2026-0097'),'Q3 2026','<span class="tnum">BDT 6,30,000</span>',badge('Paid','ok')]], '520px')) +

@@ -92,7 +92,7 @@ flowchart LR
 
 ### 4.3 Can one firm outgrow one node?
 
-Assumed sizing for an SN&A-sized firm (to confirm in TD-11): 100 staff, 2 000 matters/year, 60 000 documents/year
+Assumed sizing for a mid-sized firm (to confirm in TD-11): 100 staff, 2 000 matters/year, 60 000 documents/year
 (metadata only; files are in object storage), ~5 M audit rows/year, ~3 M notifications/year.
 That is a few GB per year of row data: one node is enough for many years. Escape hatches, in order:
 partitioning + cold archive → read replica for reports → dedicated cluster → move audit/notification modules to their own database.

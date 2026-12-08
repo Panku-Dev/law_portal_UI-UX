@@ -1,7 +1,7 @@
 # CLAUDE.md — Legal Ops Platform UI
 
 You are helping build the UI of a white-label legal operations platform for law firms
-(first customer: SN&A). Read `docs/DESIGN_GUIDE.md` before changing anything.
+(no firm built in). Read `docs/DESIGN_GUIDE.md` before changing anything.
 
 ## Project facts
 - Product: one platform, 8 modules (CRM & intake, matters, AI intelligence, knowledge, capacity,
