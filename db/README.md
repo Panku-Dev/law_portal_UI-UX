@@ -7,7 +7,8 @@ The earlier PostgreSQL 18 version is kept for reference in `_archive_postgresql/
 db/
 ├── control/
 │   ├── 00_control_plane.sql       Miaki control plane (database miaki_control). No firm content, ever.
-│   └── 10_seed_plans.sql          Sample plans, plan modules and add-ons; safe to re-run
+│   ├── 10_seed_plans.sql          Sample plans, plan modules and add-ons; safe to re-run
+│   └── upgrade_01_staff_password.sql  One-off ALTER for a control DB made before console password sign-in
 ├── firm/                          Applied, in order, to EVERY firm database (firm_<code>) by its owner account
 │   ├── 00_platform.sql            kernel: delete guard, UUIDv7, counters, monthly partitions, outbox, links, notes, checklists
 │   ├── 01_iam.sql                 users, sessions, MFA, invites, roles, four-eyes approvals

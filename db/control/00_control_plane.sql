@@ -331,6 +331,9 @@ CREATE TABLE staff (
   status        VARCHAR(64)  NOT NULL DEFAULT 'invited' CHECK (status IN ('invited', 'active', 'disabled')),
   sso_subject   VARCHAR(255),
   mfa_enrolled  BOOLEAN      NOT NULL DEFAULT false,   -- MFA required for every Miaki account
+  password_hash VARCHAR(255),                          -- argon2id; NULL = cannot sign in with a password
+  failed_logins INT          NOT NULL DEFAULT 0,       -- consecutive wrong passwords; reset on success
+  locked_until  DATETIME(6),                           -- sign-in refused until then (generic error)
   last_login_at DATETIME(6),
   created_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
 );
