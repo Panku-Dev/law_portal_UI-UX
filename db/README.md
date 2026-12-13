@@ -28,6 +28,7 @@ db/
 │   ├── 15_portal_api.sql          client portal: session checks, read views, write procedures
 │   ├── 16_maintenance.sql         guarded drop of expired monthly partitions (retention role only)
 │   ├── 20_seed_starter_pack.sql   sample configuration for a new firm (never data); safe to re-run
+│   ├── upgrade/02_permissions.sql   One-off for firm DBs made before iam_permission: run, then 20_seed, then run again
 │   └── optional/90_optional_cross_module_fks.sql   optional guards (not in the default apply loop)
 ├── roles/
 │   ├── apply.sh                   bootstrap | grants | unlock-owner | lock-owner | control-grants  (run as a MySQL admin)

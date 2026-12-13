@@ -159,13 +159,28 @@ CREATE TABLE iam_role (
 );
 CREATE TRIGGER iam_role_no_delete BEFORE DELETE ON iam_role FOR EACH ROW CALL sys_forbid_delete('iam_role');
 
+-- Permission catalogue (SRS §3.2 baseline matrix, "area.level"). Data, not code: a firm can add rows.
+-- default_scope is the reach given when a permission is ticked for one person (iam_user_permission).
+CREATE TABLE iam_permission (
+  code          VARCHAR(100)  PRIMARY KEY,                  -- 'matter.read', 'ai.approve', 'user.manage'
+  label         VARCHAR(200)  NOT NULL,
+  area          VARCHAR(64)   NOT NULL,                     -- crm | matter | ai | knowledge | capacity | compliance | reports | admin
+  description   VARCHAR(500),
+  default_scope VARCHAR(64)   NOT NULL DEFAULT 'assigned'
+                CHECK (default_scope IN ('none', 'own', 'assigned', 'client_owned', 'practice_area', 'firm')),
+  is_privileged BOOLEAN       NOT NULL DEFAULT false,       -- giving it needs a second administrator (FR-102)
+  sort          INTEGER       NOT NULL DEFAULT 0,
+  archived_at   DATETIME(6)
+);
+
 CREATE TABLE iam_role_permission (
   role_id         BINARY(16)   NOT NULL,
   permission_code VARCHAR(100) NOT NULL,                       -- 'matter.read', 'ai.approve', 'client_update.send'
   scope           VARCHAR(64)  NOT NULL DEFAULT 'assigned'
                   CHECK (scope IN ('none', 'own', 'assigned', 'client_owned', 'practice_area', 'firm')),
   PRIMARY KEY (role_id, permission_code),
-  FOREIGN KEY (role_id) REFERENCES iam_role (id)
+  FOREIGN KEY (role_id) REFERENCES iam_role (id),
+  FOREIGN KEY (permission_code) REFERENCES iam_permission (code)
 );
 
 CREATE TABLE iam_user_role (
@@ -189,6 +204,28 @@ CREATE TABLE iam_user_role (
 CREATE UNIQUE INDEX ux_iam_user_role_active ON iam_user_role (user_id, role_id, scope_type, scope_key, active_key);
 CREATE INDEX ix_iam_user_role_user ON iam_user_role (user_id);
 CREATE TRIGGER iam_user_role_no_delete BEFORE DELETE ON iam_user_role FOR EACH ROW CALL sys_forbid_delete('iam_user_role');
+
+-- One person's change on top of their roles: a grant adds a permission, a revoke removes one the
+-- role gives. Effective permissions = role permissions + live grants − live revokes. Never deleted.
+CREATE TABLE iam_user_permission (
+  id              BINARY(16)    PRIMARY KEY DEFAULT (UUID_TO_BIN(UUID(), 1)),
+  user_id         BINARY(16)    NOT NULL,
+  permission_code VARCHAR(100)  NOT NULL,
+  effect          VARCHAR(64)   NOT NULL CHECK (effect IN ('grant', 'revoke')),
+  scope           VARCHAR(64)   NOT NULL DEFAULT 'assigned'
+                  CHECK (scope IN ('none', 'own', 'assigned', 'client_owned', 'practice_area', 'firm')),
+  granted_by      BINARY(16),
+  granted_at      DATETIME(6)   NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  approval_id     BINARY(16),                                  -- → wf_approval_request (privileged permissions)
+  revoked_at      DATETIME(6),
+  revoked_by      BINARY(16),
+  revoke_reason   VARCHAR(1000),
+  active_key      TINYINT       AS (IF(revoked_at IS NULL, 1, NULL)) VIRTUAL,
+  FOREIGN KEY (user_id) REFERENCES iam_user (id),
+  FOREIGN KEY (permission_code) REFERENCES iam_permission (code)
+);
+CREATE UNIQUE INDEX ux_iam_user_permission_active ON iam_user_permission (user_id, permission_code, active_key);
+CREATE TRIGGER iam_user_permission_no_delete BEFORE DELETE ON iam_user_permission FOR EACH ROW CALL sys_forbid_delete('iam_user_permission');
 
 -- Per-user preferences: notification channel, dashboard view, AI default instructions.
 CREATE TABLE user_preference (

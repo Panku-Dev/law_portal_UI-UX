@@ -51,7 +51,15 @@ CREATE VIEW acl_v_matter_read_grant AS
   SELECT lr.user_id, rp.scope AS perm_scope, lr.scope_type, lr.scope_id
   FROM acl_v_user_live_role lr
   JOIN iam_role_permission rp ON rp.role_id = lr.role_id
-  WHERE rp.permission_code = 'matter.read' AND rp.scope <> 'none';
+  WHERE rp.permission_code = 'matter.read' AND rp.scope <> 'none'
+    AND NOT EXISTS (SELECT 1 FROM iam_user_permission up                 -- a person-level revoke wins
+                    WHERE up.user_id = lr.user_id AND up.permission_code = 'matter.read'
+                      AND up.effect = 'revoke' AND up.revoked_at IS NULL)
+  UNION ALL
+  SELECT up.user_id, up.scope, 'firm', NULL                                -- a person-level grant (iam_user_permission)
+  FROM iam_user_permission up
+  WHERE up.permission_code = 'matter.read' AND up.effect = 'grant'
+    AND up.revoked_at IS NULL AND up.scope <> 'none';
 
 -- ---------------------------------------------------------------------------
 -- Matters a staff / external / auditor user may open.
