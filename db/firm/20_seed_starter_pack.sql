@@ -23,6 +23,29 @@ INSERT INTO iam_role (code, name, audience, is_system, is_privileged) VALUES
   ('auditor',              'Auditor / read-only reviewer', 'auditor',  true, false)
 ON DUPLICATE KEY UPDATE code = code;
 
+-- Practice areas offered in New intake (Settings → Matter setup). Sample configuration; a firm renames, adds or archives its own.
+INSERT INTO cfg_practice_area (code, name, sort) VALUES
+  ('corporate',    'Corporate and commercial',  1),
+  ('litigation',   'Litigation and disputes',   2),
+  ('banking',      'Banking and finance',       3),
+  ('employment',   'Employment and labour',     4),
+  ('real_estate',  'Real estate and property',  5),
+  ('family',       'Family law',                6),
+  ('ip',           'Intellectual property',     7),
+  ('tax',          'Tax',                       8),
+  ('regulatory',   'Regulatory and compliance', 9)
+ON DUPLICATE KEY UPDATE code = code;
+
+-- Matter types offered in New intake (Settings → Matter setup). Sample configuration; a firm adds or archives its own.
+INSERT INTO cfg_matter_type (code, name) VALUES
+  ('litigation',    'Litigation'),
+  ('advisory',      'Advisory'),
+  ('transaction',   'Transaction'),
+  ('recovery_suit', 'Recovery suit'),
+  ('compliance',    'Compliance'),
+  ('licensing',     'Licensing')
+ON DUPLICATE KEY UPDATE code = code;
+
 -- Permission catalogue (SRS §3.2 baseline matrix: area × level). A firm may add rows; the API reads it
 -- to build the "Permissions" checkboxes. is_privileged = giving it to a person needs a second administrator.
 INSERT INTO iam_permission (code, label, area, description, default_scope, is_privileged, sort) VALUES
