@@ -325,8 +325,7 @@ def all_dialogs():
         btn('Cancel invite','ghost','md','x',toast='Invite cancelled · link no longer works',close=True) + btn('Edit invite','secondary','md','edit',dialog='dlg-invite') + btn('Resend invite','primary','md','refresh',toast='Invite resent · new link valid for 7 days',close=True), dismiss='Close')
     add('dlg-user', 'User actions', '<ul class="flex flex-col">' + ''.join(f'<li><button type="button" class="w-full flex items-center gap-3 min-h-[44px] px-2 rounded-md text-sm text-ink hover:bg-raised" data-close data-toast="{E(m)}">{ic(i,"w-4 h-4")}{t}</button></li>' for i, t, m in [
         ('edit','Change role or scope','Role change sent for approval'),('key','Reset MFA','MFA reset · user must enrol again'),('lock','Deactivate','User deactivated · matters stay assigned until reassigned')]) + '</ul>')
-    add('dlg-roles', 'Edit role permissions', '<p class="text-sm text-muted">Privileged role changes need a second administrator’s approval.</p>' + field('Role','',kind='select',opts=['Associate','Lead Counsel','Legal Operations'],id_='rl-r') +
-        field('AI permission','',kind='select',opts=['Draft','Approve','None'],id_='rl-ai'), ok('Submit for approval','Role change submitted for approval'))
+    add('dlg-roles', 'Edit role permissions', '<p class="text-sm text-muted">Privileged role changes need a second administrator’s approval.</p>' + field('Role','',kind='select',opts=['Associate','Lead Counsel','Legal Operations'],id_='rl-r'), ok('Submit for approval','Role change submitted for approval'))
     add('dlg-pa-new', 'Add practice area', practice_form('pan'), ok('Add practice area', 'Practice area added · new configuration version'),
         sub='Choose its matter types and the fields a matter needs before it can be created.', wide=True)
     for s, a, t, m in PRACTICE_AREAS:

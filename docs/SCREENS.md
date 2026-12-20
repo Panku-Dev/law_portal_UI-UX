@@ -2826,7 +2826,7 @@ Native `<dialog>`: Escape closes it and focus returns to the control that opened
 
 `dlg-roles`
 
-**Fields:** Role · AI permission
+**Fields:** Role
 
 **Actions:** Submit for approval
 
