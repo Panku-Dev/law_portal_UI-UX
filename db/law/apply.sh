@@ -13,6 +13,8 @@ if [ "$has" = 0 ]; then
   $MYSQL "$DB" < "$here/00_law_reference.sql"
   echo "created $DB"
 else
+  last="$($MYSQL -N -B -e "SELECT COUNT(*) FROM information_schema.VIEWS WHERE TABLE_SCHEMA='$DB' AND TABLE_NAME='law_v_footnote'")"
+  [ "$last" = 1 ] || { echo "$DB has only part of the schema: drop it and run this again" >&2; exit 1; }
   echo "$DB already has the schema"
 fi
 IFS=',' read -ra pairs <<<"${1:-}"
