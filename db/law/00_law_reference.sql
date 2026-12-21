@@ -128,6 +128,14 @@ CREATE TABLE law_provision (
   FOREIGN KEY (act_version_id) REFERENCES law_act_version (id)
 );
 CREATE FULLTEXT INDEX ft_law_provision ON law_provision (search_text);
+-- Words of one or two characters (many Bangla words, e.g. কর) are below innodb_ft_min_token_size, so they are
+-- indexed here with a 'qqq' suffix (src/law/search.ts). Filled by MySQL from search_text.
+ALTER TABLE law_provision ADD COLUMN short_words MEDIUMTEXT GENERATED ALWAYS AS (
+  REGEXP_REPLACE(
+    REGEXP_REPLACE(search_text, '[\\p{L}\\p{M}\\p{N}]{3,}|[^\\p{L}\\p{M}\\p{N}]+', ' '),
+    '([\\p{L}\\p{M}\\p{N}]+)', '$1qqq')
+) STORED;
+CREATE FULLTEXT INDEX ft_law_provision_short ON law_provision (short_words);
 
 CREATE TABLE law_provision_pending (
   id              BINARY(16)   PRIMARY KEY DEFAULT (UUID_TO_BIN(UUID(), 1)),
