@@ -56,7 +56,8 @@ CREATE TABLE law_act (
   act_label          VARCHAR(200),                            -- e.g. "১৯৯৪ সনের ১৮ নং আইন"
   language           CHAR(2)      NOT NULL CHECK (language IN ('bn', 'en')),
   status             VARCHAR(20)  NOT NULL CHECK (status IN ('in_force', 'repealed', 'empty', 'unavailable')),
-  publication_text   VARCHAR(100),                            -- as printed; not parsed into a date (mixed Bangla/English formats)
+  publication_text   VARCHAR(100),                            -- as printed
+  published_on       CHAR(10),                                -- the same date as YYYY-MM-DD, for sorting (importer)
   source_url         VARCHAR(500) NOT NULL,
   current_version_id BINARY(16),                              -- the published version firms see; NULL until approved
   created_at         DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
@@ -208,7 +209,7 @@ CREATE TRIGGER law_change_log_no_delete BEFORE DELETE ON law_change_log FOR EACH
 CREATE VIEW law_v_current_act AS
 SELECT a.id, a.source_id, a.title, a.act_no, a.year_text, a.year_num, a.act_label, a.language, a.status,
        a.publication_text, a.source_url, v.id AS version_id, v.version_no, v.release_id,
-       v.quality_flag, v.retrieved_at, v.last_checked_at, v.preamble
+       v.quality_flag, v.retrieved_at, v.last_checked_at, v.preamble, a.published_on
 FROM law_act a
 JOIN law_act_version v ON v.id = a.current_version_id AND v.review_status = 'approved';
 
